@@ -1,0 +1,62 @@
+# InnSide — guide for Claude Code
+
+InnSide is a communication tool for hotel departments (front desk, housekeeping, maintenance): requests between departments, room updates, a shift handover log, and team messaging. It works alongside the hotel's existing property management system (PMS) and never replaces it.
+
+This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a smooth live demo, not completeness. The build plan and checklist live in `docs/MVP-PLAN.md`.
+
+## Stack
+
+- .NET 11 / C# 15
+- Blazor Web App (Interactive WebAssembly, prerendering off) + .NET MAUI Blazor Hybrid, sharing one Razor class library
+- ASP.NET Core minimal APIs, SignalR, ASP.NET Core Identity
+- EF Core 11 with PostgreSQL (Npgsql); local Postgres runs in Docker via `docker-compose.yml`
+- MudBlazor for UI components
+- xUnit v3 + `WebApplicationFactory` for tests, against a real Postgres from Testcontainers (Docker required)
+
+## Solution layout
+
+```
+src/
+  InnSide.Web/          ASP.NET Core host: API endpoints (Features/*), EF Core DbContext,
+                        Identity, SignalR hub, seed data; serves the WASM client
+  InnSide.Web.Client/   thin Blazor WebAssembly entry point (cookie auth)
+  InnSide.UI/           shared Razor class library: all pages and components, plus
+                        Services/ (typed API client, realtime client, auth state)
+  InnSide.Contracts/    DTOs, enums, validation attributes, SignalR client interface
+  InnSide.Maui/         MAUI Blazor Hybrid host (Phase 6; bearer-token auth)
+tests/
+  InnSide.Tests/        API integration tests
+```
+
+## Commands
+
+```
+docker compose up -d
+dotnet build src/InnSide.Web
+dotnet run --project src/InnSide.Web
+dotnet test tests/InnSide.Tests
+dotnet ef migrations add <Name> --project src/InnSide.Web
+dotnet build src/InnSide.Maui -f net11.0-android
+```
+
+Keep this section accurate if the scaffold ends up different.
+
+## Conventions
+
+- Organize the server by feature: `InnSide.Web/Features/<Feature>/` holds that feature's endpoints, logic and EF configuration, with one `Map<Feature>Endpoints()` extension per feature.
+- No mediator library and no AutoMapper. Use plain classes and map to Contracts DTOs by hand.
+- DTOs and their validation attributes live in `InnSide.Contracts`, so Blazor forms and the API validate the same way.
+- Components never use `HttpClient` directly. They go through the typed API client and realtime service in `InnSide.UI/Services`, which both the web and MAUI hosts use.
+- Every tenant-owned entity has `OrganizationId` and `PropertyId`. Global query filters scope reads to the signed-in user's property. Never call `IgnoreQueryFilters` in feature code.
+- Send SignalR events only after `SaveChanges` succeeds.
+- Store times as UTC `DateTimeOffset`. Display them in the property's time zone.
+- Design the UI for phones first (bottom navigation on small screens), then scale up to desktop.
+- Enable nullable reference types. Treat warnings as errors in `src/`.
+
+## Workflow
+
+- Work through `docs/MVP-PLAN.md` one phase at a time, and tick its checklist as items land.
+- Build and run tests before every commit.
+- Use Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`). Do not add `Co-Authored-By` or any other AI attribution lines.
+- At the end of each phase, stop and summarize what changed and how to try it.
+- Everything under "Not in the MVP" in the plan is out of scope. Don't build it, and ask before adding anything the plan doesn't list.

@@ -1,0 +1,150 @@
+# InnSide MVP plan
+
+## Goal
+
+A working demo for a few-minute class pitch. It should make one moment obvious: a request or room update goes from one department to another instantly, and nothing gets lost at shift change.
+
+## Product boundaries
+
+- InnSide is the communication layer between departments. The hotel's PMS stays the system of record for rooms, reservations and billing. A room "status" in InnSide is an update one department sends another, not the official housekeeping status.
+- The MVP has one demo hotel. The data model is still multi-tenant (`OrganizationId` and `PropertyId` on every tenant-owned row), so the SaaS story holds up, but there is no tenant admin UI.
+
+## Demo hotel (seed data)
+
+- Organization "Lakeside Hospitality", property "Lakeside Inn", time zone `America/New_York`.
+- Rooms: 3 floors × 12 rooms (101–112, 201–212, 301–312). Areas: Lobby, Pool, Fitness room, Laundry, Parking lot.
+- Departments: Front desk, Housekeeping, Maintenance, Management.
+- Shifts: Day 7:00–15:00, Swing 15:00–23:00, Night 23:00–7:00. Shifts are set per property; the MVP seeds them and has no editing screen.
+- Users. Password `Demo123!`, seeded only in Development and Demo environments:
+  - `alex`: Front desk
+  - `maria`: Housekeeping
+  - `dave`: Maintenance
+  - `jordan`: General manager (Management, manager flag)
+- Seed some history so the demo doesn't start empty: a few open requests, notes from the previous shift (including one must-read), and a few channel messages.
+- Seeding is idempotent and runs on startup.
+
+## Features in scope
+
+### 1. Requests (the core demo loop)
+
+- Any user can create a request for a department, with a title, an optional room or area, a priority (Normal or Urgent) and details.
+- Each department has a queue of open requests that updates live, with Urgent ones first.
+- Statuses: Open → In progress (someone claims it) → Done. The creator can cancel.
+- Requests have comments.
+- Each request gets a number per property, e.g. `R-1042`.
+- When a new request arrives, the target department gets a toast and a badge. The requester sees status changes as they happen.
+
+### 2. Room updates
+
+- A room board shows every room by floor, each with its latest update and how long ago it was posted.
+- One-tap updates: Not started, Started, Inspecting, Ready, Needs maintenance, each with an optional note. Housekeeping mostly posts these. Front desk can post notes or asks such as "Early check-in at 11, please prioritize".
+- Tapping Needs maintenance offers to create a Maintenance request for that room in one step.
+- Each room has a short history of updates (who, what, when).
+- New updates appear live on every open board.
+
+### 3. Shift log
+
+- A note belongs to a shift date and shift, and is addressed to one department or to everyone.
+- An author can mark a note "Must read". The next shift sees unacknowledged must-read notes at the top and taps Acknowledge. The author can see who has acknowledged it.
+- The log can be filtered by date, shift and department.
+
+### 4. Messaging
+
+- One channel per department, plus an all-staff channel.
+- Direct messages between two users.
+- Messages arrive live, with unread badges and simple paging through history.
+- Messages are private. There is no admin view of direct messages in the MVP.
+
+### Cross-cutting
+
+- Sign-in uses a username and password through ASP.NET Core Identity, with a cookie for the web app. When `Demo:Enabled` is true, the login page shows one quick-login button per demo user.
+- Permissions are simple: a user's department plus a manager flag.
+- One SignalR hub at `/hubs/innside`, with groups per property, per department and per user.
+- The home screen is per user. It shows open requests for the user's department, unacknowledged must-read notes and unread messages.
+
+## Not in the MVP (roadmap slide)
+
+- Multiple properties per customer; tenant admin and user management screens
+- Subscription plans priced by seat, and billing
+- 2FA (required for managers and admins, optional for staff), signed-in device management, PIN switching on shared devices
+- Push notifications, including quiet hours when a user is off shift
+- PMS integrations
+- Photo attachments
+- Spanish and other languages
+- Admin export of messages, and retention settings
+- Reports and analytics
+- iOS app and app store releases
+
+## Phases
+
+### Phase 0: Scaffold
+
+- [ ] Create the solution with `dotnet new maui-blazor-web -o InnSide -I WebAssembly` (check `--help` for the exact option values). Then reshape it to the layout in `CLAUDE.md`: rename the shared project to `InnSide.UI`, and add `InnSide.Contracts` and `tests/InnSide.Tests`.
+- [ ] Turn prerendering off for the WebAssembly render mode.
+- [ ] Add MudBlazor, EF Core with Npgsql (PostgreSQL) and ASP.NET Core Identity.
+- [ ] Add a `docker-compose.yml` with a PostgreSQL service for local development, and a matching connection string in `appsettings.Development.json`.
+- [ ] Have the test project start PostgreSQL with Testcontainers and point `WebApplicationFactory` at it.
+- [ ] Add `Directory.Build.props` (net11.0, nullable on, warnings as errors in `src/`) and `Directory.Packages.props` (central package management).
+- **Done when:** the web app runs and shows a MudBlazor shell, the MAUI project builds for Windows or Android, and the test project runs one passing test.
+
+### Phase 1: Foundations
+
+- [ ] Entities: Organization, Property, Department, AppUser, Location (room or area), ShiftDefinition. Add a global query filter by property.
+- [ ] Seed the demo hotel (users and locations now; history comes with each feature's phase).
+- [ ] Auth endpoints: login, logout, current user. Add the demo quick-login buttons.
+- [ ] App shell: responsive layout with bottom navigation on phones and side navigation on desktop, plus a user menu.
+- [ ] SignalR hub that adds each user to their groups on connect. Put the `IInnSideClient` interface in Contracts. Add a client-side realtime service that reconnects automatically and tells pages to reload their data after a reconnect.
+- **Done when:** you can sign in as each demo user, the shell shows their name and department, and an integration test proves a user can't read another property's data.
+
+### Phase 2: Requests
+
+- [ ] Request and RequestComment entities, with per-property request numbers.
+- [ ] Endpoints to create, list (by department, or "mine"), claim, complete, cancel and comment.
+- [ ] Screens: department queue, my requests, request detail with comments, and a quick-create dialog that can be opened from anywhere.
+- [ ] Live events, plus a toast and badge when a request arrives for the user's department.
+- [ ] Seed a few open requests.
+- **Done when:** a request created as `alex` shows up in `maria`'s open queue within a second, without a refresh, and her status changes show up for `alex` the same way. Integration tests cover each status transition.
+
+### Phase 3: Room updates
+
+- [ ] RoomUpdate entity (location, status, note, author, time).
+- [ ] Room board grid by floor showing each room's latest update. Room detail shows its history.
+- [ ] One-tap status buttons, plus the "create maintenance request" shortcut on Needs maintenance.
+- [ ] Live updates on every open board.
+- **Done when:** `maria` marks 305 Ready on a phone-sized screen and `alex`'s board turns 305 green live.
+
+### Phase 4: Shift log
+
+- [ ] ShiftNote and ShiftNoteAcknowledgment entities. Work out the current shift and shift date from the property's time zone and shift definitions; a Night shift that runs past midnight belongs to the date it started.
+- [ ] Screens: log feed with filters, new-note dialog, must-read banner with an Acknowledge button, and an acknowledged-by list.
+- [ ] Seed notes from the previous shift, including one must-read note.
+- **Done when:** a must-read note written on the Night shift shows up for the Day shift until acknowledged, and unit tests cover the shift/date calculation across midnight.
+
+### Phase 5: Messaging
+
+- [ ] Conversation (department, all-staff, direct), ConversationMember (last read time) and Message entities. Create the department and all-staff channels automatically.
+- [ ] Screens: conversation list with unread badges, conversation view with paging, and a "new direct message" picker.
+- [ ] Live delivery, and unread counts that update as messages arrive and are read.
+- **Done when:** messages appear live for both people, and unread badges are correct after switching between conversations.
+
+### Phase 6: MAUI app (stretch)
+
+- [ ] The MAUI host uses the same `InnSide.UI` pages and API client.
+- [ ] Bearer-token auth from the same login endpoint, with the token stored in `SecureStorage`. For SignalR, send the token through `AccessTokenProvider` and have the server read it from the query string on `/hubs` paths.
+- [ ] Point the app at the deployed URL, or at a dev tunnel during development.
+- **Done when:** `maria`, signed in on the Android app, receives a request the moment `alex` creates it in a browser.
+
+### Phase 7: Deploy and demo polish
+
+- [ ] Deploy `InnSide.Web` to Azure App Service (single instance, WebSockets enabled). Use Azure Database for PostgreSQL Flexible Server (smallest Burstable tier) and pass its connection string through App Service settings. Apply migrations and seed on startup; use "Reset demo data" to get back to a clean state before the pitch.
+- [ ] Add a "Reset demo data" action for the manager, available only when `Demo:Enabled` is true.
+- [ ] Run the demo script below on a laptop plus a phone, and fix anything that's slow, confusing or broken.
+
+## Demo script (about 2 minutes)
+
+1. A laptop signed in as Alex (front desk) and a phone signed in as Maria (housekeeping), side by side.
+2. Alex opens the shift log and sees last night's must-read note, "Guest in 214 reported a leaking faucet". He acknowledges it.
+3. Alex creates an Urgent request for Housekeeping: "Room 305 early check-in at 11, please prioritize". It pops up on Maria's phone immediately.
+4. Maria claims it, taps Started on room 305, then Ready. Room 305 turns green on Alex's board.
+5. Maria taps Needs maintenance on 214, and a Maintenance request is created for Dave.
+6. Alex posts "Thanks Maria!" in the Housekeeping channel, and it appears on her phone.

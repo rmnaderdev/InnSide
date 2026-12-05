@@ -35,11 +35,20 @@ tests/
 
 ```
 dotnet build src/InnSide.Web
+dotnet build InnSide.slnx                    # everything, including the MAUI app
 dotnet run --project src/InnSide.AppHost
 dotnet test tests/InnSide.Tests
-dotnet ef migrations add <Name> --project src/InnSide.Web
+dotnet tool restore                          # once, for the local dotnet-ef 11
+dotnet ef migrations add <Name> --project src/InnSide.Web --output-dir Data/Migrations
 dotnet build src/InnSide.Maui -f net11.0-android
 ```
+
+Notes:
+
+- The solution file is `InnSide.slnx`. Package versions live in `Directory.Packages.props` (central package management), so `PackageReference` items have no `Version`.
+- The AppHost uses Aspire 17's `AddDotnetProject(name, path)`; there's no generated `Projects.*` class or project reference.
+- The web app applies migrations on startup. Stop the AppHost before building or testing, or the running app locks `InnSide.Web/bin`.
+- Tests run on Microsoft.Testing.Platform (set in `global.json`) and need Docker running.
 
 Keep this section accurate if the scaffold ends up different.
 

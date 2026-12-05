@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- DTOs, enums, validation attributes and the SignalR client interface,
+       shared by the server, the WebAssembly client and the MAUI app. -->
+
+</Project>

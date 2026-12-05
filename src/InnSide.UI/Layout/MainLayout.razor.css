@@ -1,0 +1,17 @@
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--innside-text);
+    text-decoration: none;
+}
+
+.brand-name {
+    font-size: 22px;
+}
+
+.page {
+    padding: 20px var(--innside-gutter);
+    max-width: 1200px;
+    margin: 0 auto;
+}

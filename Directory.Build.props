@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Multi-targeted projects (InnSide.Maui) clear this and set TargetFrameworks instead. -->
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

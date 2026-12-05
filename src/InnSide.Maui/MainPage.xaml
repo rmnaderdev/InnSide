@@ -1,0 +1,12 @@
+﻿<ContentPage xmlns:local="clr-namespace:InnSide.Maui"
+             xmlns:ui="clr-namespace:InnSide.UI;assembly=InnSide.UI"
+             x:Class="InnSide.Maui.MainPage"
+             BackgroundColor="{DynamicResource PageBackgroundColor}">
+
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>

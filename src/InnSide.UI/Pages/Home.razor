@@ -1,0 +1,23 @@
+﻿@page "/"
+
+<PageTitle>InnSide</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-1">Lakeside Inn</MudText>
+<MudText Typo="Typo.body1" Class="innside-text-secondary mb-5">
+    Requests, room updates and the shift log, all in one place.
+</MudText>
+
+<MudPaper Outlined="true" Class="pa-4 innside-card" Style="max-width: 560px">
+    <MudText Typo="Typo.subtitle1">Scaffold is running</MudText>
+    <MudText Typo="Typo.body2" Class="innside-text-muted mt-1 mb-4">
+        Sign-in, navigation and each department's screens arrive in the next phases.
+    </MudText>
+    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+        <MudChip T="string" Color="Color.Success" Variant="Variant.Text" Icon="@Icons.Material.Filled.CheckCircle">Ready</MudChip>
+        <MudChip T="string" Color="Color.Info" Variant="Variant.Text" Icon="@Icons.Material.Filled.PlayCircle">Started</MudChip>
+        <MudChip T="string" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Filled.Search">Inspecting</MudChip>
+    </MudStack>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" Size="Size.Large">
+        New request
+    </MudButton>
+</MudPaper>

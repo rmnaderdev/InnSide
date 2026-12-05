@@ -1,0 +1,10 @@
+/* MAUI-only styles. Shared styles live in InnSide.UI/wwwroot/app.css. */
+.status-bar-safe-area {
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: env(safe-area-inset-top, 0px);
+    background-color: var(--maui-status-bar-safe-area-background, var(--innside-surface));
+    width: 100%;
+    z-index: 1;
+}

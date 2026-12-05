@@ -1,0 +1,28 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="InnSideTheme.Theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+@* Placeholder shell for Phase 0. Phase 1 replaces it with the bottom/side navigation
+   described in docs/DESIGN.md "App shell". *@
+<MudLayout>
+    <MudAppBar Elevation="0" Class="innside-appbar">
+        <a href="" class="brand">
+            <InnSideLogo Size="32" />
+            <span class="innside-wordmark brand-name">InnSide</span>
+        </a>
+    </MudAppBar>
+    <MudMainContent>
+        <div class="page">
+            @Body
+        </div>
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

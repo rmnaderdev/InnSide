@@ -87,13 +87,13 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 0: Scaffold
 
-- [ ] Create the solution with `dotnet new maui-blazor-web -o InnSide -I WebAssembly` (check `--help` for the exact option values). Then reshape it to the layout in `CLAUDE.md`: rename the shared project to `InnSide.UI`, and add `InnSide.Contracts` and `tests/InnSide.Tests`.
-- [ ] Turn prerendering off for the WebAssembly render mode.
-- [ ] Add MudBlazor, EF Core with Npgsql (PostgreSQL) and ASP.NET Core Identity.
-- [ ] Add the InnSide `MudTheme` from DESIGN.md (palette, Inter and Space Grotesk, 12px radius) in `InnSide.UI`, used by both hosts.
-- [ ] Add .NET Aspire: an `InnSide.AppHost` that runs a PostgreSQL container (with a persistent data volume and pgAdmin) holding database `innsidedb` and references `InnSide.Web`, and an `InnSide.ServiceDefaults` project that `InnSide.Web` calls. Register the DbContext with `AddNpgsqlDbContext("innsidedb")`.
-- [ ] Have the test project start PostgreSQL with Testcontainers and point `WebApplicationFactory` at it.
-- [ ] Add `Directory.Build.props` (net11.0, nullable on, warnings as errors in `src/`) and `Directory.Packages.props` (central package management).
+- [x] Create the solution with `dotnet new maui-blazor-web -o InnSide -I WebAssembly` (check `--help` for the exact option values). Then reshape it to the layout in `CLAUDE.md`: rename the shared project to `InnSide.UI`, and add `InnSide.Contracts` and `tests/InnSide.Tests`.
+- [x] Turn prerendering off for the WebAssembly render mode.
+- [x] Add MudBlazor, EF Core with Npgsql (PostgreSQL) and ASP.NET Core Identity.
+- [x] Add the InnSide `MudTheme` from DESIGN.md (palette, Inter and Space Grotesk, 12px radius) in `InnSide.UI`, used by both hosts.
+- [x] Add .NET Aspire: an `InnSide.AppHost` that runs a PostgreSQL container (with a persistent data volume and pgAdmin) holding database `innsidedb` and references `InnSide.Web`, and an `InnSide.ServiceDefaults` project that `InnSide.Web` calls. Register the DbContext with `AddNpgsqlDbContext("innsidedb")`.
+- [x] Have the test project start PostgreSQL with Testcontainers and point `WebApplicationFactory` at it.
+- [x] Add `Directory.Build.props` (net11.0, nullable on, warnings as errors in `src/`) and `Directory.Packages.props` (central package management).
 - **Done when:** running the AppHost starts Postgres and the web app, the Aspire dashboard shows both as healthy, the web app shows a MudBlazor shell, the MAUI project builds for Windows or Android, and the test project runs one passing test.
 
 ### Phase 1: Foundations

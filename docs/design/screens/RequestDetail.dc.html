@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Request R-1047</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1C4F63}a:hover{color:#123847}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #17191C; position: relative; overflow: hidden">
+
+  <header style="display: flex; align-items: center; gap: 4px; padding: 12px 8px 8px; flex-shrink: 0">
+    <a href="Requests.dc.html" aria-label="Back to requests" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #17191C">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <div style="flex: 1; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">R-1047</div>
+    <button aria-label="More actions" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; color: #17191C; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg>
+    </button>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 16px">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 8px">
+        <span style="display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 13px; background: #FBE6E1; color: #B42A14; font-size: 12px; font-weight: 700">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+          Urgent
+        </span>
+        <span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #DFF2EC; color: #0D6352; font-size: 12px; font-weight: 600">To Housekeeping</span>
+      </div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 23px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">Room 305 early check-in at 11, please prioritize</h1>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; padding: 16px 12px 14px">
+      <ol aria-label="Status" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative">
+        <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative">
+          <span style="width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #1C4F63; color: #FFFFFF; position: relative; z-index: 1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          </span>
+          <span style="font-size: 13px; font-weight: 600">Open</span>
+          <span style="font-size: 12px; color: #6A6F76">7:40 AM</span>
+          <span style="position: absolute; top: 15px; left: 50%; width: 100%; height: 3px; border-radius: 2px; background: {{ line1 }}"></span>
+        </li>
+        <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative">
+          <span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: {{ s2Bg }}; color: {{ s2Fg }}; border: 2px solid {{ s2Border }}; position: relative; z-index: 1; font-size: 13px; font-weight: 700">
+            <sc-if value="{{ s2Done }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+            <sc-if value="{{ s2Todo }}" hint-placeholder-val="{{ true }}">2</sc-if>
+          </span>
+          <span style="font-size: 13px; font-weight: 600">In progress</span>
+          <span style="font-size: 12px; color: #6A6F76">{{ s2Time }}</span>
+          <span style="position: absolute; top: 15px; left: 50%; width: 100%; height: 3px; border-radius: 2px; background: {{ line2 }}"></span>
+        </li>
+        <li style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: {{ s3Bg }}; color: {{ s3Fg }}; border: 2px solid {{ s3Border }}; position: relative; z-index: 1; font-size: 13px; font-weight: 700">
+            <sc-if value="{{ s3Done }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+            <sc-if value="{{ s3Todo }}" hint-placeholder-val="{{ true }}">3</sc-if>
+          </span>
+          <span style="font-size: 13px; font-weight: 600">Done</span>
+          <span style="font-size: 12px; color: #6A6F76">{{ s3Time }}</span>
+        </li>
+      </ol>
+    </div>
+
+    <dl style="margin: 0; background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #EEEDE8">
+        <dt style="width: 64px; font-size: 13px; color: #6A6F76">Room</dt>
+        <dd style="margin: 0; flex: 1; font-size: 15px; font-weight: 600">305 · Floor 3</dd>
+        <a href="Rooms.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">View room</a>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #EEEDE8">
+        <dt style="width: 64px; font-size: 13px; color: #6A6F76">From</dt>
+        <dd style="margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600">
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: #E5EDFB; color: #1F4FA3; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">A</span>
+          Alex <span style="font-weight: 500; color: #6A6F76; font-size: 13px">Front desk</span>
+        </dd>
+      </div>
+      <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px">
+        <dt style="width: 64px; font-size: 13px; color: #6A6F76; padding-top: 2px">Details</dt>
+        <dd style="margin: 0; flex: 1; font-size: 15px; line-height: 1.45">Guest is arriving on the 10:15 train and asked for a quiet king. 305 is the only one left. Last night's checkout is already closed in the PMS.</dd>
+      </div>
+    </dl>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600">Activity</h2>
+      <div style="display: flex; gap: 10px; font-size: 13px; color: #50555C; align-items: center">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: #CFCDC6; margin: 0 9px; flex-shrink: 0"></span>
+        Alex created this request · 7:40 AM
+      </div>
+      <div style="display: flex; gap: 10px">
+        <span style="width: 26px; height: 26px; border-radius: 13px; background: #ECE7FA; color: #5034A0; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">J</span>
+        <div style="flex: 1; background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 4px 14px 14px 14px; padding: 10px 12px">
+          <div style="font-size: 13px; color: #6A6F76; margin-bottom: 2px"><strong style="color: #17191C; font-weight: 600">Jordan</strong> · 7:41 AM</div>
+          <div style="font-size: 15px; line-height: 1.4">If 305 slips, 309 is ready and also a king.</div>
+        </div>
+      </div>
+      <sc-if value="{{ claimed }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 10px; font-size: 13px; color: #1F4FA3; align-items: center; font-weight: 600">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #2F64C8; margin: 0 9px; flex-shrink: 0"></span>
+          You claimed this · Alex was notified
+        </div>
+      </sc-if>
+      <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 10px; font-size: 13px; color: #18663A; align-items: center; font-weight: 600">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #1E8449; margin: 0 9px; flex-shrink: 0"></span>
+          You marked this done · Alex was notified
+        </div>
+      </sc-if>
+      <form style="display: flex; gap: 8px; margin: 4px 0 0">
+        <label for="comment" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Add a comment</label>
+        <input id="comment" type="text" placeholder="Add a comment" style="flex: 1; height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #CFCDC6; background: #FFFFFF; font-size: 15px; color: #17191C; box-sizing: border-box; min-width: 0">
+        <button type="button" aria-label="Send comment" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #E2EDF0; color: #1C4F63; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer style="padding: 12px 16px 20px; background: #FFFFFF; border-top: 1px solid #E3E1DB; flex-shrink: 0">
+    <sc-if value="{{ isOpen }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ claim }}" style="width: 100%; height: 52px; border-radius: 14px; border: none; background: #1C4F63; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>
+        Claim request
+      </button>
+    </sc-if>
+    <sc-if value="{{ isProgress }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; gap: 10px">
+        <a href="Rooms.dc.html" style="flex: 1; height: 52px; border-radius: 14px; border: 1px solid #CFCDC6; background: #FFFFFF; color: #17191C; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Update room 305</a>
+        <button onClick="{{ done }}" style="flex: 1; height: 52px; border-radius: 14px; border: none; background: #1E7A45; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          Mark done
+        </button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+      <div style="height: 52px; border-radius: 14px; background: #DCF0E3; color: #18663A; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>
+        Done · Alex sees it now
+      </div>
+    </sc-if>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { status: 'open' };
+  renderVals() {
+    const st = (this.state && this.state.status) || 'open';
+    const reached2 = st !== 'open';
+    const reached3 = st === 'done';
+    const brand = '#1C4F63';
+    const gray = '#D3D1CA';
+    return {
+      isOpen: st === 'open',
+      isProgress: st === 'progress',
+      isDone: reached3,
+      claimed: reached2,
+      line1: reached2 ? brand : gray,
+      line2: reached3 ? brand : gray,
+      s2Bg: reached2 ? brand : '#FFFFFF',
+      s2Fg: reached2 ? '#FFFFFF' : '#6A6F76',
+      s2Border: reached2 ? brand : gray,
+      s2Done: reached2,
+      s2Todo: !reached2,
+      s2Time: reached2 ? 'Maria · now' : 'Waiting',
+      s3Bg: reached3 ? brand : '#FFFFFF',
+      s3Fg: reached3 ? '#FFFFFF' : '#6A6F76',
+      s3Border: reached3 ? brand : gray,
+      s3Done: reached3,
+      s3Todo: !reached3,
+      s3Time: reached3 ? 'Just now' : '—',
+      claim: () => this.setState({ status: 'progress' }),
+      done: () => this.setState({ status: 'done' })
+    };
+  }
+}
+</script>
+</body>
+</html>

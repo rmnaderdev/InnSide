@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1C4F63}a:hover{color:#123847}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #17191C; position: relative; overflow: hidden">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 10px; flex-shrink: 0">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -0.01em">Rooms</h1>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 12px; background: #DCF0E3; color: #18663A; font-size: 12px; font-weight: 600">
+        <span style="width: 7px; height: 7px; border-radius: 4px; background: #1E8449"></span>
+        Live
+      </span>
+      <button aria-label="Search rooms" style="margin-left: auto; width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E3E1DB; background: #FFFFFF; color: #17191C; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+      <span style="display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; background: #D4EEDD; color: #14633A; font-size: 13px; font-weight: 600; white-space: nowrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 5-5"></path></svg>Ready 11</span>
+      <span style="display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; background: #E3ECFB; color: #1F4FA3; font-size: 13px; font-weight: 600; white-space: nowrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg>Started 5</span>
+      <span style="display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; background: #FAEFD3; color: #7A4E00; font-size: 13px; font-weight: 600; white-space: nowrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>Inspecting 3</span>
+      <span style="display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; background: #FBE0D3; color: #A53A12; font-size: 13px; font-weight: 600; white-space: nowrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>Needs maint. 1</span>
+      <span style="display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; background: #FFFFFF; border: 1px solid #E3E1DB; color: #50555C; font-size: 13px; font-weight: 600; white-space: nowrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>Not started 16</span>
+    </div>
+
+    <div role="tablist" aria-label="Floors" style="display: flex; padding: 4px; border-radius: 14px; background: #E8E6E0">
+      <sc-for list="{{ floors }}" as="f" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{ f.selected }}" onClick="{{ f.pick }}" style="flex: 1; height: 40px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: {{ f.bg }}; color: {{ f.fg }}; box-shadow: {{ f.shadow }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 4px 16px 20px">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{ rooms }}" as="r" hint-placeholder-count="12">
+        <a href="RoomDetail.dc.html" aria-label="{{ r.aria }}" style="display: flex; flex-direction: column; gap: 6px; height: 100px; box-sizing: border-box; padding: 10px 10px 9px; border-radius: 14px; text-decoration: none; background: {{ r.bg }}; color: {{ r.fg }}; border: {{ r.border }}; box-shadow: {{ r.ring }}">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; color: #17191C; line-height: 1">{{ r.num }}</span>
+            <sc-if value="{{ r.isRd }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 5-5"></path></svg></sc-if>
+            <sc-if value="{{ r.isSt }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg></sc-if>
+            <sc-if value="{{ r.isIn }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></sc-if>
+            <sc-if value="{{ r.isNm }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></sc-if>
+            <sc-if value="{{ r.isNs }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg></sc-if>
+          </div>
+          <span style="font-size: 13px; font-weight: 700; line-height: 1.2">{{ r.label }}</span>
+          <span style="margin-top: auto; font-size: 12px; line-height: 1.25; color: #50555C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.sub }}</span>
+        </a>
+      </sc-for>
+    </div>
+    <p style="margin: 14px 0 0; font-size: 12px; color: #6A6F76; text-align: center">Room updates are messages between teams. The PMS still holds the official room status.</p>
+  </main>
+
+  <nav aria-label="Main" style="display: flex; background: #FFFFFF; border-top: 1px solid #E3E1DB; padding: 8px 4px 14px; flex-shrink: 0">
+    <a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      </span>
+      <span>Home</span>
+    </a>
+    <a href="Requests.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"></path></svg>
+        <span style="position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">2</span>
+      </span>
+      <span>Requests</span>
+    </a>
+    <a href="Rooms.dc.html" aria-current="page" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #1C4F63; font-size: 12px; font-weight: 600">
+      <span style="width: 56px; height: 32px; border-radius: 16px; background: #DCE9EE; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"></path><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"></path><path d="M12 4v6"></path><path d="M2 18h20"></path></svg>
+      </span>
+      <span>Rooms</span>
+    </a>
+    <a href="ShiftLog.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+        <span style="position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">1</span>
+      </span>
+      <span>Shift log</span>
+    </a>
+    <a href="Messages.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+        <span style="position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">3</span>
+      </span>
+      <span>Messages</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { floor: 3 };
+  renderVals() {
+    const floor = (this.state && this.state.floor) || 3;
+    const S = {
+      rd: { label: 'Ready', bg: '#D4EEDD', fg: '#14633A', border: '1px solid #B5DEC3' },
+      st: { label: 'Started', bg: '#E3ECFB', fg: '#1F4FA3', border: '1px solid #C6D7F5' },
+      in: { label: 'Inspecting', bg: '#FAEFD3', fg: '#7A4E00', border: '1px solid #EED9A3' },
+      nm: { label: 'Needs maint.', bg: '#FBE0D3', fg: '#A53A12', border: '1px solid #F1BFA8' },
+      ns: { label: 'Not started', bg: '#FFFFFF', fg: '#50555C', border: '1px solid #E3E1DB' }
+    };
+    const data = {
+      1: [
+        ['101', 'rd', 'Maria · 1 hr'], ['102', 'rd', 'Maria · 52 min'], ['103', 'st', 'Maria · 12 min'],
+        ['104', 'ns', 'No update yet'], ['105', 'ns', 'No update yet'], ['106', 'rd', 'Maria · 40 min'],
+        ['107', 'in', 'Jordan · 6 min'], ['108', 'ns', 'Note: left early'], ['109', 'ns', 'No update yet'],
+        ['110', 'rd', 'Maria · 1 hr'], ['111', 'ns', 'No update yet'], ['112', 'ns', 'Note: crib by 3 PM']
+      ],
+      2: [
+        ['201', 'ns', 'No update yet'], ['202', 'rd', 'Maria · 35 min'], ['203', 'st', 'Maria · 8 min'],
+        ['204', 'ns', 'No update yet'], ['205', 'ns', 'No update yet'], ['206', 'rd', 'Maria · 28 min'],
+        ['207', 'ns', 'No update yet'], ['208', 'in', 'Jordan · 3 min'], ['209', 'ns', 'No update yet'],
+        ['210', 'st', 'Maria · 15 min'], ['211', 'nm', 'Maria · 1 min'], ['212', 'rd', 'Maria · 22 min']
+      ],
+      3: [
+        ['301', 'rd', 'Maria · 1 hr'], ['302', 'ns', 'No update yet'], ['303', 'st', 'Maria · 20 min'],
+        ['304', 'rd', 'Maria · 45 min'], ['305', 'rd', 'Maria · just now'], ['306', 'ns', 'No update yet'],
+        ['307', 'ns', 'No update yet'], ['308', 'in', 'Jordan · 9 min'], ['309', 'rd', 'Maria · 30 min'],
+        ['310', 'ns', 'No update yet'], ['311', 'st', 'Maria · 5 min'], ['312', 'ns', 'Note: late checkout 1 PM']
+      ]
+    };
+    const rooms = data[floor].map(([num, st, sub]) => {
+      const s = S[st];
+      const fresh = num === '305';
+      return {
+        num: num, sub: sub, label: s.label,
+        aria: 'Room ' + num + ', ' + s.label + ', ' + sub,
+        bg: s.bg, fg: s.fg, border: s.border,
+        ring: fresh ? '0 0 0 3px #F4F3EF, 0 0 0 5px #1E8449' : 'none',
+        isRd: st === 'rd', isSt: st === 'st', isIn: st === 'in', isNm: st === 'nm', isNs: st === 'ns'
+      };
+    });
+    const floors = [1, 2, 3].map((n) => ({
+      label: 'Floor ' + n,
+      selected: n === floor ? 'true' : 'false',
+      bg: n === floor ? '#FFFFFF' : 'transparent',
+      fg: n === floor ? '#17191C' : '#50555C',
+      shadow: n === floor ? '0 1px 3px rgba(23,25,28,0.12)' : 'none',
+      pick: () => this.setState({ floor: n })
+    }));
+    return { rooms: rooms, floors: floors };
+  }
+}
+</script>
+</body>
+</html>

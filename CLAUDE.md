@@ -2,7 +2,7 @@
 
 InnSide is a communication tool for hotel departments (front desk, housekeeping, maintenance): requests between departments, room updates, a shift handover log, and team messaging. It works alongside the hotel's existing property management system (PMS) and never replaces it.
 
-This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a smooth live demo, not completeness. The build plan and checklist live in `docs/MVP-PLAN.md`.
+This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a smooth live demo, not completeness. The build plan and checklist live in `docs/MVP-PLAN.md`. The UI design lives in `docs/DESIGN.md`, with reference mockups in `docs/design/screens/`.
 
 ## Stack
 
@@ -54,6 +54,7 @@ Keep this section accurate if the scaffold ends up different.
 - Send SignalR events only after `SaveChanges` succeeds.
 - Store times as UTC `DateTimeOffset`. Display them in the property's time zone.
 - Design the UI for phones first (bottom navigation on small screens), then scale up to desktop.
+- Build every screen to `docs/DESIGN.md` and its mockup in `docs/design/screens/`. Read both before starting a screen. Use MudBlazor components with the shared theme rather than copying the mockups' inline styles. Room statuses, request statuses and priorities always show a color, an icon and a label.
 - Enable nullable reference types. Treat warnings as errors in `src/`.
 
 ## Workflow

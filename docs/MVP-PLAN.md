@@ -9,6 +9,13 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - InnSide is the communication layer between departments. The hotel's PMS stays the system of record for rooms, reservations and billing. A room "status" in InnSide is an update one department sends another, not the official housekeeping status.
 - The MVP has one demo hotel. The data model is still multi-tenant (`OrganizationId` and `PropertyId` on every tenant-owned row), so the SaaS story holds up, but there is no tenant admin UI.
 
+## Design
+
+- The UI follows [DESIGN.md](DESIGN.md): tokens, the MudBlazor theme, status colors, the app shell and screen-by-screen behavior. The reference mockups are in [design/screens/](design/screens/).
+- This plan decides scope. DESIGN.md decides how each screen looks and behaves.
+- A screen item in a phase is done when it matches its mockup at phone width (390px) and on desktop.
+- The mockups include a few extras this plan doesn't list. DESIGN.md names them; build them only if there's time after the phase's "Done when" passes.
+
 ## Demo hotel (seed data)
 
 - Organization "Lakeside Hospitality", property "Lakeside Inn", time zone `America/New_York`.
@@ -20,7 +27,8 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
   - `maria`: Housekeeping
   - `dave`: Maintenance
   - `jordan`: General manager (Management, manager flag)
-- Seed some history so the demo doesn't start empty: a few open requests, notes from the previous shift (including one must-read), and a few channel messages.
+  - `sam`: Front desk, works nights; writes last night's shift notes
+- Seed some history so the demo doesn't start empty: a few open requests, room updates, notes from the previous shift (including one must-read), and a few channel and direct messages. Use the data in DESIGN.md's "Demo data shown in the mockups" so the screens match the mockups.
 - Seeding is idempotent and runs on startup.
 
 ## Features in scope
@@ -82,6 +90,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [ ] Create the solution with `dotnet new maui-blazor-web -o InnSide -I WebAssembly` (check `--help` for the exact option values). Then reshape it to the layout in `CLAUDE.md`: rename the shared project to `InnSide.UI`, and add `InnSide.Contracts` and `tests/InnSide.Tests`.
 - [ ] Turn prerendering off for the WebAssembly render mode.
 - [ ] Add MudBlazor, EF Core with Npgsql (PostgreSQL) and ASP.NET Core Identity.
+- [ ] Add the InnSide `MudTheme` from DESIGN.md (palette, Inter and Space Grotesk, 12px radius) in `InnSide.UI`, used by both hosts.
 - [ ] Add .NET Aspire: an `InnSide.AppHost` that runs a PostgreSQL container (with a persistent data volume and pgAdmin) holding database `innsidedb` and references `InnSide.Web`, and an `InnSide.ServiceDefaults` project that `InnSide.Web` calls. Register the DbContext with `AddNpgsqlDbContext("innsidedb")`.
 - [ ] Have the test project start PostgreSQL with Testcontainers and point `WebApplicationFactory` at it.
 - [ ] Add `Directory.Build.props` (net11.0, nullable on, warnings as errors in `src/`) and `Directory.Packages.props` (central package management).
@@ -91,8 +100,9 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 - [ ] Entities: Organization, Property, Department, AppUser, Location (room or area), ShiftDefinition. Add a global query filter by property.
 - [ ] Seed the demo hotel (users and locations now; history comes with each feature's phase).
-- [ ] Auth endpoints: login, logout, current user. Add the demo quick-login buttons.
-- [ ] App shell: responsive layout with bottom navigation on phones and side navigation on desktop, plus a user menu.
+- [ ] Auth endpoints: login, logout, current user. Add the sign-in page with the demo quick-login buttons (DESIGN.md "Sign in").
+- [ ] App shell per DESIGN.md "App shell": bottom navigation on phones and side navigation from 960px, each with the five items and badge slots, plus a user menu.
+- [ ] Home page with the greeting header. Phases 2–5 each add their section.
 - [ ] SignalR hub that adds each user to their groups on connect. Put the `IInnSideClient` interface in Contracts. Add a client-side realtime service that reconnects automatically and tells pages to reload their data after a reconnect.
 - **Done when:** you can sign in as each demo user, the shell shows their name and department, and an integration test proves a user can't read another property's data.
 
@@ -100,31 +110,36 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 - [ ] Request and RequestComment entities, with per-property request numbers.
 - [ ] Endpoints to create, list (by department, or "mine"), claim, complete, cancel and comment.
-- [ ] Screens: department queue, my requests, request detail with comments, and a quick-create dialog that can be opened from anywhere.
+- [ ] Screens: department queue, my requests, request detail with comments, and a quick-create dialog that can be opened from anywhere (DESIGN.md "Requests", "Request detail", "New request").
+- [ ] Home: the department queue card, showing the next request and the open count.
 - [ ] Live events, plus a toast and badge when a request arrives for the user's department.
-- [ ] Seed a few open requests.
+- [ ] Seed the requests from DESIGN.md, numbered so the demo's first new request is R-1047.
 - **Done when:** a request created as `alex` shows up in `maria`'s open queue within a second, without a refresh, and her status changes show up for `alex` the same way. Integration tests cover each status transition.
 
 ### Phase 3: Room updates
 
-- [ ] RoomUpdate entity (location, status, note, author, time).
-- [ ] Room board grid by floor showing each room's latest update. Room detail shows its history.
+- [ ] RoomUpdate entity (location, status, note, author, time). Status is null for a note-only update.
+- [ ] Room board grid by floor showing each room's latest update. Room detail shows its history (DESIGN.md "Room board", "Room detail").
 - [ ] One-tap status buttons, plus the "create maintenance request" shortcut on Needs maintenance.
 - [ ] Live updates on every open board.
+- [ ] Seed the room updates from DESIGN.md.
 - **Done when:** `maria` marks 305 Ready on a phone-sized screen and `alex`'s board turns 305 green live.
 
 ### Phase 4: Shift log
 
 - [ ] ShiftNote and ShiftNoteAcknowledgment entities. Work out the current shift and shift date from the property's time zone and shift definitions; a Night shift that runs past midnight belongs to the date it started.
-- [ ] Screens: log feed with filters, new-note dialog, must-read banner with an Acknowledge button, and an acknowledged-by list.
-- [ ] Seed notes from the previous shift, including one must-read note.
+- [ ] Screens: log feed with filters, new-note dialog, must-read cards pinned at the top of the log with an Acknowledge button, and an acknowledged-by list (DESIGN.md "Shift log").
+- [ ] Home: a one-line must-read banner that links to the shift log. Acknowledging happens only on the shift log.
+- [ ] Seed the notes from DESIGN.md: last night's notes by `sam`, including the must-read note, already acknowledged by `dave` and `jordan`.
 - **Done when:** a must-read note written on the Night shift shows up for the Day shift until acknowledged, and unit tests cover the shift/date calculation across midnight.
 
 ### Phase 5: Messaging
 
 - [ ] Conversation (department, all-staff, direct), ConversationMember (last read time) and Message entities. Create the department and all-staff channels automatically.
-- [ ] Screens: conversation list with unread badges, conversation view with paging, and a "new direct message" picker.
+- [ ] Screens: conversation list with unread badges, conversation view with paging, and a "new direct message" picker (DESIGN.md "Messages", "Conversation").
+- [ ] Home: the unread messages section.
 - [ ] Live delivery, and unread counts that update as messages arrive and are read.
+- [ ] Seed the channel and direct messages from DESIGN.md.
 - **Done when:** messages appear live for both people, and unread badges are correct after switching between conversations.
 
 ### Phase 6: MAUI app (stretch)
@@ -143,8 +158,8 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 ## Demo script (about 2 minutes)
 
 1. A laptop signed in as Alex (front desk) and a phone signed in as Maria (housekeeping), side by side.
-2. Alex opens the shift log and sees last night's must-read note, "Guest in 214 reported a leaking faucet". He acknowledges it.
+2. Alex opens the shift log and sees last night's must-read note, "Guest in 211 reported a leaking faucet". He acknowledges it.
 3. Alex creates an Urgent request for Housekeeping: "Room 305 early check-in at 11, please prioritize". It pops up on Maria's phone immediately.
 4. Maria claims it, taps Started on room 305, then Ready. Room 305 turns green on Alex's board.
-5. Maria taps Needs maintenance on 214, and a Maintenance request is created for Dave.
+5. Maria taps Needs maintenance on 211, and a Maintenance request is created for Dave.
 6. Alex posts "Thanks Maria!" in the Housekeeping channel, and it appears on her phone.

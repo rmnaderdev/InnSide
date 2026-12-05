@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shift log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1C4F63}a:hover{color:#123847}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #17191C; position: relative; overflow: hidden">
+
+  <header style="display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 12px; flex-shrink: 0">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -0.01em">Shift log</h1>
+        <p style="margin: 2px 0 0; font-size: 13px; color: #6A6F76">Now: Day shift · Sat, Dec 5</p>
+      </div>
+      <button style="height: 44px; padding: 0 16px 0 12px; border-radius: 12px; border: none; background: #1C4F63; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Note
+      </button>
+    </div>
+    <div style="display: flex; gap: 8px; overflow-x: auto">
+      <button style="height: 36px; padding: 0 10px 0 12px; border-radius: 18px; border: 1px solid #CFCDC6; background: #FFFFFF; color: #17191C; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer">Last 24 hours<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+      <button style="height: 36px; padding: 0 10px 0 12px; border-radius: 18px; border: 1px solid #CFCDC6; background: #FFFFFF; color: #17191C; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer">All shifts<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+      <button style="height: 36px; padding: 0 10px 0 12px; border-radius: 18px; border: 1px solid #CFCDC6; background: #FFFFFF; color: #17191C; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer">All departments<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+    </div>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+
+    <section aria-label="Must-read note" style="background: #FFF5DC; border: 1px solid #EACB80; border-radius: 16px; padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #7A4E00">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
+        <span>Must read</span>
+        <span style="margin-left: auto; font-weight: 500">To everyone</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #E5EDFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">S</div>
+        <div style="font-size: 13px; color: #50555C"><strong style="color: #17191C; font-weight: 600">Sam</strong> · Front desk · Night, 2:14 AM</div>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45">Guest in 211 reported a leaking faucet around 2 AM. Towels placed; guest declined a room move. Maintenance, please check first thing.</p>
+      <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #EED9A3">
+        <div style="display: flex">
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: #FBEBDC; color: #8F4A0F; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFF5DC">D</span>
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: #ECE7FA; color: #5034A0; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFF5DC; margin-left: -6px">J</span>
+          <sc-if value="{{ acked }}" hint-placeholder-val="{{ false }}">
+            <span style="width: 26px; height: 26px; border-radius: 13px; background: #DFF2EC; color: #0D6352; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFF5DC; margin-left: -6px">M</span>
+          </sc-if>
+        </div>
+        <span style="font-size: 13px; color: #6B4A00">{{ ackText }}</span>
+      </div>
+      <sc-if value="{{ notAcked }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ ack }}" style="height: 46px; border-radius: 12px; border: none; background: #1C4F63; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          Acknowledge
+        </button>
+      </sc-if>
+      <sc-if value="{{ acked }}" hint-placeholder-val="{{ false }}">
+        <div style="height: 46px; border-radius: 12px; background: #DCF0E3; color: #18663A; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>
+          You acknowledged this, 7:44 AM
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding-top: 8px; color: #50555C">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600">Night · Fri, Dec 4</h2>
+      <span style="font-size: 13px; color: #6A6F76">23:00–7:00</span>
+      <div style="flex: 1; height: 1px; background: #E3E1DB"></div>
+    </div>
+
+    <article style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #E5EDFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">S</div>
+        <div style="flex: 1; font-size: 13px; color: #50555C"><strong style="color: #17191C; font-weight: 600">Sam</strong> · 4:40 AM</div>
+        <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #DFF2EC; color: #0D6352; font-size: 12px; font-weight: 600; display: flex; align-items: center">To Housekeeping</span>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45">Lobby restroom ran out of paper towels. Restocked from laundry, so the cart needs refilling.</p>
+    </article>
+
+    <article style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #E5EDFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">S</div>
+        <div style="flex: 1; font-size: 13px; color: #50555C"><strong style="color: #17191C; font-weight: 600">Sam</strong> · 3:05 AM</div>
+        <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #E5EDFB; color: #1F4FA3; font-size: 12px; font-weight: 600; display: flex; align-items: center">To Front desk</span>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45">108 left early for a 6 AM flight. Key left in the room; folio already settled in the PMS.</p>
+    </article>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding-top: 8px; color: #50555C">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V2"></path><path d="m4.93 10.93 1.41 1.41"></path><path d="M2 18h2"></path><path d="M20 18h2"></path><path d="m19.07 10.93-1.41 1.41"></path><path d="M22 22H2"></path><path d="M16 18a4 4 0 0 0-8 0"></path></svg>
+      <h2 style="margin: 0; font-size: 14px; font-weight: 600">Swing · Fri, Dec 4</h2>
+      <span style="font-size: 13px; color: #6A6F76">15:00–23:00</span>
+      <div style="flex: 1; height: 1px; background: #E3E1DB"></div>
+    </div>
+
+    <article style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #ECE7FA; color: #5034A0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">J</div>
+        <div style="flex: 1; font-size: 13px; color: #50555C"><strong style="color: #17191C; font-weight: 600">Jordan</strong> · 9:30 PM</div>
+        <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #EEEDE8; color: #50555C; font-size: 12px; font-weight: 600; display: flex; align-items: center">To everyone</span>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45">Fire alarm test Monday at 10 AM. Please mention it to guests at check-in.</p>
+    </article>
+
+    <article style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #E5EDFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">A</div>
+        <div style="flex: 1; font-size: 13px; color: #50555C"><strong style="color: #17191C; font-weight: 600">Alex</strong> · 6:15 PM</div>
+        <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #FBEBDC; color: #8F4A0F; font-size: 12px; font-weight: 600; display: flex; align-items: center">To Maintenance</span>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45">Ice machine on floor 2 is loud again. The guest in 207 asked about it.</p>
+    </article>
+  </main>
+
+  <nav aria-label="Main" style="display: flex; background: #FFFFFF; border-top: 1px solid #E3E1DB; padding: 8px 4px 14px; flex-shrink: 0">
+    <a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      </span>
+      <span>Home</span>
+    </a>
+    <a href="Requests.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"></path></svg>
+        <span style="position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">2</span>
+      </span>
+      <span>Requests</span>
+    </a>
+    <a href="Rooms.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"></path><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"></path><path d="M12 4v6"></path><path d="M2 18h20"></path></svg>
+      </span>
+      <span>Rooms</span>
+    </a>
+    <a href="ShiftLog.dc.html" aria-current="page" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #1C4F63; font-size: 12px; font-weight: 600">
+      <span style="width: 56px; height: 32px; border-radius: 16px; background: #DCE9EE; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+      </span>
+      <span>Shift log</span>
+    </a>
+    <a href="Messages.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #50555C; font-size: 12px; font-weight: 500">
+      <span style="width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+        <span style="position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">3</span>
+      </span>
+      <span>Messages</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { acked: false };
+  renderVals() {
+    const acked = !!(this.state && this.state.acked);
+    return {
+      acked: acked,
+      notAcked: !acked,
+      ackText: acked ? 'Dave, Jordan and you · 3 of 4' : 'Dave and Jordan · 2 of 4 acknowledged',
+      ack: () => this.setState({ acked: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

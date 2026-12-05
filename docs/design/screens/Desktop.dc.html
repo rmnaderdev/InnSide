@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>InnSide desktop — Room board (Front desk)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1C4F63}a:hover{color:#123847}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #17191C; position: relative">
+
+  <aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E3E1DB; padding: 20px 14px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: #1C4F63; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 20V10a5 5 0 0 1 10 0v10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path><path d="M4.5 20h15" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path><circle cx="14.2" cy="14.5" r="1.3" fill="#E9B04A"></circle></svg>
+      </div>
+      <div>
+        <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -0.02em">InnSide</div>
+        <div style="font-size: 12px; color: #6A6F76">Lakeside Inn</div>
+      </div>
+    </div>
+
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="Main.dc.html" style="flex: 1 1 180px; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #50555C; font-size: 15px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        Home
+      </a>
+      <a href="Requests.dc.html" style="flex: 1 1 180px; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #50555C; font-size: 15px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"></path></svg>
+        Requests
+        <span style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+      </a>
+      <a href="Rooms.dc.html" aria-current="page" style="flex: 1 1 180px; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1C4F63; background: #DCE9EE; font-size: 15px; font-weight: 600">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"></path><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"></path><path d="M12 4v6"></path><path d="M2 18h20"></path></svg>
+        Rooms
+      </a>
+      <a href="ShiftLog.dc.html" style="flex: 1 1 180px; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #50555C; font-size: 15px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+        Shift log
+      </a>
+      <a href="Messages.dc.html" style="flex: 1 1 180px; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #50555C; font-size: 15px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+        Messages
+        <span style="margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #C42B15; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+      </a>
+    </nav>
+
+    <div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #F4F3EF">
+      <div style="width: 36px; height: 36px; border-radius: 18px; background: #E5EDFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0">A</div>
+      <div style="flex: 1; min-width: 0">
+        <div style="font-size: 14px; font-weight: 600">Alex</div>
+        <div style="font-size: 12px; color: #6A6F76">Front desk · Day shift</div>
+      </div>
+      <a href="Login.dc.html" aria-label="Sign out" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #50555C">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg>
+      </a>
+    </div>
+  </aside>
+
+  <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 22px 28px 32px; display: flex; flex-direction: column; gap: 20px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+      <div style="flex: 1 1 260px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.01em">Room board</h1>
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 12px; background: #DCF0E3; color: #18663A; font-size: 12px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 4px; background: #1E8449"></span>Live</span>
+        </div>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #6A6F76">Sat, Dec 5 · Day shift 7:00–15:00 · 36 rooms</p>
+      </div>
+      <div style="position: relative; flex: 0 1 280px">
+        <label for="desk-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Find a room</label>
+        <svg style="position: absolute; left: 12px; top: 12px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A6F76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        <input id="desk-search" type="search" placeholder="Find a room" style="width: 100%; height: 42px; padding: 0 12px 0 38px; border-radius: 10px; border: 1px solid #E3E1DB; background: #FFFFFF; font-size: 14px; color: #17191C; box-sizing: border-box">
+      </div>
+      <a href="NewRequest.dc.html" style="height: 42px; padding: 0 16px 0 12px; border-radius: 10px; background: #1C4F63; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; text-decoration: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        New request
+      </a>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: #D4EEDD; color: #14633A; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 5-5"></path></svg>Ready 11</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: #E3ECFB; color: #1F4FA3; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg>Started 5</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: #FAEFD3; color: #7A4E00; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>Inspecting 3</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: #FBE0D3; color: #A53A12; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>Needs maintenance 1</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: #FFFFFF; border: 1px solid #E3E1DB; color: #50555C; font-size: 13px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>Not started 16</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+      <section aria-label="Rooms by floor" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 22px">
+        <sc-for list="{{ floors }}" as="f" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{ f.name }}</h2>
+              <span style="font-size: 13px; color: #6A6F76">{{ f.summary }}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px">
+              <sc-for list="{{ f.rooms }}" as="r" hint-placeholder-count="12">
+                <a href="RoomDetail.dc.html" aria-label="{{ r.aria }}" style="display: flex; flex-direction: column; gap: 4px; height: 84px; box-sizing: border-box; padding: 9px 10px; border-radius: 12px; text-decoration: none; background: {{ r.bg }}; color: {{ r.fg }}; border: {{ r.border }}; box-shadow: {{ r.ring }}">
+                  <div style="display: flex; align-items: center; justify-content: space-between">
+                    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600; color: #17191C; line-height: 1">{{ r.num }}</span>
+                    <sc-if value="{{ r.isRd }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 5-5"></path></svg></sc-if>
+                    <sc-if value="{{ r.isSt }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg></sc-if>
+                    <sc-if value="{{ r.isIn }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></sc-if>
+                    <sc-if value="{{ r.isNm }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></sc-if>
+                    <sc-if value="{{ r.isNs }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg></sc-if>
+                  </div>
+                  <span style="font-size: 12px; font-weight: 700">{{ r.label }}</span>
+                  <span style="margin-top: auto; font-size: 12px; color: #50555C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.sub }}</span>
+                </a>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+        <section style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 18px; overflow: hidden">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 16px 18px 10px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Live activity</h2>
+            <span style="width: 8px; height: 8px; border-radius: 4px; background: #1E8449"></span>
+          </div>
+          <ol style="list-style: none; margin: 0; padding: 0 8px 8px">
+            <li style="display: flex; gap: 12px; padding: 10px; border-radius: 12px; background: #EAF6EE">
+              <span style="width: 32px; height: 32px; border-radius: 16px; background: #D4EEDD; color: #14633A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+              <div style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Maria</strong> marked <strong style="font-weight: 600">305 Ready</strong><div style="font-size: 12px; color: #14633A; font-weight: 600">Just now</div></div>
+            </li>
+            <li style="display: flex; gap: 12px; padding: 10px">
+              <span style="width: 32px; height: 32px; border-radius: 16px; background: #FBE0D3; color: #A53A12; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></span>
+              <div style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Maria</strong> flagged <strong style="font-weight: 600">211</strong> for maintenance and sent R-1048 to Dave<div style="font-size: 12px; color: #6A6F76">1 min ago</div></div>
+            </li>
+            <li style="display: flex; gap: 12px; padding: 10px">
+              <span style="width: 32px; height: 32px; border-radius: 16px; background: #FAEFD3; color: #7A4E00; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></span>
+              <div style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Jordan</strong> is inspecting <strong style="font-weight: 600">208</strong><div style="font-size: 12px; color: #6A6F76">3 min ago</div></div>
+            </li>
+            <li style="display: flex; gap: 12px; padding: 10px">
+              <span style="width: 32px; height: 32px; border-radius: 16px; background: #E3ECFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg></span>
+              <div style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Maria</strong> marked <strong style="font-weight: 600">305 Started</strong><div style="font-size: 12px; color: #6A6F76">15 min ago</div></div>
+            </li>
+            <li style="display: flex; gap: 12px; padding: 10px">
+              <span style="width: 32px; height: 32px; border-radius: 16px; background: #E3ECFB; color: #1F4FA3; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg></span>
+              <div style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Maria</strong> claimed your request R-1047<div style="font-size: 12px; color: #6A6F76">16 min ago</div></div>
+            </li>
+          </ol>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #E3E1DB; border-radius: 18px; overflow: hidden">
+          <div style="display: flex; align-items: baseline; gap: 8px; padding: 16px 18px 8px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Sent by you</h2>
+            <a href="Requests.dc.html" style="margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: none">All requests</a>
+          </div>
+          <a href="RequestDetail.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; text-decoration: none; color: #17191C; border-top: 1px solid #EEEDE8">
+            <span style="width: 40px; height: 40px; border-radius: 10px; background: #FBE6E1; color: #B42A14; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; flex-shrink: 0">305</span>
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">Early check-in at 11</span><span style="display: block; font-size: 12px; color: #6A6F76">R-1047 · Housekeeping · Urgent</span></span>
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #E3ECFB; color: #1F4FA3; font-size: 12px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">Maria · In progress</span>
+          </a>
+          <a href="RequestDetail.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; text-decoration: none; color: #17191C; border-top: 1px solid #EEEDE8">
+            <span style="width: 40px; height: 40px; border-radius: 10px; background: #F4F3EF; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; flex-shrink: 0">210</span>
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">Extra towels and two pillows</span><span style="display: block; font-size: 12px; color: #6A6F76">R-1044 · Housekeeping</span></span>
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #EEEDE8; color: #50555C; font-size: 12px; font-weight: 600; display: flex; align-items: center">Open</span>
+          </a>
+          <a href="RequestDetail.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 18px 14px; text-decoration: none; color: #17191C; border-top: 1px solid #EEEDE8">
+            <span style="width: 40px; height: 40px; border-radius: 10px; background: #F4F3EF; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; flex-shrink: 0">112</span>
+            <span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">Crib needed before 3 PM</span><span style="display: block; font-size: 12px; color: #6A6F76">R-1043 · Housekeeping</span></span>
+            <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #EEEDE8; color: #50555C; font-size: 12px; font-weight: 600; display: flex; align-items: center">Open</span>
+          </a>
+        </section>
+
+        <a href="ShiftLog.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E3E1DB; text-decoration: none; color: #17191C">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #DCF0E3; color: #18663A; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg></span>
+          <span style="flex: 1; font-size: 14px; line-height: 1.4"><strong style="font-weight: 600">Shift log:</strong> you've read last night's must-read note</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A6F76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      rd: { label: 'Ready', bg: '#D4EEDD', fg: '#14633A', border: '1px solid #B5DEC3' },
+      st: { label: 'Started', bg: '#E3ECFB', fg: '#1F4FA3', border: '1px solid #C6D7F5' },
+      in: { label: 'Inspecting', bg: '#FAEFD3', fg: '#7A4E00', border: '1px solid #EED9A3' },
+      nm: { label: 'Needs maint.', bg: '#FBE0D3', fg: '#A53A12', border: '1px solid #F1BFA8' },
+      ns: { label: 'Not started', bg: '#FFFFFF', fg: '#50555C', border: '1px solid #E3E1DB' }
+    };
+    const data = [
+      ['Floor 1', [
+        ['101', 'rd', 'Maria · 1 hr'], ['102', 'rd', 'Maria · 52 min'], ['103', 'st', 'Maria · 12 min'],
+        ['104', 'ns', 'No update yet'], ['105', 'ns', 'No update yet'], ['106', 'rd', 'Maria · 40 min'],
+        ['107', 'in', 'Jordan · 6 min'], ['108', 'ns', 'Note: left early'], ['109', 'ns', 'No update yet'],
+        ['110', 'rd', 'Maria · 1 hr'], ['111', 'ns', 'No update yet'], ['112', 'ns', 'Note: crib by 3 PM']
+      ]],
+      ['Floor 2', [
+        ['201', 'ns', 'No update yet'], ['202', 'rd', 'Maria · 35 min'], ['203', 'st', 'Maria · 8 min'],
+        ['204', 'ns', 'No update yet'], ['205', 'ns', 'No update yet'], ['206', 'rd', 'Maria · 28 min'],
+        ['207', 'ns', 'No update yet'], ['208', 'in', 'Jordan · 3 min'], ['209', 'ns', 'No update yet'],
+        ['210', 'st', 'Maria · 15 min'], ['211', 'nm', 'Maria · 1 min'], ['212', 'rd', 'Maria · 22 min']
+      ]],
+      ['Floor 3', [
+        ['301', 'rd', 'Maria · 1 hr'], ['302', 'ns', 'No update yet'], ['303', 'st', 'Maria · 20 min'],
+        ['304', 'rd', 'Maria · 45 min'], ['305', 'rd', 'Maria · just now'], ['306', 'ns', 'No update yet'],
+        ['307', 'ns', 'No update yet'], ['308', 'in', 'Jordan · 9 min'], ['309', 'rd', 'Maria · 30 min'],
+        ['310', 'ns', 'No update yet'], ['311', 'st', 'Maria · 5 min'], ['312', 'ns', 'Note: late checkout 1 PM']
+      ]]
+    ];
+    const floors = data.map(([name, list]) => {
+      const counts = { rd: 0, st: 0, in: 0, nm: 0, ns: 0 };
+      const rooms = list.map(([num, st, sub]) => {
+        counts[st] += 1;
+        const s = S[st];
+        return {
+          num: num, sub: sub, label: s.label,
+          aria: 'Room ' + num + ', ' + s.label + ', ' + sub,
+          bg: s.bg, fg: s.fg, border: s.border,
+          ring: num === '305' ? '0 0 0 2px #FFFFFF, 0 0 0 4px #1E8449' : 'none',
+          isRd: st === 'rd', isSt: st === 'st', isIn: st === 'in', isNm: st === 'nm', isNs: st === 'ns'
+        };
+      });
+      const parts = [counts.rd + ' ready'];
+      if (counts.st) parts.push(counts.st + ' started');
+      if (counts.in) parts.push(counts.in + ' inspecting');
+      if (counts.nm) parts.push(counts.nm + ' needs maintenance');
+      return { name: name, rooms: rooms, summary: parts.join(' · ') };
+    });
+    return { floors: floors };
+  }
+}
+</script>
+</body>
+</html>

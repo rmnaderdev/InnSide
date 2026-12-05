@@ -82,10 +82,10 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [ ] Create the solution with `dotnet new maui-blazor-web -o InnSide -I WebAssembly` (check `--help` for the exact option values). Then reshape it to the layout in `CLAUDE.md`: rename the shared project to `InnSide.UI`, and add `InnSide.Contracts` and `tests/InnSide.Tests`.
 - [ ] Turn prerendering off for the WebAssembly render mode.
 - [ ] Add MudBlazor, EF Core with Npgsql (PostgreSQL) and ASP.NET Core Identity.
-- [ ] Add a `docker-compose.yml` with a PostgreSQL service for local development, and a matching connection string in `appsettings.Development.json`.
+- [ ] Add .NET Aspire: an `InnSide.AppHost` that runs a PostgreSQL container (with a persistent data volume and pgAdmin) holding database `innsidedb` and references `InnSide.Web`, and an `InnSide.ServiceDefaults` project that `InnSide.Web` calls. Register the DbContext with `AddNpgsqlDbContext("innsidedb")`.
 - [ ] Have the test project start PostgreSQL with Testcontainers and point `WebApplicationFactory` at it.
 - [ ] Add `Directory.Build.props` (net11.0, nullable on, warnings as errors in `src/`) and `Directory.Packages.props` (central package management).
-- **Done when:** the web app runs and shows a MudBlazor shell, the MAUI project builds for Windows or Android, and the test project runs one passing test.
+- **Done when:** running the AppHost starts Postgres and the web app, the Aspire dashboard shows both as healthy, the web app shows a MudBlazor shell, the MAUI project builds for Windows or Android, and the test project runs one passing test.
 
 ### Phase 1: Foundations
 
@@ -136,7 +136,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 7: Deploy and demo polish
 
-- [ ] Deploy `InnSide.Web` to Azure App Service (single instance, WebSockets enabled). Use Azure Database for PostgreSQL Flexible Server (smallest Burstable tier) and pass its connection string through App Service settings. Apply migrations and seed on startup; use "Reset demo data" to get back to a clean state before the pitch.
+- [ ] Deploy `InnSide.Web` to Azure App Service (single instance, WebSockets enabled). Use Azure Database for PostgreSQL Flexible Server (smallest Burstable tier) and pass its connection string as the App Service setting `ConnectionStrings__innsidedb`. The AppHost is for local development only; deploy `InnSide.Web` on its own. Apply migrations and seed on startup; use "Reset demo data" to get back to a clean state before the pitch.
 - [ ] Add a "Reset demo data" action for the manager, available only when `Demo:Enabled` is true.
 - [ ] Run the demo script below on a laptop plus a phone, and fix anything that's slow, confusing or broken.
 

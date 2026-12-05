@@ -9,7 +9,8 @@ This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a
 - .NET 11 / C# 15
 - Blazor Web App (Interactive WebAssembly, prerendering off) + .NET MAUI Blazor Hybrid, sharing one Razor class library
 - ASP.NET Core minimal APIs, SignalR, ASP.NET Core Identity
-- EF Core 11 with PostgreSQL (Npgsql); local Postgres runs in Docker via `docker-compose.yml`
+- EF Core 11 with PostgreSQL (Npgsql)
+- .NET Aspire for local development: the AppHost runs Postgres in Docker and wires up the connection string; ServiceDefaults adds OpenTelemetry, health checks and HTTP resilience
 - MudBlazor for UI components
 - xUnit v3 + `WebApplicationFactory` for tests, against a real Postgres from Testcontainers (Docker required)
 
@@ -17,6 +18,8 @@ This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a
 
 ```
 src/
+  InnSide.AppHost/      Aspire AppHost: runs Postgres (+ pgAdmin) and InnSide.Web for local dev
+  InnSide.ServiceDefaults/  Aspire defaults: OpenTelemetry, health checks, resilience
   InnSide.Web/          ASP.NET Core host: API endpoints (Features/*), EF Core DbContext,
                         Identity, SignalR hub, seed data; serves the WASM client
   InnSide.Web.Client/   thin Blazor WebAssembly entry point (cookie auth)
@@ -31,9 +34,8 @@ tests/
 ## Commands
 
 ```
-docker compose up -d
 dotnet build src/InnSide.Web
-dotnet run --project src/InnSide.Web
+dotnet run --project src/InnSide.AppHost
 dotnet test tests/InnSide.Tests
 dotnet ef migrations add <Name> --project src/InnSide.Web
 dotnet build src/InnSide.Maui -f net11.0-android
@@ -48,6 +50,7 @@ Keep this section accurate if the scaffold ends up different.
 - DTOs and their validation attributes live in `InnSide.Contracts`, so Blazor forms and the API validate the same way.
 - Components never use `HttpClient` directly. They go through the typed API client and realtime service in `InnSide.UI/Services`, which both the web and MAUI hosts use.
 - Every tenant-owned entity has `OrganizationId` and `PropertyId`. Global query filters scope reads to the signed-in user's property. Never call `IgnoreQueryFilters` in feature code.
+- Register the DbContext with Aspire's `AddNpgsqlDbContext` using the connection name `innsidedb`. `InnSide.Web` must still run without the AppHost (tests and Azure supply `ConnectionStrings:innsidedb` directly), so don't depend on anything only the AppHost provides.
 - Send SignalR events only after `SaveChanges` succeeds.
 - Store times as UTC `DateTimeOffset`. Display them in the property's time zone.
 - Design the UI for phones first (bottom navigation on small screens), then scale up to desktop.

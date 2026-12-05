@@ -24,12 +24,15 @@ Everything updates live across browsers and phones.
 - [.NET 11](https://dotnet.microsoft.com/) with Blazor and .NET MAUI Blazor Hybrid. The web app and the mobile app share one Razor UI library.
 - ASP.NET Core minimal APIs, SignalR and ASP.NET Core Identity
 - Entity Framework Core with PostgreSQL
+- [.NET Aspire](https://aspire.dev/) for local development: one command starts the database and the app, with a dashboard for logs and traces
 - [MudBlazor](https://mudblazor.com/) components
 
 ## Project structure
 
 ```
 src/
+  InnSide.AppHost/      Aspire AppHost: starts PostgreSQL and the web app for local development
+  InnSide.ServiceDefaults/  Shared Aspire setup: telemetry, health checks, resilience
   InnSide.Web/          ASP.NET Core host: API, SignalR hub, data, auth; serves the web app
   InnSide.Web.Client/   Blazor WebAssembly entry point
   InnSide.UI/           Shared Razor pages, components and client services
@@ -52,11 +55,10 @@ tests/
 ```bash
 git clone https://github.com/<your-username>/InnSide.git
 cd InnSide
-docker compose up -d
-dotnet run --project src/InnSide.Web
+dotnet run --project src/InnSide.AppHost
 ```
 
-`docker compose up -d` starts PostgreSQL locally. Open the URL shown in the console. The first run applies migrations and seeds a demo hotel, "Lakeside Inn".
+The AppHost starts PostgreSQL in Docker, then the web app, and opens the Aspire dashboard. Open the web app from the dashboard's resource list. The first run applies migrations and seeds a demo hotel, "Lakeside Inn".
 
 ### Demo accounts
 

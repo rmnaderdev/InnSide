@@ -1,0 +1,82 @@
+.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    display: flex;
+    background: var(--innside-surface);
+    border-top: 1px solid var(--innside-border);
+    padding: 8px 4px calc(14px + env(safe-area-inset-bottom));
+}
+
+/* NavLink renders the <a>, so its styles need ::deep. */
+.bottom-nav ::deep .item {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--innside-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bottom-nav ::deep .item.active {
+    color: var(--innside-primary);
+    font-weight: 600;
+}
+
+.pill {
+    position: relative;
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bottom-nav ::deep .item.active .pill {
+    background: var(--innside-primary-tint);
+}
+
+.pill ::deep .icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+}
+
+.badge {
+    position: absolute;
+    top: -3px;
+    right: 6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border: 2px solid var(--innside-surface);
+    border-radius: 9px;
+    background: var(--innside-danger);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.label {
+    white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+    .bottom-nav {
+        display: none;
+    }
+}

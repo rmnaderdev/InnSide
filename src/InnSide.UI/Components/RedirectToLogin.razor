@@ -1,0 +1,12 @@
+@* Sends a signed-out user to the sign-in page, which brings them back here afterwards.
+   Same query string as the server's redirect: login?returnUrl=%2Frequests *@
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized()
+    {
+        var returnUrl = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        var loginUrl = returnUrl == "/" ? "login" : $"login?returnUrl={Uri.EscapeDataString(returnUrl)}";
+        Navigation.NavigateTo(loginUrl, replace: true);
+    }
+}

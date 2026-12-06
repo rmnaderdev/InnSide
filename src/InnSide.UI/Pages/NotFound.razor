@@ -1,9 +1,10 @@
 ﻿@page "/not-found"
 @layout MainLayout
+@attribute [AllowAnonymous]
 
 <PageTitle>Not found · InnSide</PageTitle>
 
-<MudText Typo="Typo.h5" Class="mb-2">Page not found</MudText>
+<PageHeader Title="Page not found" />
 <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mb-4">
     The page you're looking for doesn't exist.
 </MudText>

@@ -1,0 +1,60 @@
+@implements IDisposable
+@inject AuthSession Auth
+@inject NavBadges Badges
+@inject PropertyClock Clock
+
+@* Desktop (960px and up): logo and property, the five items, and the user card. *@
+@if (Auth.CurrentUser is { } user)
+{
+    <aside class="side-nav">
+        <div class="brand">
+            <InnSideLogo Size="36" />
+            <div>
+                <div class="innside-wordmark wordmark">InnSide</div>
+                <div class="property">@user.Property.Name</div>
+            </div>
+        </div>
+
+        <nav class="links" aria-label="Main">
+            @foreach (var item in NavItems.All)
+            {
+                var badge = Badges.Get(item.Section);
+                <NavLink class="item" href="@item.Href" Match="item.Match">
+                    <MudIcon Icon="@item.Icon" Class="icon" />
+                    <span>@item.Label</span>
+                    @if (badge > 0)
+                    {
+                        <span class="badge">@NavItems.BadgeText(badge)</span>
+                    }
+                </NavLink>
+            }
+        </nav>
+
+        <div class="user-card">
+            <UserAvatar Name="@user.DisplayName" Department="user.Department.Kind" Size="36" />
+            <div class="who">
+                <div class="name">@user.DisplayName</div>
+                <div class="meta">@user.Department.Name@ShiftSuffix</div>
+            </div>
+            <MudIconButton Icon="@Icons.Material.Outlined.Logout" aria-label="Sign out" Size="Size.Small" OnClick="Auth.SignOutAsync" />
+        </div>
+    </aside>
+}
+
+@code {
+    private string ShiftSuffix => Clock.CurrentShift is { } current ? $" · {current.Shift.Name} shift" : "";
+
+    protected override void OnInitialized()
+    {
+        Badges.Changed += Refresh;
+        Clock.MinuteElapsed += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Badges.Changed -= Refresh;
+        Clock.MinuteElapsed -= Refresh;
+    }
+}

@@ -48,7 +48,8 @@ Notes:
 - The solution file is `InnSide.slnx`. Package versions live in `Directory.Packages.props` (central package management), so `PackageReference` items have no `Version`.
 - The AppHost uses Aspire 17's `AddDotnetProject(name, path)`; there's no generated `Projects.*` class or project reference.
 - The web app applies migrations on startup. Stop the AppHost before building or testing, or the running app locks `InnSide.Web/bin`.
-- Tests run on Microsoft.Testing.Platform (set in `global.json`) and need Docker running.
+- Tests run on Microsoft.Testing.Platform (set in `global.json`) and need Docker running. All tests share one app and database (`InnSideAppFactory`), which starts once before any test, so tests that add data use unique names (see `OtherProperty`).
+- Demo users (password `Demo123!`) are seeded in Development and Demo; `Demo:Enabled` turns on the sign-in page's quick-login list.
 
 Keep this section accurate if the scaffold ends up different.
 
@@ -58,7 +59,10 @@ Keep this section accurate if the scaffold ends up different.
 - No mediator library and no AutoMapper. Use plain classes and map to Contracts DTOs by hand.
 - DTOs and their validation attributes live in `InnSide.Contracts`, so Blazor forms and the API validate the same way.
 - Components never use `HttpClient` directly. They go through the typed API client and realtime service in `InnSide.UI/Services`, which both the web and MAUI hosts use.
+- Pages require a signed-in user by default (`Pages/_Imports.razor`); mark public ones `[AllowAnonymous]`. API endpoints call `RequireAuthorization()`. Pages that show live data register `RealtimeClient.OnReconnected` to reload, since events sent while offline are lost.
 - Every tenant-owned entity has `OrganizationId` and `PropertyId`. Global query filters scope reads to the signed-in user's property. Never call `IgnoreQueryFilters` in feature code.
+  - Implement `ITenantOwned` and `InnSideDbContext` adds the foreign keys and the filter. With nobody signed in, the filter matches nothing (users excepted, so Identity can sign people in).
+  - The DbContext is pooled, so the filter reads the property from the singleton `TenantContext` (the user's claims). Code that runs with nobody signed in, like seeding, wraps its reads in `TenantContext.BeginScope(propertyId)`.
 - Register the DbContext with Aspire's `AddNpgsqlDbContext` using the connection name `innsidedb`. `InnSide.Web` must still run without the AppHost (tests and Azure supply `ConnectionStrings:innsidedb` directly), so don't depend on anything only the AppHost provides.
 - Send SignalR events only after `SaveChanges` succeeds.
 - Store times as UTC `DateTimeOffset`. Display them in the property's time zone.

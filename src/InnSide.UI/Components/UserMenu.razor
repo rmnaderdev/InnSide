@@ -1,0 +1,29 @@
+@* The signed-in user's avatar, which opens a menu with who they are and Sign out. *@
+@inject AuthSession Auth
+
+@if (Auth.CurrentUser is { } user)
+{
+    @* MudBlazor 9: custom activator content must open the menu itself through the context. *@
+    <div class="user-menu">
+        <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+            <ActivatorContent>
+                <button type="button" class="avatar-button" aria-label="Account: @user.DisplayName"
+                        @onclick="e => context.ToggleAsync(e)">
+                    <UserAvatar Name="@user.DisplayName" Department="user.Department.Kind" Size="Size" />
+                </button>
+            </ActivatorContent>
+            <ChildContent>
+                <div class="menu-header">
+                    <div class="name">@user.DisplayName</div>
+                    <div class="meta">@(user.JobTitle ?? user.Department.Name) · @user.Property.Name</div>
+                </div>
+                <MudDivider />
+                <MudMenuItem Icon="@Icons.Material.Outlined.Logout" OnClick="Auth.SignOutAsync">Sign out</MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </div>
+}
+
+@code {
+    [Parameter] public int Size { get; set; } = 44;
+}

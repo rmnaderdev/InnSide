@@ -16,7 +16,10 @@ public static class MauiProgram
             });
 
         builder.Services.AddMauiBlazorWebView();
-        builder.Services.AddInnSideUI();
+
+        // Placeholder until Phase 6 points the app at the deployed URL (or a dev tunnel)
+        // and adds bearer-token auth.
+        builder.Services.AddInnSideUI(new Uri("https://localhost:7174/"));
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

@@ -20,6 +20,11 @@ public sealed class InnSideAppFactory : WebApplicationFactory<Program>, IAsyncLi
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
+
+        // Start the app (migrations and seeding) once, before any test runs. WebApplicationFactory
+        // otherwise starts it lazily without a lock, and parallel tests would each start a host
+        // and race to seed the same database.
+        StartServer();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -1,0 +1,33 @@
+.user-menu {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.avatar-button {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.avatar-button:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+.menu-header {
+    padding: 10px 16px 12px;
+    min-width: 200px;
+}
+
+.name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.meta {
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}

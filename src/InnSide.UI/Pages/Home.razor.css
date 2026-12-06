@@ -1,0 +1,19 @@
+.home-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 0 12px;
+}
+
+.greeting {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 22px between sections; each section is a heading plus its card. */
+.sections {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding-top: 4px;
+}

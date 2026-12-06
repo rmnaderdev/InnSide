@@ -1,3 +1,4 @@
+using InnSide.Web.Data.Seed;
 using Microsoft.EntityFrameworkCore;
 
 namespace InnSide.Web.Data;
@@ -5,7 +6,7 @@ namespace InnSide.Web.Data;
 public static class DatabaseInitializer
 {
     /// <summary>
-    /// Applies pending migrations on startup. Seeding hooks in here from Phase 1.
+    /// Applies pending migrations, then seeds the demo hotel. Both are idempotent.
     /// </summary>
     public static async Task InitializeDatabaseAsync(this WebApplication app)
     {
@@ -13,5 +14,6 @@ public static class DatabaseInitializer
         var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
 
         await db.Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync();
     }
 }

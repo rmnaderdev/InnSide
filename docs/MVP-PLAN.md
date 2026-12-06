@@ -98,12 +98,12 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 1: Foundations
 
-- [ ] Entities: Organization, Property, Department, AppUser, Location (room or area), ShiftDefinition. Add a global query filter by property.
-- [ ] Seed the demo hotel (users and locations now; history comes with each feature's phase).
-- [ ] Auth endpoints: login, logout, current user. Add the sign-in page with the demo quick-login buttons (DESIGN.md "Sign in").
-- [ ] App shell per DESIGN.md "App shell": bottom navigation on phones and side navigation from 960px, each with the five items and badge slots, plus a user menu.
-- [ ] Home page with the greeting header. Phases 2–5 each add their section.
-- [ ] SignalR hub that adds each user to their groups on connect. Put the `IInnSideClient` interface in Contracts. Add a client-side realtime service that reconnects automatically and tells pages to reload their data after a reconnect.
+- [x] Entities: Organization, Property, Department, AppUser, Location (room or area), ShiftDefinition. Add a global query filter by property.
+- [x] Seed the demo hotel (users and locations now; history comes with each feature's phase).
+- [x] Auth endpoints: login, logout, current user. Add the sign-in page with the demo quick-login buttons (DESIGN.md "Sign in").
+- [x] App shell per DESIGN.md "App shell": bottom navigation on phones and side navigation from 960px, each with the five items and badge slots, plus a user menu.
+- [x] Home page with the greeting header. Phases 2–5 each add their section.
+- [x] SignalR hub that adds each user to their groups on connect. Put the `IInnSideClient` interface in Contracts. Add a client-side realtime service that reconnects automatically and tells pages to reload their data after a reconnect.
 - **Done when:** you can sign in as each demo user, the shell shows their name and department, and an integration test proves a user can't read another property's data.
 
 ### Phase 2: Requests

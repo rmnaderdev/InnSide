@@ -1,17 +1,22 @@
-.brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--innside-text);
-    text-decoration: none;
+.shell {
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
-.brand-name {
-    font-size: 22px;
+/* Phones: leave room for the fixed bottom navigation. */
+.shell-main {
+    padding: 0 var(--innside-gutter) calc(var(--innside-bottom-nav-height) + 24px + env(safe-area-inset-bottom));
 }
 
-.page {
-    padding: 20px var(--innside-gutter);
-    max-width: 1200px;
-    margin: 0 auto;
+@media (min-width: 960px) {
+    .shell {
+        display: flex;
+        align-items: stretch;
+    }
+
+    .shell-main {
+        flex: 1;
+        min-width: 0;
+        padding-bottom: 32px;
+    }
 }

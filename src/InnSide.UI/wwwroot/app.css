@@ -28,12 +28,48 @@
     --innside-radius-card: 16px;
     --innside-radius-tile: 14px;
     --innside-gutter: 16px;
+
+    /* Height of the phone bottom navigation, without the device's safe-area inset.
+       The floating New request button and the toast sit just above it. */
+    --innside-bottom-nav-height: 74px;
 }
 
 @media (min-width: 960px) {
     :root {
         --innside-gutter: 28px;
     }
+}
+
+/* Department colors (docs/DESIGN.md "Departments"), for avatars, channel icons,
+   "To {department}" chips and the department picker. See Theme/DepartmentStyles.cs. */
+.innside-dept-front-desk {
+    --innside-dept-tint: #E5EDFB;
+    --innside-dept-text: #1F4FA3;
+    --innside-dept-dot: #2C63C9;
+}
+
+.innside-dept-housekeeping {
+    --innside-dept-tint: #DFF2EC;
+    --innside-dept-text: #0D6352;
+    --innside-dept-dot: #12806A;
+}
+
+.innside-dept-maintenance {
+    --innside-dept-tint: #FBEBDC;
+    --innside-dept-text: #8F4A0F;
+    --innside-dept-dot: #C8661A;
+}
+
+.innside-dept-management {
+    --innside-dept-tint: #ECE7FA;
+    --innside-dept-text: #5034A0;
+    --innside-dept-dot: #6B4BC1;
+}
+
+.innside-dept-all-staff {
+    --innside-dept-tint: #DCE9EE;
+    --innside-dept-text: #1C4F63;
+    --innside-dept-dot: #1C4F63;
 }
 
 html, body {
@@ -54,14 +90,26 @@ h1:focus {
     color: var(--innside-text-muted);
 }
 
+/* Read by screen readers, not shown. */
+.innside-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* Cards are flat with a 1px border and a 16px radius. */
 .innside-card {
     border-radius: var(--innside-radius-card);
 }
 
-/* App bars are white with a 1px bottom border instead of a shadow. */
-.innside-appbar {
-    border-bottom: 1px solid var(--innside-border);
+/* Buttons are flat too. Only the New request button, the toast and the bottom sheet get shadows. */
+.mud-button-filled,
+.mud-button-filled:hover,
+.mud-button-filled:active {
+    box-shadow: none;
 }
 
 .innside-wordmark {

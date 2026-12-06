@@ -1,23 +1,41 @@
 ﻿@page "/"
+@implements IDisposable
+@inject AuthSession Auth
+@inject PropertyClock Clock
 
-<PageTitle>InnSide</PageTitle>
+<PageTitle>Home · InnSide</PageTitle>
 
-<MudText Typo="Typo.h5" Class="mb-1">Lakeside Inn</MudText>
-<MudText Typo="Typo.body1" Class="innside-text-secondary mb-5">
-    Requests, room updates and the shift log, all in one place.
-</MudText>
+@if (Auth.CurrentUser is { } user)
+{
+    <header class="home-header">
+        <UserMenu Size="44" />
+        <div class="greeting">
+            <MudText Typo="Typo.h6" HtmlTag="h1">@Greeting, @user.FirstName</MudText>
+            <MudText Typo="Typo.body2" Class="innside-text-muted">@user.Department.Name@ShiftSuffix</MudText>
+        </div>
+    </header>
 
-<MudPaper Outlined="true" Class="pa-4 innside-card" Style="max-width: 560px">
-    <MudText Typo="Typo.subtitle1">Scaffold is running</MudText>
-    <MudText Typo="Typo.body2" Class="innside-text-muted mt-1 mb-4">
-        Sign-in, navigation and each department's screens arrive in the next phases.
-    </MudText>
-    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-        <MudChip T="string" Color="Color.Success" Variant="Variant.Text" Icon="@Icons.Material.Filled.CheckCircle">Ready</MudChip>
-        <MudChip T="string" Color="Color.Info" Variant="Variant.Text" Icon="@Icons.Material.Filled.PlayCircle">Started</MudChip>
-        <MudChip T="string" Color="Color.Warning" Variant="Variant.Text" Icon="@Icons.Material.Filled.Search">Inspecting</MudChip>
-    </MudStack>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" Size="Size.Large">
-        New request
-    </MudButton>
-</MudPaper>
+    @* Phases 2–5 add their sections here, top to bottom: the must-read banner, the department
+       queue, rooms today and unread messages (docs/DESIGN.md "Home"). *@
+    <div class="sections"></div>
+}
+
+@code {
+    // "Good morning" by the property's clock, not the device's.
+    private string Greeting => Clock.Now.Hour switch
+    {
+        >= 5 and < 12 => "Good morning",
+        >= 12 and < 17 => "Good afternoon",
+        _ => "Good evening",
+    };
+
+    private string ShiftSuffix => Clock.CurrentShift is { } current
+        ? $" · {current.Shift.Name} shift, {TimeFormats.ShiftHours(current.Shift)}"
+        : "";
+
+    protected override void OnInitialized() => Clock.MinuteElapsed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Clock.MinuteElapsed -= Refresh;
+}

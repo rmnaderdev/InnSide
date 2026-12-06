@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205184317_InitialIdentity";
+    public override string LastMigrationId => "20261205212154_Foundations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -40,12 +40,27 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("text");
 
+                b.Property<Guid>("DepartmentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
                 b.Property<string>("Email")
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<bool>("IsManager")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("JobTitle")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean");
@@ -61,6 +76,9 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
                 b.Property<string>("PasswordHash")
                     .HasColumnType("text");
 
@@ -69,6 +87,9 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
@@ -82,6 +103,8 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("DepartmentId");
+
                 b.HasIndex("NormalizedEmail")
                     .HasDatabaseName("EmailIndex");
 
@@ -89,7 +112,163 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("UserNameIndex");
 
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Department", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Departments");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Location", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int?>("Floor")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Locations");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Organization", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.ToTable("Organizations");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Property", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TimeZoneId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganizationId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Properties");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.ShiftDefinition", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<TimeOnly>("EndTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.Property<TimeOnly>("StartTime")
+                    .HasColumnType("time without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId", "Name")
+                    .IsUnique();
+
+                b.ToTable("ShiftDefinitions");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -154,6 +333,85 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.AppUser", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Department", "Department")
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Department");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Department", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Location", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.Property", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", "Organization")
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Organization");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Data.ShiftDefinition", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

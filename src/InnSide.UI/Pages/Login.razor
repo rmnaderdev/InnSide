@@ -1,0 +1,169 @@
+@page "/login"
+@layout EmptyLayout
+@attribute [AllowAnonymous]
+@inject AuthSession Auth
+@inject InnSideApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in · InnSide</PageTitle>
+
+@if (_loaded)
+{
+    <div class="login">
+        <header class="intro">
+            <div class="brand">
+                <InnSideLogo Size="48" />
+                <span class="innside-wordmark wordmark">InnSide</span>
+            </div>
+            <div>
+                <MudText Typo="Typo.h5" HtmlTag="h1">Sign in to @(_demo?.PropertyName ?? "InnSide")</MudText>
+                <MudText Typo="Typo.body1" Class="innside-text-secondary mt-1">
+                    Requests, room updates and the shift log, all in one place.
+                </MudText>
+            </div>
+        </header>
+
+        <EditForm Model="_model" OnValidSubmit="SignInAsync" class="form">
+            <DataAnnotationsValidator />
+
+            <div class="field">
+                <label for="username">Username</label>
+                <MudTextField @bind-Value="_model.UserName" For="@(() => _model.UserName)" InputId="username"
+                              Variant="Variant.Outlined" Placeholder="e.g. maria" Disabled="_busy"
+                              autocomplete="username" autocapitalize="none" spellcheck="false" />
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <MudTextField @bind-Value="_model.Password" For="@(() => _model.Password)" InputId="password"
+                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="_busy"
+                              autocomplete="current-password" />
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" role="alert">@_error</MudAlert>
+            }
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="_busy" Class="submit">
+                @if (_busy && _demoUserBusy is null)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="color: inherit" />
+                }
+                Sign in
+            </MudButton>
+        </EditForm>
+
+        @if (_demo is { Accounts.Count: > 0 })
+        {
+            <section class="demo" aria-labelledby="demo-heading">
+                <div class="demo-heading">
+                    <h2 id="demo-heading">Demo accounts</h2>
+                    <span class="rule"></span>
+                    <span class="hint">One tap, no password</span>
+                </div>
+                <div class="demo-list">
+                    @foreach (var account in _demo.Accounts)
+                    {
+                        <button type="button" class="demo-row" disabled="@_busy" @onclick="() => DemoSignInAsync(account.UserName)">
+                            <UserAvatar Name="@account.DisplayName" Department="account.DepartmentKind" Size="36" />
+                            <span class="who">
+                                <span class="name">@account.DisplayName</span>
+                                <span class="sub">@account.Subtitle</span>
+                            </span>
+                            @if (_demoUserBusy == account.UserName)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" />
+                            }
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+
+        <p class="footer">Works alongside your PMS. It never replaces it.</p>
+    </div>
+}
+
+@code {
+    private readonly LoginRequest _model = new();
+    private DemoAccountsDto? _demo;
+    private bool _loaded;
+    private bool _busy;
+    private string? _demoUserBusy;
+    private string? _error;
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Already signed in: go straight back.
+        if (AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(SafeReturnUrl, replace: true);
+            return;
+        }
+
+        try
+        {
+            _demo = await Api.GetDemoAccountsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            // Without the demo list the form still works.
+        }
+
+        _loaded = true;
+    }
+
+    private Task SignInAsync() => RunAsync(
+        () => Auth.SignInAsync(_model),
+        failureMessage: "Wrong username or password.");
+
+    private Task DemoSignInAsync(string userName)
+    {
+        _demoUserBusy = userName;
+        return RunAsync(
+            () => Auth.DemoSignInAsync(userName),
+            failureMessage: "Demo sign-in isn't available right now.");
+    }
+
+    private async Task RunAsync(Func<Task<bool>> signIn, string failureMessage)
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            if (await signIn())
+            {
+                Navigation.NavigateTo(SafeReturnUrl);
+                return;
+            }
+
+            _error = failureMessage;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Couldn't reach InnSide. Check your connection and try again.";
+        }
+        finally
+        {
+            _busy = false;
+            _demoUserBusy = null;
+        }
+    }
+
+    // Only return to a path inside the app, never to another site.
+    private string SafeReturnUrl =>
+        ReturnUrl is { Length: > 1 } url && url[0] == '/' && url[1] is not '/' and not '\\' && !url.StartsWith("/login", StringComparison.OrdinalIgnoreCase)
+            ? url
+            : "/";
+}

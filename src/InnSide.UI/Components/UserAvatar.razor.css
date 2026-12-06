@@ -1,0 +1,15 @@
+.avatar {
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--innside-dept-tint, var(--innside-divider));
+    color: var(--innside-dept-text, var(--innside-text-secondary));
+    font-size: calc(var(--avatar-size) * 0.4);
+    font-weight: 700;
+    line-height: 1;
+    user-select: none;
+}

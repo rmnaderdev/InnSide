@@ -1,0 +1,14 @@
+@* A user's initial on their department's tint (docs/DESIGN.md "Departments"). The name is
+   always shown next to it, so screen readers skip the avatar. *@
+<span class="avatar @DepartmentStyles.CssClass(Department)" style="--avatar-size: @(Size)px" aria-hidden="true">@Initial</span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter, EditorRequired] public DepartmentKind Department { get; set; }
+
+    /// <summary>Diameter in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 36;
+
+    private string Initial => Name.Length > 0 ? char.ToUpperInvariant(Name[0]).ToString() : "?";
+}

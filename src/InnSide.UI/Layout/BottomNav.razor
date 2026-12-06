@@ -1,0 +1,28 @@
+@implements IDisposable
+@inject NavBadges Badges
+
+@* Phones (below 960px): five items, each a 22px icon in a 56×32 pill. *@
+<nav class="bottom-nav" aria-label="Main">
+    @foreach (var item in NavItems.All)
+    {
+        var badge = Badges.Get(item.Section);
+        <NavLink class="item" href="@item.Href" Match="item.Match">
+            <span class="pill">
+                <MudIcon Icon="@item.Icon" Class="icon" />
+                @if (badge > 0)
+                {
+                    <span class="badge">@NavItems.BadgeText(badge)</span>
+                }
+            </span>
+            <span class="label">@item.Label</span>
+        </NavLink>
+    }
+</nav>
+
+@code {
+    protected override void OnInitialized() => Badges.Changed += OnBadgesChanged;
+
+    private void OnBadgesChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Badges.Changed -= OnBadgesChanged;
+}

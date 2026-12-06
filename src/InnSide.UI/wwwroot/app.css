@@ -1,30 +1,51 @@
 /* InnSide design tokens (docs/DESIGN.md). Keep in sync with Theme/InnSideColors.cs.
    Use these in .razor.css files for what the MudBlazor theme can't express. */
 :root {
-    --innside-primary: #1C4F63;
-    --innside-primary-dark: #123847;
-    --innside-primary-tint: #DCE9EE;
-    --innside-background: #F4F3EF;
-    --innside-surface: #FFFFFF;
-    --innside-border: #E3E1DB;
-    --innside-divider: #EEEDE8;
-    --innside-input-border: #CFCDC6;
-    --innside-text: #17191C;
-    --innside-text-secondary: #50555C;
-    --innside-text-muted: #6A6F76;
-    --innside-icon-muted: #9A9EA4;
-    --innside-danger: #C42B15;
-    --innside-urgent-text: #B42A14;
-    --innside-urgent-tint: #FBE6E1;
-    --innside-mustread-text: #7A4E00;
-    --innside-mustread-tint: #FFF5DC;
-    --innside-mustread-border: #EACB80;
-    --innside-success-text: #18663A;
-    --innside-success-tint: #DCF0E3;
-    --innside-info-text: #1F4FA3;
-    --innside-info-tint: #E3ECFB;
-    --innside-brass: #E9B04A;
+    /* Primary Brand - Lavender */
+    --innside-primary: #8874A5;
+    --innside-primary-dark: #65537F;
+    --innside-primary-tint: #E9E0F2;
 
+    /* Secondary Brand - Sage Green */
+    --innside-secondary: #A6B69B;
+    --innside-secondary-dark: #52694A;
+    --innside-secondary-tint: #DCE6D6;
+
+    /* Backgrounds and Surfaces */
+    --innside-background: #F8F5EE;
+    --innside-surface: #FFFFFF;
+    --innside-border: #E4DFD7;
+    --innside-divider: #EEEAE3;
+    --innside-input-border: #CCC7C1;
+
+    /* Text and Icons */
+    --innside-text: #414840;
+    --innside-text-secondary: #555B53;
+    --innside-text-muted: #6C7369;
+    --innside-icon-muted: #969D93;
+
+    /* Danger and Urgent */
+    --innside-danger: #A63838;
+    --innside-urgent-text: #A63838;
+    --innside-urgent-tint: #F8E1DF;
+
+    /* Must Read and Warning */
+    --innside-mustread-text: #80601F;
+    --innside-mustread-tint: #F8EED6;
+    --innside-mustread-border: #DDC58C;
+
+    /* Success */
+    --innside-success-text: #3E6545;
+    --innside-success-tint: #DFEBDD;
+
+    /* Information */
+    --innside-info-text: #3E5F8A;
+    --innside-info-tint: #E2EAF6;
+
+    /* Warm Gold Accent */
+    --innside-brass: #C5A46D;
+
+    /* Layout and Dimensions */
     --innside-radius-card: 16px;
     --innside-radius-tile: 14px;
     --innside-gutter: 16px;

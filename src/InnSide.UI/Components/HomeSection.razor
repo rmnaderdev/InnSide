@@ -1,0 +1,31 @@
+@* A Home section: a 17px heading with an optional count and link, then its card
+   (docs/DESIGN.md "Home"; 10px from heading to card). *@
+<section class="home-section" aria-labelledby="@_headingId">
+    <div class="heading">
+        <h2 id="@_headingId">@Title</h2>
+        @if (Meta is not null)
+        {
+            <span class="meta">@Meta</span>
+        }
+        @if (LinkHref is not null)
+        {
+            <a class="link" href="@LinkHref">@LinkText</a>
+        }
+    </div>
+    @ChildContent
+</section>
+
+@code {
+    private readonly string _headingId = $"section-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>A muted note beside the title, e.g. "5 open".</summary>
+    [Parameter] public string? Meta { get; set; }
+
+    [Parameter] public string? LinkHref { get; set; }
+
+    [Parameter] public string? LinkText { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

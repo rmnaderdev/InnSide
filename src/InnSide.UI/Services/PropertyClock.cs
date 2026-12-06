@@ -1,3 +1,4 @@
+using System.Globalization;
 using InnSide.Contracts.Properties;
 
 namespace InnSide.UI.Services;
@@ -39,14 +40,51 @@ public sealed class PropertyClock : IDisposable
         }
     }
 
+    public DateTimeOffset UtcNow => _time.GetUtcNow();
+
     /// <summary>The property's local time now.</summary>
-    public DateTime Now => ToPropertyTime(_time.GetUtcNow());
+    public DateTime Now => ToPropertyTime(UtcNow);
 
     /// <summary>The shift running now, or null when nobody is signed in.</summary>
     public CurrentShift? CurrentShift =>
         _session.CurrentUser is { } user ? ShiftSchedule.Find(user.Property.Shifts, Now) : null;
 
     public DateTime ToPropertyTime(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, TimeZone).DateTime;
+
+    /// <summary>"just now", "N min ago", "N hr ago", then the clock time (docs/DESIGN.md "Copy").</summary>
+    public string Ago(DateTimeOffset value)
+    {
+        // A device clock a little behind the server's makes brand-new things look slightly in the future.
+        var elapsed = UtcNow - value;
+        if (elapsed < TimeSpan.FromMinutes(1))
+        {
+            return "just now";
+        }
+
+        if (elapsed < TimeSpan.FromHours(1))
+        {
+            return $"{(int)elapsed.TotalMinutes} min ago";
+        }
+
+        return elapsed < TimeSpan.FromHours(12) ? $"{(int)elapsed.TotalHours} hr ago" : ClockTime(value);
+    }
+
+    /// <summary>The property-local clock time, e.g. "7:40 AM", with the day when it isn't today.</summary>
+    public string ClockTime(DateTimeOffset value)
+    {
+        var local = ToPropertyTime(value);
+        var today = Now.Date;
+        var time = local.ToString("h:mm tt", CultureInfo.InvariantCulture);
+
+        if (local.Date == today)
+        {
+            return time;
+        }
+
+        return local.Date == today.AddDays(-1)
+            ? $"Yesterday, {time}"
+            : $"{local.ToString("MMM d", CultureInfo.InvariantCulture)}, {time}";
+    }
 
     public void Dispose() => _minuteTimer.Dispose();
 }

@@ -1,0 +1,113 @@
+@* The "Room or area" picker button (docs/DESIGN.md "New request"). Tapping it opens a panel
+   below it with a tab per floor and one for areas, so any room is two taps away. *@
+<div class="picker">
+    <button type="button" class="trigger @(_open ? "open" : null)" disabled="@Disabled"
+            aria-expanded="@(_open ? "true" : "false")" aria-labelledby="@($"{LabelledBy} {_valueId}".Trim())"
+            @onclick="Toggle">
+        <MudIcon Icon="@Icons.Material.Outlined.Place" Class="pin" />
+        <span id="@_valueId" class="value">
+            @if (Selected is { } selected)
+            {
+                <span class="name">@selected.Name</span>
+                <span class="sub">@Describe(selected)</span>
+            }
+            else
+            {
+                <span class="placeholder">Choose a room or area</span>
+            }
+        </span>
+        <MudIcon Icon="@(_open ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Class="chevron" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="panel">
+            <SegmentedTabs TValue="string" Items="_groups" Value="_group" ValueChanged="group => _group = group"
+                           AriaLabel="Floors and areas" />
+            <div class="options @(_group == AreasKey ? "areas" : "rooms")">
+                @foreach (var option in GroupLocations)
+                {
+                    var isSelected = option.Id == Value;
+                    <button type="button" class="option @(isSelected ? "selected" : null)"
+                            aria-pressed="@(isSelected ? "true" : "false")" @onclick="() => SelectAsync(option.Id)">
+                        @option.Name
+                    </button>
+                }
+            </div>
+            @if (Value is not null)
+            {
+                <button type="button" class="clear" @onclick="() => SelectAsync(null)">No room or area</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const string AreasKey = "areas";
+
+    private readonly string _valueId = $"location-{Guid.NewGuid():N}";
+    private IReadOnlyList<SegmentedItem<string>> _groups = [];
+    private string _group = "";
+    private bool _open;
+
+    [Parameter, EditorRequired] public IReadOnlyList<LocationDto> Locations { get; set; } = [];
+
+    [Parameter] public Guid? Value { get; set; }
+
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+    /// <summary>The id of the visible label, so the button reads as "Room or area, 305".</summary>
+    [Parameter] public string? LabelledBy { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    private LocationDto? Selected => Locations.FirstOrDefault(l => l.Id == Value);
+
+    private IEnumerable<LocationDto> GroupLocations => _group == AreasKey
+        ? Locations.Where(l => l.Kind == LocationKind.Area)
+        : Locations.Where(l => l.Kind == LocationKind.Room && l.Floor?.ToString() == _group);
+
+    protected override void OnParametersSet()
+    {
+        var groups = Locations
+            .Where(l => l.Kind == LocationKind.Room && l.Floor is not null)
+            .Select(l => l.Floor!.Value)
+            .Distinct()
+            .Order()
+            .Select(floor => new SegmentedItem<string>(floor.ToString(), $"Floor {floor}"))
+            .ToList();
+
+        if (Locations.Any(l => l.Kind == LocationKind.Area))
+        {
+            groups.Add(new SegmentedItem<string>(AreasKey, "Areas"));
+        }
+
+        _groups = groups;
+    }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        if (_open)
+        {
+            // Start on the selected room's floor, or the first floor.
+            _group = GroupOf(Selected) ?? _groups.FirstOrDefault()?.Value ?? "";
+        }
+    }
+
+    private async Task SelectAsync(Guid? locationId)
+    {
+        _open = false;
+        await ValueChanged.InvokeAsync(locationId);
+    }
+
+    private static string? GroupOf(LocationDto? location) => location switch
+    {
+        null => null,
+        { Kind: LocationKind.Area } => AreasKey,
+        _ => location.Floor?.ToString(),
+    };
+
+    private static string Describe(LocationDto location) =>
+        location.Kind == LocationKind.Room ? $"Floor {location.Floor}" : "Area";
+}

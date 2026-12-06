@@ -1,0 +1,53 @@
+@inject PropertyClock Clock
+
+@* Open → In progress → Done, with who and when under each step (docs/DESIGN.md "Request detail"). *@
+<div class="stepper-card">
+    <ol class="steps" aria-label="Status">
+        @foreach (var step in Steps)
+        {
+            <li class="step @(step.Reached ? "reached" : null) @(step.LineOn ? "line-on" : null)"
+                aria-current="@(step.Current ? "step" : null)">
+                <span class="circle">
+                    @if (step.Reached)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.Check" Class="check" />
+                        <span class="innside-visually-hidden">Reached:</span>
+                    }
+                    else
+                    {
+                        @step.Number
+                    }
+                </span>
+                <span class="label">@step.Label</span>
+                <span class="when">@step.When</span>
+            </li>
+        }
+    </ol>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RequestSummaryDto Request { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    private IEnumerable<Step> Steps
+    {
+        get
+        {
+            var claimed = Request.ClaimedAt is not null;
+            var done = Request.Status == RequestStatus.Done;
+
+            yield return new Step(1, "Open", Clock.ClockTime(Request.CreatedAt),
+                Reached: true, Current: Request.Status == RequestStatus.Open, LineOn: claimed);
+            yield return new Step(2, "In progress",
+                claimed ? $"{RequestText.Name(Request.ClaimedBy, ViewerId)} · {Clock.ClockTime(Request.ClaimedAt!.Value)}" : "Waiting",
+                Reached: claimed, Current: Request.Status == RequestStatus.InProgress, LineOn: done);
+            yield return new Step(3, "Done",
+                done ? Clock.ClockTime(Request.CompletedAt ?? Request.CreatedAt) : "—",
+                Reached: done, Current: done, LineOn: false);
+        }
+    }
+
+    /// <param name="LineOn">Whether the line to the next step is filled in.</param>
+    private sealed record Step(int Number, string Label, string When, bool Reached, bool Current, bool LineOn);
+}

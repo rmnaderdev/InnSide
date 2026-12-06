@@ -1,0 +1,28 @@
+@* The app bar of a detail page (docs/DESIGN.md "App shell"): a 44px back button, a 17px title
+   and an optional muted subtitle, on a white bar with a bottom border. *@
+<header class="detail-header">
+    <a class="back" href="@BackHref" aria-label="@BackLabel">
+        <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Class="back-icon" />
+    </a>
+    <div class="titles">
+        <div class="title">@Title</div>
+        @if (Subtitle is not null)
+        {
+            <div class="subtitle">@Subtitle</div>
+        }
+    </div>
+    @Actions
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Where Back goes, relative to the app's base ("" is Home).</summary>
+    [Parameter, EditorRequired] public string BackHref { get; set; } = "";
+
+    [Parameter] public string BackLabel { get; set; } = "Back";
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

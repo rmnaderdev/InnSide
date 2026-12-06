@@ -1,0 +1,57 @@
+@implements IDisposable
+@inject ToastService Toasts
+@inject NavigationManager Navigation
+
+@* The live toast: a dark card just above the bottom navigation on phones, bottom right on desktop.
+   The live region stays in the page so screen readers announce each new toast. *@
+<div class="toast-region @(AboveBottomNav ? "above-nav" : null)" role="status" aria-live="polite">
+    @if (Toasts.Current is { } toast)
+    {
+        <div class="toast" @key="toast">
+            <span class="icon @KindClass(toast.Kind)">
+                <MudIcon Icon="@KindIcon(toast.Kind)" Class="icon-glyph" />
+            </span>
+            <div class="text">
+                <div class="title">@toast.Title</div>
+                <div class="body">@toast.Body</div>
+            </div>
+            @if (toast.ActionHref is not null)
+            {
+                <button type="button" class="action" @onclick="() => View(toast)">@toast.ActionText</button>
+            }
+            <button type="button" class="dismiss" aria-label="Dismiss" @onclick="Toasts.Dismiss">
+                <MudIcon Icon="@Icons.Material.Filled.Close" Class="dismiss-glyph" />
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Phones only: sit above the bottom navigation instead of above a page's sticky footer.</summary>
+    [Parameter] public bool AboveBottomNav { get; set; }
+
+    protected override void OnInitialized() => Toasts.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void View(Toast toast)
+    {
+        Toasts.Dismiss();
+        Navigation.NavigateTo(toast.ActionHref!);
+    }
+
+    private static string KindClass(ToastKind kind) => kind switch
+    {
+        ToastKind.Urgent => "urgent",
+        ToastKind.Success => "success",
+        _ => "request",
+    };
+
+    private static string KindIcon(ToastKind kind) => kind switch
+    {
+        ToastKind.Success => Icons.Material.Filled.Check,
+        _ => Icons.Material.Outlined.NotificationsActive,
+    };
+
+    public void Dispose() => Toasts.Changed -= Refresh;
+}

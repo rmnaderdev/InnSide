@@ -1,3 +1,7 @@
+.home {
+    max-width: 720px;
+}
+
 .home-header {
     display: flex;
     align-items: center;
@@ -16,4 +20,91 @@
     flex-direction: column;
     gap: 22px;
     padding-top: 4px;
+}
+
+.queue-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px 14px 14px;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    color: var(--innside-text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+a.queue-card:hover {
+    border-color: var(--innside-input-border);
+}
+
+a.queue-card:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+.queue-card.empty {
+    padding: 16px;
+    font-size: 15px;
+    color: var(--innside-text-secondary);
+}
+
+.accent {
+    width: 4px;
+    align-self: stretch;
+    flex-shrink: 0;
+    border-radius: 2px;
+    background: var(--innside-danger);
+}
+
+.queue-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--innside-text-muted);
+}
+
+.eyebrow.urgent {
+    color: var(--innside-urgent-text);
+}
+
+.eyebrow ::deep .bolt {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.queue-title {
+    margin-top: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.queue-meta {
+    margin-top: 3px;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.queue-card ::deep .chevron {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--innside-icon-muted);
+}
+
+.sections ::deep .queue-skeleton {
+    border-radius: var(--innside-radius-card);
 }

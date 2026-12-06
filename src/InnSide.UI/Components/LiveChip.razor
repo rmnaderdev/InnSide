@@ -1,0 +1,19 @@
+@implements IDisposable
+@inject RealtimeClient Realtime
+
+@* Whether live updates are flowing: "Live" while the hub is connected, "Reconnecting" otherwise. *@
+<span class="live @(IsLive ? "on" : "off") @Class" role="status">
+    <span class="dot" aria-hidden="true"></span>@(IsLive ? "Live" : "Reconnecting…")
+</span>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+
+    private bool IsLive => Realtime.State == Microsoft.AspNetCore.SignalR.Client.HubConnectionState.Connected;
+
+    protected override void OnInitialized() => Realtime.StateChanged += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Realtime.StateChanged -= Refresh;
+}

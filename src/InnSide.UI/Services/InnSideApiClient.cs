@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using InnSide.Contracts;
 using InnSide.Contracts.Auth;
 using InnSide.Contracts.Properties;
+using InnSide.Contracts.Requests;
 
 namespace InnSide.UI.Services;
 
@@ -10,6 +11,10 @@ namespace InnSide.UI.Services;
 /// The typed client for the InnSide API. Components call this instead of using HttpClient directly,
 /// so the web and MAUI hosts share it and only differ in how the HttpClient is set up.
 /// </summary>
+/// <remarks>
+/// Actions the server can refuse (a request someone else already claimed, say) throw
+/// <see cref="ApiProblemException"/> with a message the app can show as is.
+/// </remarks>
 public sealed class InnSideApiClient(HttpClient http)
 {
     /// <summary>Signs in with a username and password. Returns false for a wrong username or password.</summary>
@@ -59,6 +64,33 @@ public sealed class InnSideApiClient(HttpClient http)
     public async Task<IReadOnlyList<LocationDto>> GetLocationsAsync(CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync<List<LocationDto>>(ApiRoutes.Locations, cancellationToken) ?? [];
 
+    /// <summary>The signed-in user's department queue: open, in progress, and done today.</summary>
+    public async Task<List<RequestSummaryDto>> GetDepartmentRequestsAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<RequestSummaryDto>>(ApiRoutes.Requests.Department, cancellationToken) ?? [];
+
+    /// <summary>Requests the signed-in user sent: open, in progress, and closed today.</summary>
+    public async Task<List<RequestSummaryDto>> GetMyRequestsAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<RequestSummaryDto>>(ApiRoutes.Requests.Mine, cancellationToken) ?? [];
+
+    /// <summary>A request by number, or null if there's no such request at the user's property.</summary>
+    public Task<RequestDetailDto?> GetRequestAsync(int number, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<RequestDetailDto>(ApiRoutes.Requests.ByNumber(number), HttpStatusCode.NotFound, cancellationToken);
+
+    public Task<RequestDetailDto> CreateRequestAsync(CreateRequestDto request, CancellationToken cancellationToken = default) =>
+        PostAsync<RequestDetailDto>(ApiRoutes.Requests.Prefix, request, cancellationToken);
+
+    public Task<RequestDetailDto> ClaimRequestAsync(int number, CancellationToken cancellationToken = default) =>
+        PostAsync<RequestDetailDto>(ApiRoutes.Requests.Claim(number), body: null, cancellationToken);
+
+    public Task<RequestDetailDto> CompleteRequestAsync(int number, CancellationToken cancellationToken = default) =>
+        PostAsync<RequestDetailDto>(ApiRoutes.Requests.Complete(number), body: null, cancellationToken);
+
+    public Task<RequestDetailDto> CancelRequestAsync(int number, CancellationToken cancellationToken = default) =>
+        PostAsync<RequestDetailDto>(ApiRoutes.Requests.Cancel(number), body: null, cancellationToken);
+
+    public Task<RequestDetailDto> AddRequestCommentAsync(int number, AddRequestCommentDto comment, CancellationToken cancellationToken = default) =>
+        PostAsync<RequestDetailDto>(ApiRoutes.Requests.Comments(number), comment, cancellationToken);
+
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class
     {
@@ -71,4 +103,42 @@ public sealed class InnSideApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
     }
+
+    private async Task<T> PostAsync<T>(string uri, object? body, CancellationToken cancellationToken)
+        where T : class
+    {
+        using var response = body is null
+            ? await http.PostAsync(uri, content: null, cancellationToken)
+            : await http.PostAsJsonAsync(uri, body, cancellationToken);
+
+        await ThrowIfProblemAsync(response, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+            ?? throw new InvalidOperationException($"POST {uri} returned no body.");
+    }
+
+    /// <summary>Turns an RFC 7807 problem response into an <see cref="ApiProblemException"/> carrying its message.</summary>
+    private static async Task ThrowIfProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if (response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType != "application/problem+json")
+        {
+            return;
+        }
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemBody>(cancellationToken);
+        var message = problem?.Detail
+            ?? problem?.Errors?.Values.SelectMany(messages => messages).FirstOrDefault()
+            ?? problem?.Title
+            ?? "Something went wrong.";
+
+        throw new ApiProblemException(response.StatusCode, message);
+    }
+
+    private sealed record ProblemBody(string? Title, string? Detail, Dictionary<string, string[]>? Errors);
+}
+
+/// <summary>The server refused a request, with a message meant for people.</summary>
+public sealed class ApiProblemException(HttpStatusCode statusCode, string message) : Exception(message)
+{
+    public HttpStatusCode StatusCode { get; } = statusCode;
 }

@@ -1,0 +1,138 @@
+.toast-region {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    /* Detail pages: clear their sticky footer or composer. */
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    z-index: 1200;
+    pointer-events: none;
+}
+
+.toast-region.above-nav {
+    bottom: calc(var(--innside-bottom-nav-height) + 16px + env(safe-area-inset-bottom));
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px 12px 14px;
+    border-radius: 16px;
+    background: var(--innside-text);
+    color: #FFFFFF;
+    box-shadow: 0 10px 30px rgba(23, 25, 28, 0.3);
+    pointer-events: auto;
+    animation: toast-in 0.2s ease-out both;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+}
+
+.icon ::deep .icon-glyph {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.urgent {
+    background: var(--innside-danger);
+}
+
+.request {
+    background: #2C63C9;
+}
+
+.success {
+    background: #1E8449;
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.body {
+    font-size: 13px;
+    color: #D5D7DA;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.action,
+.dismiss {
+    height: 44px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.action {
+    padding: 0 12px;
+    color: #9FD3E3;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dismiss {
+    width: 44px;
+    color: #D5D7DA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.action:hover,
+.dismiss:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.action:focus-visible,
+.dismiss:focus-visible {
+    outline: 2px solid #9FD3E3;
+    outline-offset: -2px;
+}
+
+.dismiss ::deep .dismiss-glyph {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+@media (min-width: 960px) {
+    .toast-region,
+    .toast-region.above-nav {
+        left: auto;
+        right: 24px;
+        bottom: 24px;
+        width: 400px;
+    }
+}

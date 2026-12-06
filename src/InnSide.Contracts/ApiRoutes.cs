@@ -21,4 +21,25 @@ public static class ApiRoutes
 
     public const string Departments = ApiPrefix + "/departments";
     public const string Locations = ApiPrefix + "/locations";
+
+    public static class Requests
+    {
+        public const string Prefix = ApiPrefix + "/requests";
+
+        /// <summary>The signed-in user's department queue: open, in progress, and done today.</summary>
+        public const string Department = Prefix + "/department";
+
+        /// <summary>Requests the signed-in user sent: open, in progress, and closed today.</summary>
+        public const string Mine = Prefix + "/mine";
+
+        public static string ByNumber(int number) => $"{Prefix}/{number}";
+
+        public static string Claim(int number) => $"{ByNumber(number)}/claim";
+
+        public static string Complete(int number) => $"{ByNumber(number)}/complete";
+
+        public static string Cancel(int number) => $"{ByNumber(number)}/cancel";
+
+        public static string Comments(int number) => $"{ByNumber(number)}/comments";
+    }
 }

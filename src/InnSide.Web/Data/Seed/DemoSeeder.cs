@@ -1,4 +1,6 @@
 using InnSide.Contracts.Properties;
+using InnSide.Contracts.Requests;
+using InnSide.Web.Features.Requests;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +15,7 @@ public sealed class DemoSeeder(
     UserManager<AppUser> userManager,
     TenantContext tenant,
     IHostEnvironment environment,
+    TimeProvider time,
     ILogger<DemoSeeder> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken = default)
@@ -26,9 +29,11 @@ public sealed class DemoSeeder(
         await EnsureLocationsAsync(property, cancellationToken);
         await EnsureShiftsAsync(property, cancellationToken);
 
+        // History needs the demo users, so it's seeded only where they are.
         if (environment.IsDevelopment() || environment.IsEnvironment("Demo"))
         {
             await EnsureUsersAsync(property, departments);
+            await EnsureRequestsAsync(property, departments, cancellationToken);
         }
     }
 
@@ -176,5 +181,63 @@ public sealed class DemoSeeder(
                     $"Couldn't seed demo user '{demoUser.UserName}': {string.Join(" ", result.Errors.Select(e => e.Description))}");
             }
         }
+    }
+
+    private async Task EnsureRequestsAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        var existing = await db.Requests.Select(r => r.Number).ToHashSetAsync(cancellationToken);
+        var missing = DemoData.Requests.Where(r => !existing.Contains(r.Number)).ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        var userNames = DemoData.Users.Select(u => u.UserName).ToList();
+        var users = await db.Users
+            .Where(u => userNames.Contains(u.UserName!))
+            .ToDictionaryAsync(u => u.UserName!, u => u.Id, cancellationToken);
+        var locations = await db.Locations.ToDictionaryAsync(l => l.Name, l => l.Id, cancellationToken);
+        var now = time.GetUtcNow();
+
+        foreach (var seed in missing)
+        {
+            var claimedById = seed.ClaimedBy is null ? (Guid?)null : users[seed.ClaimedBy];
+            var request = new Request
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                Number = seed.Number,
+                Title = seed.Title,
+                Details = seed.Details,
+                Priority = seed.Priority,
+                Status = seed.Status,
+                DepartmentId = departments[seed.To].Id,
+                LocationId = seed.Location is null ? null : locations[seed.Location],
+                CreatedById = users[seed.From],
+                CreatedAt = now - seed.CreatedAgo,
+                ClaimedById = claimedById,
+                ClaimedAt = now - seed.ClaimedAgo,
+                CompletedById = seed.Status == RequestStatus.Done ? claimedById : null,
+                CompletedAt = now - seed.CompletedAgo,
+            };
+
+            foreach (var comment in seed.Comments ?? [])
+            {
+                request.Comments.Add(new RequestComment
+                {
+                    OrganizationId = property.OrganizationId,
+                    PropertyId = property.Id,
+                    AuthorId = users[comment.Author],
+                    Text = comment.Text,
+                    CreatedAt = now - comment.Ago,
+                });
+            }
+
+            db.Requests.Add(request);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} demo requests", missing.Count);
     }
 }

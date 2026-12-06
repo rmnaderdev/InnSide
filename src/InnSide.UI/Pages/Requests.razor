@@ -1,6 +1,222 @@
 @page "/requests"
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject RequestAlerts Alerts
+@inject RealtimeClient Realtime
+@inject NavigationManager Navigation
 
 <PageTitle>Requests · InnSide</PageTitle>
 
-<PageHeader Title="Requests" />
-<ComingSoon>Requests between departments will show up here.</ComingSoon>
+@* Requests (docs/DESIGN.md "Requests"): the user's department queue and what they sent, both live. *@
+<div class="requests-page">
+    <PageHeader Title="Requests">
+        <Actions>
+            <LiveChip Class="innside-desktop-only" />
+            <NewRequestButton Class="innside-desktop-only" />
+        </Actions>
+        <ChildContent>
+            <SegmentedTabs TValue="string" Items="Tabs" Value="CurrentTab" ValueChanged="SelectTab" AriaLabel="Request lists" />
+        </ChildContent>
+    </PageHeader>
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">
+            @_loadError
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+        </MudAlert>
+    }
+    else if (_department is null || _mine is null)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else if (CurrentTab == MineTab)
+    {
+        <div class="lists">
+            <p class="intro">Requests you sent to other departments. You'll see status changes here as they happen.</p>
+            @if (_mine.Count == 0)
+            {
+                <div class="empty">Nothing sent today. Use New request to ask another department for something.</div>
+            }
+            @foreach (var request in SentByMe)
+            {
+                <SentRequestCard @key="request.Id" Request="request" ViewerId="Me.Id" />
+            }
+        </div>
+    }
+    else
+    {
+        var urgent = Queue(r => r.Status == RequestStatus.Open && r.Priority == RequestPriority.Urgent, r => r.CreatedAt);
+        var open = Queue(r => r.Status == RequestStatus.Open && r.Priority == RequestPriority.Normal, r => r.CreatedAt);
+        var inProgress = Queue(r => r.Status == RequestStatus.InProgress, r => r.ClaimedAt ?? r.CreatedAt);
+        var done = Queue(r => r.Status == RequestStatus.Done, r => r.CompletedAt ?? r.CreatedAt);
+
+        <div class="lists">
+            @if (urgent.Count > 0)
+            {
+                <h2 class="group-heading urgent"><MudIcon Icon="@Icons.Material.Filled.Bolt" Class="bolt" />Urgent · @urgent.Count</h2>
+                <div class="group urgent">
+                    @foreach (var request in urgent)
+                    {
+                        <RequestRow @key="request.Id" Request="request" ViewerId="Me.Id" IsNew="Alerts.IsNew(request)" />
+                    }
+                </div>
+            }
+
+            @if (open.Count > 0)
+            {
+                <h2 class="group-heading">Open · @open.Count</h2>
+                <div class="group">
+                    @foreach (var request in open)
+                    {
+                        <RequestRow @key="request.Id" Request="request" ViewerId="Me.Id" IsNew="Alerts.IsNew(request)" />
+                    }
+                </div>
+            }
+
+            @if (inProgress.Count > 0)
+            {
+                <h2 class="group-heading">In progress · @inProgress.Count</h2>
+                <div class="group">
+                    @foreach (var request in inProgress)
+                    {
+                        <RequestRow @key="request.Id" Request="request" ViewerId="Me.Id" />
+                    }
+                </div>
+            }
+
+            @if (urgent.Count + open.Count + inProgress.Count == 0)
+            {
+                <div class="empty">Nothing open right now.</div>
+            }
+
+            @if (done.Count > 0)
+            {
+                <button type="button" class="done-toggle" aria-expanded="@(_showDone ? "true" : "false")"
+                        @onclick="() => _showDone = !_showDone">
+                    Done today · @done.Count
+                    <MudIcon Icon="@(_showDone ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Class="expand" />
+                </button>
+                @if (_showDone)
+                {
+                    <div class="group">
+                        @foreach (var request in done)
+                        {
+                            <RequestRow @key="request.Id" Request="request" ViewerId="Me.Id" />
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+
+<NewRequestFab />
+
+@code {
+    private const string DepartmentTab = "department";
+    private const string MineTab = "mine";
+
+    private List<RequestSummaryDto>? _department;
+    private List<RequestSummaryDto>? _mine;
+    private string? _loadError;
+    private bool _showDone;
+    private IDisposable? _reconnected;
+
+    [SupplyParameterFromQuery(Name = "tab")] private string? Tab { get; set; }
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    private string CurrentTab => Tab == MineTab ? MineTab : DepartmentTab;
+
+    private IReadOnlyList<SegmentedItem<string>> Tabs =>
+    [
+        new(DepartmentTab, _department is null ? Me.Department.Name : $"{Me.Department.Name} · {_department.Count(r => r.IsActive)}"),
+        new(MineTab, _mine is null ? "Sent by me" : $"Sent by me · {_mine.Count}"),
+    ];
+
+    /// <summary>Still open first, newest first; then what was closed today, most recent first.</summary>
+    private IEnumerable<RequestSummaryDto> SentByMe => _mine!
+        .OrderByDescending(r => r.IsActive)
+        .ThenByDescending(r => r.IsActive ? r.CreatedAt : r.CompletedAt ?? r.CancelledAt ?? r.CreatedAt);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Alerts.QueueOpened();
+        Alerts.Changed += OnRequestChanged;
+        Clock.MinuteElapsed += Refresh;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        await LoadAsync();
+    }
+
+    private List<RequestSummaryDto> Queue(Func<RequestSummaryDto, bool> predicate, Func<RequestSummaryDto, DateTimeOffset> newestFirstBy) =>
+        _department!.Where(predicate).OrderByDescending(newestFirstBy).ToList();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var department = Api.GetDepartmentRequestsAsync();
+            var mine = Api.GetMyRequestsAsync();
+            _department = await department;
+            _mine = await mine;
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load requests.";
+        }
+    }
+
+    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void SelectTab(string tab) =>
+        Navigation.NavigateTo(tab == MineTab ? "requests?tab=mine" : "requests", replace: true);
+
+    private void OnRequestChanged(RequestChangedEvent change) => InvokeAsync(() =>
+    {
+        var request = change.Request;
+        if (_department is not null && request.Department.Id == Me.Department.Id)
+        {
+            Upsert(_department, request);
+        }
+
+        if (_mine is not null && request.CreatedBy.Id == Me.Id)
+        {
+            Upsert(_mine, request);
+        }
+
+        StateHasChanged();
+    });
+
+    private static void Upsert(List<RequestSummaryDto> list, RequestSummaryDto request)
+    {
+        var index = list.FindIndex(r => r.Id == request.Id);
+        if (index >= 0)
+        {
+            list[index] = request;
+        }
+        else
+        {
+            list.Add(request);
+        }
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Alerts.QueueClosed();
+        Alerts.Changed -= OnRequestChanged;
+        Clock.MinuteElapsed -= Refresh;
+        _reconnected?.Dispose();
+    }
+}

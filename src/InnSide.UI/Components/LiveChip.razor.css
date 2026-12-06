@@ -1,0 +1,29 @@
+.live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 13px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.on {
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.off {
+    background: var(--innside-mustread-tint);
+    color: var(--innside-mustread-text);
+}

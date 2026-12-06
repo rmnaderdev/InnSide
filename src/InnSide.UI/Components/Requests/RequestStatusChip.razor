@@ -1,0 +1,37 @@
+@* A request status as a chip: color, icon and label (docs/DESIGN.md "Requests"). *@
+<span class="innside-chip @CssClass @(Small ? "innside-chip-small" : null)">
+    <MudIcon Icon="@Icon" Class="innside-chip-icon" />@Label
+</span>
+
+@code {
+    [Parameter, EditorRequired] public RequestStatus Status { get; set; }
+
+    /// <summary>Reads "You · In progress" when the viewer claimed it.</summary>
+    [Parameter] public bool ClaimedByViewer { get; set; }
+
+    [Parameter] public bool Small { get; set; }
+
+    private string Label => Status switch
+    {
+        RequestStatus.Open => "Open",
+        RequestStatus.InProgress => ClaimedByViewer ? "You · In progress" : "In progress",
+        RequestStatus.Done => "Done",
+        _ => "Cancelled",
+    };
+
+    private string CssClass => Status switch
+    {
+        RequestStatus.Open => "innside-chip-open",
+        RequestStatus.InProgress => "innside-chip-progress",
+        RequestStatus.Done => "innside-chip-done",
+        _ => "innside-chip-cancelled",
+    };
+
+    private string Icon => Status switch
+    {
+        RequestStatus.Open => Icons.Material.Outlined.Inbox,
+        RequestStatus.InProgress => Icons.Material.Outlined.HourglassTop,
+        RequestStatus.Done => Icons.Material.Filled.Check,
+        _ => Icons.Material.Outlined.Block,
+    };
+}

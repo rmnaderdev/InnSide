@@ -1,3 +1,5 @@
+using InnSide.Contracts.Requests;
+
 namespace InnSide.Contracts.Realtime;
 
 /// <summary>
@@ -7,4 +9,9 @@ namespace InnSide.Contracts.Realtime;
 /// </summary>
 public interface IInnSideClient
 {
+    /// <summary>
+    /// A request was created, claimed, completed, cancelled or commented on. Sent to the whole
+    /// property: each client decides whether to alert (its department's queue, or its own request).
+    /// </summary>
+    Task RequestChanged(RequestChangedEvent change);
 }

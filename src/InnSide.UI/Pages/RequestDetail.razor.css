@@ -1,0 +1,315 @@
+/* A column as tall as the screen, so the footer sits at the bottom even when there's little to show. */
+.detail-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+/* The header and footer bars span the page; what's in them stays at reading width. */
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+    padding: 16px 0 24px;
+}
+
+.muted {
+    color: var(--innside-text-muted);
+}
+
+.headline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Request title: 23 / 600, Space Grotesk. */
+.headline ::deep .request-title {
+    font-size: 1.4375rem;
+    line-height: 1.25;
+}
+
+.facts {
+    margin: 0;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    overflow: hidden;
+}
+
+.fact {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--innside-divider);
+}
+
+.fact:last-child {
+    border-bottom: 0;
+}
+
+.fact.top {
+    align-items: flex-start;
+}
+
+.fact dt {
+    width: 64px;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.fact.top dt {
+    padding-top: 2px;
+}
+
+.fact dd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+}
+
+.strong {
+    font-weight: 600;
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.person-department {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--innside-text-muted);
+}
+
+.details {
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.fact-link {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--innside-primary);
+    text-decoration: none;
+}
+
+.activity {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.activity h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.event {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--innside-text-secondary);
+}
+
+.event-dot {
+    width: 8px;
+    height: 8px;
+    margin: 0 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--innside-input-border);
+}
+
+.event.progress {
+    color: var(--innside-info-text);
+    font-weight: 600;
+}
+
+.event.progress .event-dot {
+    background: #2F64C8;
+}
+
+.event.done {
+    color: var(--innside-success-text);
+    font-weight: 600;
+}
+
+.event.done .event-dot {
+    background: #1E8449;
+}
+
+.comment {
+    display: flex;
+    gap: 10px;
+}
+
+.bubble {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: 4px 14px 14px 14px;
+}
+
+.comment-meta {
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.comment-meta strong {
+    font-weight: 600;
+    color: var(--innside-text);
+}
+
+.comment-text {
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.comment-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.comment-form ::deep .comment-input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.comment-form ::deep .comment-input .mud-input-outlined-border {
+    border-radius: 22px;
+}
+
+.comment-form ::deep .comment-input .mud-input-root-outlined {
+    padding: 12px 16px;
+    font-size: 16px;
+}
+
+.comment-form ::deep .send-comment {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background: var(--innside-primary-tint);
+    color: var(--innside-primary);
+}
+
+/* Sticky at the bottom of the screen, full width past the page gutter. */
+.actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: auto calc(-1 * var(--innside-gutter)) 0;
+    padding: 12px var(--innside-gutter) calc(20px + env(safe-area-inset-bottom));
+    background: var(--innside-surface);
+    border-top: 1px solid var(--innside-border);
+}
+
+.actions-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 720px;
+}
+
+.actions ::deep .action-button {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+.actions ::deep .action-button.secondary {
+    border-color: var(--innside-input-border);
+    color: var(--innside-text);
+    font-size: 15px;
+}
+
+.actions ::deep .cancel-link {
+    align-self: center;
+    height: 40px;
+    color: var(--innside-text-secondary);
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+}
+
+.button-row ::deep .action-button {
+    flex: 1;
+    min-width: 0;
+}
+
+.waiting {
+    margin: 0;
+    padding: 4px 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--innside-text-secondary);
+}
+
+.final {
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.final.done {
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.final.cancelled {
+    background: var(--innside-divider);
+    color: var(--innside-text-muted);
+}
+
+.final ::deep .final-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}
+
+@media (min-width: 960px) {
+    .actions {
+        padding-left: var(--innside-gutter);
+        padding-right: var(--innside-gutter);
+    }
+}

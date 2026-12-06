@@ -1,0 +1,409 @@
+@page "/requests/{Number:int}"
+@layout DetailLayout
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject RequestAlerts Alerts
+@inject RealtimeClient Realtime
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<PageTitle>@RequestSummaryDto.FormatNumber(Number) · InnSide</PageTitle>
+
+@* Request detail (docs/DESIGN.md "Request detail"): status stepper, details, activity with
+   comments, and a sticky footer with what the viewer can do next. Updates live. *@
+<div class="detail-page">
+    <DetailHeader Title="@RequestSummaryDto.FormatNumber(Number)" BackHref="@BackHref" BackLabel="@BackLabel" />
+
+    @if (_loading)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else if (_loadError is not null)
+    {
+        <div class="content">
+            <MudAlert Severity="Severity.Error" Dense="true">
+                @_loadError
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="OpenAsync">Try again</MudButton>
+            </MudAlert>
+        </div>
+    }
+    else if (_detail is null)
+    {
+        <div class="content">
+            <MudText Typo="Typo.h5" HtmlTag="h1">Request not found</MudText>
+            <p class="muted">There's no @RequestSummaryDto.FormatNumber(Number) at @Me.Property.Name.</p>
+        </div>
+    }
+    else
+    {
+        var request = _detail.Request;
+
+        <div class="content">
+            <div class="headline">
+                <div class="chips">
+                    @if (request.Priority == RequestPriority.Urgent)
+                    {
+                        <UrgentChip />
+                    }
+                    <DepartmentChip Department="request.Department" Prefix="To " />
+                    @if (request.Status == RequestStatus.Cancelled)
+                    {
+                        <RequestStatusChip Status="request.Status" />
+                    }
+                </div>
+                <MudText Typo="Typo.h5" HtmlTag="h1" Class="request-title">@request.Title</MudText>
+            </div>
+
+            <RequestStepper Request="request" ViewerId="Me.Id" />
+
+            <dl class="facts">
+                @if (request.Location is { } location)
+                {
+                    <div class="fact">
+                        <dt>@(location.Kind == LocationKind.Room ? "Room" : "Area")</dt>
+                        <dd class="strong">@(location.Floor is { } floor ? $"{location.Name} · Floor {floor}" : location.Name)</dd>
+                        @if (location.Kind == LocationKind.Room)
+                        {
+                            <a class="fact-link" href="rooms/@location.Name">View room</a>
+                        }
+                    </div>
+                }
+                <div class="fact">
+                    <dt>From</dt>
+                    <dd class="strong person">
+                        <UserAvatar Name="@request.CreatedBy.DisplayName" Department="request.CreatedBy.Department.Kind" Size="26" />
+                        @request.CreatedBy.DisplayName
+                        <span class="person-department">@request.CreatedBy.Department.Name</span>
+                    </dd>
+                </div>
+                @if (_detail.Details is { } details)
+                {
+                    <div class="fact top">
+                        <dt>Details</dt>
+                        <dd class="details">@details</dd>
+                    </div>
+                }
+            </dl>
+
+            <section class="activity" aria-labelledby="activity-heading">
+                <h2 id="activity-heading">Activity</h2>
+
+                @foreach (var item in Activity(_detail))
+                {
+                    if (item.Comment is { } comment)
+                    {
+                        <div class="comment">
+                            <UserAvatar Name="@comment.Author.DisplayName" Department="comment.Author.Department.Kind" Size="26" />
+                            <div class="bubble">
+                                <div class="comment-meta">
+                                    <strong>@RequestText.Name(comment.Author, Me.Id)</strong> · @Clock.ClockTime(comment.CreatedAt)
+                                </div>
+                                <div class="comment-text">@comment.Text</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="event @item.Tone">
+                            <span class="event-dot" aria-hidden="true"></span>
+                            @item.Text
+                        </div>
+                    }
+                }
+
+                <form class="comment-form" @onsubmit="AddCommentAsync">
+                    <label for="comment" class="innside-visually-hidden">Add a comment</label>
+                    <MudTextField @bind-Value="_comment" InputId="comment" Placeholder="Add a comment"
+                                  Variant="Variant.Outlined" Immediate="true" Disabled="_commenting"
+                                  MaxLength="RequestLimits.CommentMaxLength" Class="comment-input" autocomplete="off" />
+                    <MudIconButton ButtonType="ButtonType.Submit" Icon="@Icons.Material.Filled.Send" aria-label="Send comment"
+                                   Disabled="@(_commenting || string.IsNullOrWhiteSpace(_comment))" Class="send-comment" />
+                </form>
+            </section>
+        </div>
+
+        <footer class="actions">
+            <div class="actions-inner">
+                @if (request.Status == RequestStatus.Done)
+                {
+                    <div class="final done">
+                        <MudIcon Icon="@Icons.Material.Outlined.DoneAll" Class="final-icon" />
+                        @DoneText(request)
+                    </div>
+                }
+                else if (request.Status == RequestStatus.Cancelled)
+                {
+                    <div class="final cancelled">
+                        <MudIcon Icon="@Icons.Material.Outlined.Block" Class="final-icon" />
+                        Cancelled by @RequestText.Name(request.CreatedBy, Me.Id, midSentence: true) · @Clock.Ago(request.CancelledAt ?? request.CreatedAt)
+                    </div>
+                }
+                else
+                {
+                    var canClaim = CanClaim(request);
+                    var canComplete = CanComplete(request);
+                    var canCancel = request.CreatedBy.Id == Me.Id;
+
+                    @if (!canClaim && !canComplete)
+                    {
+                        <p class="waiting">@WaitingText(request)</p>
+                    }
+
+                    @if (canClaim)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Outlined.PanTool"
+                                   Disabled="_acting" OnClick="ClaimAsync" Class="action-button">
+                            Claim request
+                        </MudButton>
+                    }
+
+                    @if (canComplete)
+                    {
+                        <div class="button-row">
+                            @if (request.Location is { Kind: LocationKind.Room } room)
+                            {
+                                <MudButton Variant="Variant.Outlined" Href="@($"rooms/{room.Name}")" Disabled="_acting" Class="action-button secondary">
+                                    Update room @room.Name
+                                </MudButton>
+                            }
+                            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Check"
+                                       Disabled="_acting" OnClick="CompleteAsync" Class="action-button">
+                                Mark done
+                            </MudButton>
+                        </div>
+                    }
+
+                    @if (canCancel)
+                    {
+                        <MudButton Variant="@(canClaim || canComplete ? Variant.Text : Variant.Outlined)" FullWidth="@(!canClaim && !canComplete)"
+                                   Disabled="_acting" OnClick="CancelAsync" Class="@(canClaim || canComplete ? "cancel-link" : "action-button secondary")">
+                            Cancel request
+                        </MudButton>
+                    }
+                }
+            </div>
+        </footer>
+    }
+</div>
+
+@code {
+    private RequestDetailDto? _detail;
+    private int? _loadedNumber;
+    private bool _loading = true;
+    private string? _loadError;
+    private bool _acting;
+    private bool _commenting;
+    private string _comment = "";
+    private IDisposable? _reconnected;
+
+    [Parameter] public int Number { get; set; }
+
+    /// <summary>Where the user came from, so Back returns there: "mine" (Sent by me) or "home".</summary>
+    [SupplyParameterFromQuery(Name = "from")] private string? From { get; set; }
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    private string BackHref => From switch
+    {
+        "mine" => "requests?tab=mine",
+        "home" => "",
+        _ => "requests",
+    };
+
+    private string BackLabel => From == "home" ? "Back to Home" : "Back to requests";
+
+    protected override void OnInitialized()
+    {
+        Alerts.Changed += OnRequestChanged;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // A toast's View can open another request while this page is showing.
+        if (_loadedNumber != Number)
+        {
+            _loading = true;
+            _comment = "";
+            await OpenAsync();
+            _loading = false;
+        }
+    }
+
+    /// <summary>
+    /// Loads the request and marks it seen. Live reloads skip the second part, so they don't
+    /// dismiss a toast that just arrived about this request.
+    /// </summary>
+    private async Task OpenAsync()
+    {
+        await LoadAsync();
+        if (_detail is not null)
+        {
+            Alerts.MarkSeen(_detail.Request.Id);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _detail = await Api.GetRequestAsync(Number);
+            _loadedNumber = Number;
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load this request.";
+        }
+    }
+
+    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void OnRequestChanged(RequestChangedEvent change)
+    {
+        if (change.Request.Number == Number)
+        {
+            InvokeAsync(ReloadAsync);
+        }
+    }
+
+    private bool CanClaim(RequestSummaryDto request) =>
+        request.Status == RequestStatus.Open && (request.Department.Id == Me.Department.Id || Me.IsManager);
+
+    private bool CanComplete(RequestSummaryDto request) =>
+        request.Status == RequestStatus.InProgress && (request.ClaimedBy?.Id == Me.Id || Me.IsManager);
+
+    private static string WaitingText(RequestSummaryDto request) => request.Status == RequestStatus.InProgress
+        ? $"{request.ClaimedBy?.DisplayName} is on it."
+        : $"Waiting for {request.Department.Name} to claim it.";
+
+    private string DoneText(RequestSummaryDto request)
+    {
+        if (request.CompletedBy?.Id == Me.Id)
+        {
+            return request.CreatedBy.Id == Me.Id ? "Done" : $"Done · {request.CreatedBy.DisplayName} sees it now";
+        }
+
+        return $"Done · {RequestText.Name(request.CompletedBy, Me.Id)} finished it {Clock.Ago(request.CompletedAt ?? request.CreatedAt)}";
+    }
+
+    private Task ClaimAsync() => ActAsync(() => Api.ClaimRequestAsync(Number));
+
+    private Task CompleteAsync() => ActAsync(() => Api.CompleteRequestAsync(Number));
+
+    private async Task CancelAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Cancel this request?",
+            $"{_detail!.Request.Department.Name} won't see it in their queue anymore.",
+            yesText: "Cancel request",
+            cancelText: "Keep it");
+
+        if (confirmed == true)
+        {
+            await ActAsync(() => Api.CancelRequestAsync(Number));
+        }
+    }
+
+    private async Task ActAsync(Func<Task<RequestDetailDto>> action)
+    {
+        _acting = true;
+        try
+        {
+            _detail = await action();
+        }
+        catch (ApiProblemException ex)
+        {
+            // Usually someone else got there first; show why and the latest state.
+            Snackbar.Add(ex.Message, Severity.Warning);
+            await LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't reach InnSide. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _acting = false;
+        }
+    }
+
+    private async Task AddCommentAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_comment) || _commenting)
+        {
+            return;
+        }
+
+        _commenting = true;
+        try
+        {
+            _detail = await Api.AddRequestCommentAsync(Number, new AddRequestCommentDto { Text = _comment });
+            _comment = "";
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't send your comment. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _commenting = false;
+        }
+    }
+
+    /// <summary>Creation, status changes and comments, oldest first.</summary>
+    private IEnumerable<ActivityItem> Activity(RequestDetailDto detail)
+    {
+        var request = detail.Request;
+        var items = new List<ActivityItem>
+        {
+            new(request.CreatedAt, $"{RequestText.Name(request.CreatedBy, Me.Id)} created this request · {Clock.ClockTime(request.CreatedAt)}", "neutral"),
+        };
+
+        if (request.ClaimedAt is { } claimedAt)
+        {
+            items.Add(new(claimedAt, Notified(request, request.ClaimedBy, "claimed this", claimedAt), "progress"));
+        }
+
+        if (request.CompletedAt is { } completedAt)
+        {
+            items.Add(new(completedAt, Notified(request, request.CompletedBy, "marked this done", completedAt), "done"));
+        }
+
+        if (request.CancelledAt is { } cancelledAt)
+        {
+            items.Add(new(cancelledAt, $"{RequestText.Name(request.CreatedBy, Me.Id)} cancelled this request · {Clock.ClockTime(cancelledAt)}", "neutral"));
+        }
+
+        items.AddRange(detail.Comments.Select(comment => new ActivityItem(comment.CreatedAt, null, null, comment)));
+
+        // A stable sort, so a status change stays ahead of a comment posted at the same moment.
+        return items.OrderBy(item => item.At);
+    }
+
+    /// <summary>"You claimed this · Alex was notified" when the viewer acted on someone else's request.</summary>
+    private string Notified(RequestSummaryDto request, UserSummaryDto? actor, string verb, DateTimeOffset at) =>
+        actor?.Id == Me.Id && request.CreatedBy.Id != Me.Id
+            ? $"You {verb} · {request.CreatedBy.DisplayName} was notified"
+            : $"{RequestText.Name(actor, Me.Id)} {verb} · {Clock.ClockTime(at)}";
+
+    public void Dispose()
+    {
+        Alerts.Changed -= OnRequestChanged;
+        _reconnected?.Dispose();
+    }
+
+    /// <summary>One line of activity: a status event (<see cref="Text"/>) or a <see cref="Comment"/>.</summary>
+    private sealed record ActivityItem(DateTimeOffset At, string? Text, string? Tone, RequestCommentDto? Comment = null);
+}

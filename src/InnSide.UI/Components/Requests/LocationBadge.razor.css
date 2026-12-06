@@ -1,0 +1,71 @@
+.badge {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    padding: 0 3px;
+    border-radius: 12px;
+    background: var(--innside-background);
+    color: var(--innside-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+.caption {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--innside-text-muted);
+}
+
+.number {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.area {
+    max-width: 100%;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.badge ::deep .icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--innside-text-secondary);
+}
+
+.urgent {
+    background: var(--innside-urgent-tint);
+    color: var(--innside-urgent-text);
+}
+
+.progress {
+    background: var(--innside-info-tint);
+    color: var(--innside-info-text);
+}
+
+.done {
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.urgent .caption,
+.progress .caption,
+.done .caption,
+.urgent ::deep .icon,
+.progress ::deep .icon,
+.done ::deep .icon {
+    color: inherit;
+}

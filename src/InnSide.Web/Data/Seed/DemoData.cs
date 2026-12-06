@@ -1,4 +1,5 @@
 using InnSide.Contracts.Properties;
+using InnSide.Contracts.Requests;
 
 namespace InnSide.Web.Data.Seed;
 
@@ -47,6 +48,37 @@ public static class DemoData
 
     public static bool IsDemoUser(string userName) =>
         Users.Any(u => string.Equals(u.UserName, userName, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The requests from docs/DESIGN.md ("Demo data shown in the mockups"). Times are relative to
+    /// when the seed runs. The demo creates R-1047 and R-1048 live, so these stop at R-1046.
+    /// Whoever claims a Done request also completed it.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoRequest> Requests =
+    [
+        new(1039, DepartmentKind.FrontDesk, "maria", "312", "Guest asked about a 1 PM late checkout", RequestStatus.Done,
+            CreatedAgo: Ago(2, 40), ClaimedBy: "alex", ClaimedAgo: Ago(2, 30), CompletedAgo: Ago(1, 5),
+            Details: "Asked me at the cart. They have a 3 PM flight.",
+            Comments: [new("alex", Ago(1, 5), "Approved for 1 PM. I let the guest know.")]),
+        new(1040, DepartmentKind.Housekeeping, "alex", "204", "Rollaway bed for 204", RequestStatus.Done,
+            CreatedAgo: Ago(2, 20), ClaimedBy: "maria", ClaimedAgo: Ago(2, 10), CompletedAgo: Ago(1, 50)),
+        new(1041, DepartmentKind.Housekeeping, "jordan", "Pool", "Restock pool towels", RequestStatus.InProgress,
+            CreatedAgo: Ago(1, 30), ClaimedBy: "maria", ClaimedAgo: Ago(0, 25),
+            Comments: [new("maria", Ago(0, 25), "Grabbing a cart from laundry now.")]),
+        new(1042, DepartmentKind.Housekeeping, "jordan", "Lobby", "Coffee spill by the elevator", RequestStatus.Open,
+            CreatedAgo: Ago(1, 12)),
+        new(1043, DepartmentKind.Housekeeping, "alex", "112", "Crib needed before 3 PM", RequestStatus.Open,
+            CreatedAgo: Ago(1, 3), Details: "Family of three arriving this afternoon.",
+            Comments: [new("jordan", Ago(0, 55), "The new cribs are in the laundry closet.")]),
+        new(1044, DepartmentKind.Housekeeping, "alex", "210", "Extra towels and two pillows", RequestStatus.Open,
+            CreatedAgo: Ago(0, 18)),
+        new(1045, DepartmentKind.Maintenance, "maria", "106", "Bathroom light flickering", RequestStatus.Done,
+            CreatedAgo: Ago(0, 15), ClaimedBy: "dave", ClaimedAgo: Ago(0, 13), CompletedAgo: Ago(0, 7)),
+        new(1046, DepartmentKind.FrontDesk, "jordan", "Lobby", "Restock the brochure rack", RequestStatus.Done,
+            CreatedAgo: Ago(0, 12), ClaimedBy: "alex", ClaimedAgo: Ago(0, 11), CompletedAgo: Ago(0, 4)),
+    ];
+
+    private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
 
 public sealed record DemoUser(
@@ -55,3 +87,24 @@ public sealed record DemoUser(
     DepartmentKind Department,
     string? JobTitle = null,
     bool IsManager = false);
+
+/// <param name="To">The department the request is for.</param>
+/// <param name="From">The creator's username.</param>
+/// <param name="Location">A room number or area name, or null.</param>
+public sealed record DemoRequest(
+    int Number,
+    DepartmentKind To,
+    string From,
+    string? Location,
+    string Title,
+    RequestStatus Status,
+    TimeSpan CreatedAgo,
+    RequestPriority Priority = RequestPriority.Normal,
+    string? Details = null,
+    string? ClaimedBy = null,
+    TimeSpan? ClaimedAgo = null,
+    TimeSpan? CompletedAgo = null,
+    IReadOnlyList<DemoComment>? Comments = null);
+
+/// <param name="Author">The author's username.</param>
+public sealed record DemoComment(string Author, TimeSpan Ago, string Text);

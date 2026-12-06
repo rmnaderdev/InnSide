@@ -1,0 +1,10 @@
+@inject NewRequestLauncher Launcher
+
+@* Phones: the floating New request button, 16px from the right edge and just above the bottom
+   navigation (docs/DESIGN.md "App shell"). Desktop pages put NewRequestButton in their header
+   instead. The spacer lets the end of the page scroll clear of the button. *@
+<div class="fab-spacer innside-phone-only" aria-hidden="true"></div>
+<div class="fab-anchor innside-phone-only">
+    <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Label="New request"
+            OnClick="Launcher.OpenAsync" Class="fab" />
+</div>

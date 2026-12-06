@@ -1,0 +1,8 @@
+@* Urgent priority: bolt, label and the urgent tint. Normal priority has no chip. *@
+<span class="innside-chip innside-chip-urgent @(Small ? "innside-chip-small" : null)">
+    <MudIcon Icon="@Icons.Material.Filled.Bolt" Class="innside-chip-icon" />Urgent
+</span>
+
+@code {
+    [Parameter] public bool Small { get; set; }
+}

@@ -4,9 +4,11 @@ using InnSide.Web.Data;
 using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Auth;
 using InnSide.Web.Features.Properties;
+using InnSide.Web.Features.Requests;
 using InnSide.Web.Realtime;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +19,9 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDbContext<InnSideDbContext>("innsidedb");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<TenantContext>();
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DemoSeeder>();
+builder.Services.AddScoped<RequestService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
@@ -78,6 +82,7 @@ app.MapDefaultEndpoints();
 
 app.MapAuthEndpoints();
 app.MapPropertyEndpoints();
+app.MapRequestEndpoints();
 app.MapHub<InnSideHub>(ApiRoutes.Hub);
 
 app.MapRazorComponents<App>()

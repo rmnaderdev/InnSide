@@ -1,0 +1,11 @@
+@* "To Housekeeping": a department name on its tint (docs/DESIGN.md "Departments"). *@
+<span class="innside-chip innside-chip-department @DepartmentStyles.CssClass(Department.Kind) @(Small ? "innside-chip-small" : null)">@Prefix@Department.Name</span>
+
+@code {
+    [Parameter, EditorRequired] public DepartmentDto Department { get; set; } = null!;
+
+    /// <summary>Text before the name, e.g. "To ".</summary>
+    [Parameter] public string? Prefix { get; set; }
+
+    [Parameter] public bool Small { get; set; }
+}

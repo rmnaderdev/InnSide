@@ -1,0 +1,46 @@
+@inject RealtimeClient Realtime
+@inject RequestAlerts RequestAlerts
+
+@* The app shell (docs/DESIGN.md "App shell"): bottom navigation below 960px, side navigation
+   from 960px, and the live toast. Signed-out visitors only see the page body, which redirects
+   them to sign in. MainLayout shows the bottom navigation; DetailLayout (detail pages with a
+   back button and a sticky footer) leaves it out. *@
+<AuthorizeView>
+    <Authorized>
+        <div class="shell">
+            <SideNav />
+            <main class="shell-main @(ShowBottomNav ? "with-bottom-nav" : null)">
+                @ChildContent
+            </main>
+            @if (ShowBottomNav)
+            {
+                <BottomNav />
+            }
+            <ToastHost AboveBottomNav="ShowBottomNav" />
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        @ChildContent
+    </NotAuthorized>
+    <Authorizing>
+        @ChildContent
+    </Authorizing>
+</AuthorizeView>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    [Parameter] public bool ShowBottomNav { get; set; } = true;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            // Subscribe before connecting, so no event slips through between the two.
+            RequestAlerts.EnsureStarted();
+            Realtime.EnsureStarted();
+        }
+    }
+}

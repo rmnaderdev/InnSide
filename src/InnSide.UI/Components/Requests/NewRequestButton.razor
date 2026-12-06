@@ -1,0 +1,11 @@
+@inject NewRequestLauncher Launcher
+
+@* Desktop page headers: the primary New request button that replaces the floating one. *@
+<MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+           OnClick="Launcher.OpenAsync" Class="@($"new-request-button {Class}")">
+    New request
+</MudButton>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+}

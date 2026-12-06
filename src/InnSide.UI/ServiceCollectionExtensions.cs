@@ -12,7 +12,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the services every InnSide UI host needs (web WebAssembly client and MAUI):
     /// MudBlazor, the API client pointed at <paramref name="apiBaseAddress"/>, auth state,
-    /// the realtime connection and the property clock.
+    /// the realtime connection, the property clock, and the session-wide alert services.
     /// </summary>
     public static IServiceCollection AddInnSideUI(this IServiceCollection services, Uri apiBaseAddress)
     {
@@ -33,8 +33,12 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<PropertyClock>();
+        services.AddScoped<PropertyCatalog>();
         services.AddScoped<RealtimeClient>();
         services.AddScoped<NavBadges>();
+        services.AddScoped<ToastService>();
+        services.AddScoped<RequestAlerts>();
+        services.AddScoped<NewRequestLauncher>();
 
         return services;
     }

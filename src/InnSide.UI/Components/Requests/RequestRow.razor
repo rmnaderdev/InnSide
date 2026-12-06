@@ -1,0 +1,58 @@
+@inject PropertyClock Clock
+
+@* One row of a department queue (docs/DESIGN.md "Requests"): room badge, title, and
+   "R-#### · {creator} · {age}", with a NEW marker until the user has seen it. Urgent rows get
+   a 4px accent bar on the left. Place inside a card; rows divide themselves. *@
+<a class="row" href="@RequestText.Href(Request)">
+    @if (ShowAccent)
+    {
+        <span class="accent" aria-hidden="true"></span>
+    }
+    <LocationBadge Location="Request.Location" Tone="Tone" />
+    <span class="body">
+        <span class="title">@Request.Title</span>
+        <span class="meta">
+            @if (IsNew)
+            {
+                <span class="innside-new-badge">NEW</span>
+            }
+            <span class="meta-text">@Meta</span>
+        </span>
+    </span>
+    @if (Request.Status == RequestStatus.Open)
+    {
+        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" aria-hidden="true" />
+    }
+    else
+    {
+        @* The meta line already says who claimed it, so the chip stays short. *@
+        <RequestStatusChip Status="Request.Status" Small="true" />
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired] public RequestSummaryDto Request { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    [Parameter] public bool IsNew { get; set; }
+
+    private bool ShowAccent => Request.Priority == RequestPriority.Urgent && Request.IsActive;
+
+    private LocationBadgeTone Tone => Request.Status switch
+    {
+        RequestStatus.Open when Request.Priority == RequestPriority.Urgent => LocationBadgeTone.Urgent,
+        RequestStatus.InProgress => LocationBadgeTone.InProgress,
+        RequestStatus.Done => LocationBadgeTone.Done,
+        _ => LocationBadgeTone.Neutral,
+    };
+
+    private string Meta => Request.Status switch
+    {
+        RequestStatus.InProgress =>
+            $"{Request.DisplayNumber} · Claimed by {RequestText.Name(Request.ClaimedBy, ViewerId, midSentence: true)} · {Clock.Ago(Request.ClaimedAt ?? Request.CreatedAt)}",
+        RequestStatus.Done =>
+            $"{Request.DisplayNumber} · Done by {RequestText.Name(Request.CompletedBy, ViewerId, midSentence: true)} · {Clock.Ago(Request.CompletedAt ?? Request.CreatedAt)}",
+        _ => $"{Request.DisplayNumber} · {Request.CreatedBy.DisplayName} · {Clock.Ago(Request.CreatedAt)}",
+    };
+}

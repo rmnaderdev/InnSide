@@ -1,0 +1,31 @@
+@inject PropertyClock Clock
+
+@* A request the user sent (docs/DESIGN.md "Requests", Sent by me tab): who it's for, number and
+   room, status, title, and the latest activity. *@
+<a class="card" href="@RequestText.Href(Request, from: "mine")">
+    <span class="top">
+        <DepartmentChip Department="Request.Department" Prefix="To " Small="true" />
+        <span class="reference">@Reference</span>
+        <span class="status">
+            <RequestStatusChip Status="Request.Status" ClaimedByViewer="@(Request.ClaimedBy?.Id == ViewerId)" Small="true" />
+        </span>
+    </span>
+    <span class="title">
+        @if (Request.Priority == RequestPriority.Urgent)
+        {
+            <UrgentChip Small="true" />
+        }
+        @Request.Title
+    </span>
+    <span class="activity">@RequestText.LatestActivity(Request, ViewerId, Clock)</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public RequestSummaryDto Request { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    private string Reference => RequestText.Place(Request.Location) is { } place
+        ? $"{Request.DisplayNumber} · {place}"
+        : Request.DisplayNumber;
+}

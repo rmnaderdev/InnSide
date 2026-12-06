@@ -1,0 +1,71 @@
+.detail-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 60px;
+    box-sizing: border-box;
+    /* Span the full width of the page, past its gutter. */
+    margin: 0 calc(-1 * var(--innside-gutter));
+    padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+    background: var(--innside-surface);
+    border-bottom: 1px solid var(--innside-border);
+}
+
+.back {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--innside-text);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.back:hover {
+    background: var(--innside-background);
+}
+
+.back:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: -2px;
+}
+
+.back ::deep .back-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 26px;
+}
+
+.titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.title {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: var(--innside-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (min-width: 960px) {
+    .detail-header {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}

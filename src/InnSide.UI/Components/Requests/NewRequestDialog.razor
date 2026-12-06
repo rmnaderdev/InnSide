@@ -1,0 +1,169 @@
+@inject InnSideApiClient Api
+@inject PropertyCatalog Catalog
+
+@* New request (docs/DESIGN.md "New request"). Open it through NewRequestLauncher, which makes it
+   a bottom sheet on phones. Closes with the created request as its result. *@
+<MudDialog Class="innside-sheet" ContentClass="sheet-content" ActionsClass="sheet-actions" AriaLabelledBy="new-request-title">
+    <DialogContent>
+        <div class="sheet-header">
+            <span class="handle innside-phone-only" aria-hidden="true"></span>
+            <div class="title-row">
+                <h2 id="new-request-title" class="title">New request</h2>
+                <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Close" OnClick="Cancel" Class="close" />
+            </div>
+        </div>
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_loadError</MudAlert>
+        }
+        else if (_departments is null || _locations is null)
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+        else
+        {
+            <EditForm id="@FormId" Model="_model" OnValidSubmit="SubmitAsync">
+                <DataAnnotationsValidator />
+                <div class="fields">
+                    <fieldset class="field">
+                        <legend>Send to</legend>
+                        <div class="departments">
+                            @foreach (var department in _departments)
+                            {
+                                var selected = _model.DepartmentId == department.Id;
+                                <button type="button" disabled="@_busy"
+                                        class="department @DepartmentStyles.CssClass(department.Kind) @(selected ? "selected" : null)"
+                                        aria-pressed="@(selected ? "true" : "false")"
+                                        @onclick="() => _model.DepartmentId = department.Id">
+                                    <span class="dot" aria-hidden="true"></span>
+                                    @department.Name
+                                </button>
+                            }
+                        </div>
+                        <ValidationMessage For="() => _model.DepartmentId" />
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="request-title">What's needed</label>
+                        <MudTextField @bind-Value="_model.Title" For="() => _model.Title" InputId="request-title"
+                                      Variant="Variant.Outlined" Placeholder="e.g. Extra towels for 210"
+                                      MaxLength="RequestLimits.TitleMaxLength" Disabled="_busy" />
+                    </div>
+
+                    <div class="field">
+                        <span id="location-label" class="label">Room or area <span class="optional">(optional)</span></span>
+                        <LocationPicker @bind-Value="_model.LocationId" Locations="_locations" LabelledBy="location-label"
+                                        Disabled="_busy" />
+                    </div>
+
+                    <fieldset class="field">
+                        <legend>Priority</legend>
+                        <div class="priority">
+                            <button type="button" disabled="@_busy"
+                                    class="priority-option @(_model.Priority == RequestPriority.Normal ? "selected" : null)"
+                                    aria-pressed="@(_model.Priority == RequestPriority.Normal ? "true" : "false")"
+                                    @onclick="() => _model.Priority = RequestPriority.Normal">
+                                Normal
+                            </button>
+                            <button type="button" disabled="@_busy"
+                                    class="priority-option urgent @(_model.Priority == RequestPriority.Urgent ? "selected" : null)"
+                                    aria-pressed="@(_model.Priority == RequestPriority.Urgent ? "true" : "false")"
+                                    @onclick="() => _model.Priority = RequestPriority.Urgent">
+                                <MudIcon Icon="@Icons.Material.Filled.Bolt" Class="bolt" />
+                                Urgent
+                            </button>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="request-details">Details <span class="optional">(optional)</span></label>
+                        <MudTextField @bind-Value="_model.Details" For="() => _model.Details" InputId="request-details"
+                                      Variant="Variant.Outlined" Lines="3" MaxLength="RequestLimits.DetailsMaxLength"
+                                      Disabled="_busy" />
+                    </div>
+
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" role="alert">@_error</MudAlert>
+                    }
+                </div>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <div class="submit">
+            <MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="@(_busy || _departments is null)" Class="send">
+                @if (_busy)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="color: inherit" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
+                }
+                @(SelectedDepartment is { } to ? $"Send to {to.Name}" : "Send request")
+            </MudButton>
+            <p class="hint">
+                @(SelectedDepartment is { } department ? $"{department.Name} is notified right away." : "Choose who it's for, and they're notified right away.")
+            </p>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string FormId = "new-request-form";
+
+    private readonly CreateRequestDto _model = new();
+    private IReadOnlyList<DepartmentDto>? _departments;
+    private IReadOnlyList<LocationDto>? _locations;
+    private string? _loadError;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private DepartmentDto? SelectedDepartment => _departments?.FirstOrDefault(d => d.Id == _model.DepartmentId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var departments = Catalog.GetDepartmentsAsync();
+            var locations = Catalog.GetLocationsAsync();
+            _departments = await departments;
+            _locations = await locations;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't reach InnSide. Check your connection and try again.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            var created = await Api.CreateRequestAsync(_model);
+            MudDialog.Close(DialogResult.Ok(created));
+        }
+        catch (ApiProblemException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Couldn't send it. Check your connection and try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

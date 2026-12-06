@@ -2,25 +2,75 @@
 @implements IDisposable
 @inject AuthSession Auth
 @inject PropertyClock Clock
+@inject InnSideApiClient Api
+@inject RequestAlerts Alerts
+@inject RealtimeClient Realtime
 
 <PageTitle>Home · InnSide</PageTitle>
 
 @if (Auth.CurrentUser is { } user)
 {
-    <header class="home-header">
-        <UserMenu Size="44" />
-        <div class="greeting">
-            <MudText Typo="Typo.h6" HtmlTag="h1">@Greeting, @user.FirstName</MudText>
-            <MudText Typo="Typo.body2" Class="innside-text-muted">@user.Department.Name@ShiftSuffix</MudText>
-        </div>
-    </header>
+    <div class="home">
+        <header class="home-header">
+            <UserMenu Size="44" />
+            <div class="greeting">
+                <MudText Typo="Typo.h6" HtmlTag="h1">@Greeting, @user.FirstName</MudText>
+                <MudText Typo="Typo.body2" Class="innside-text-muted">@user.Department.Name@ShiftSuffix</MudText>
+            </div>
+            <NewRequestButton Class="innside-desktop-only" />
+        </header>
 
-    @* Phases 2–5 add their sections here, top to bottom: the must-read banner, the department
-       queue, rooms today and unread messages (docs/DESIGN.md "Home"). *@
-    <div class="sections"></div>
+        @* Sections top to bottom (docs/DESIGN.md "Home"). Phase 4 adds the must-read banner above
+           the queue; Phase 5 adds unread messages below it. *@
+        <div class="sections">
+            <HomeSection Title="@($"{user.Department.Name} queue")" Meta="@(_queue is null ? null : $"{_queue.Count(r => r.IsActive)} open")"
+                         LinkHref="requests" LinkText="See all">
+                @if (_loadError)
+                {
+                    <div class="queue-card empty">Couldn't load the queue. It'll refresh when you're back online.</div>
+                }
+                else if (_queue is null)
+                {
+                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="92px" Class="queue-skeleton" />
+                }
+                else if (NextRequest is { } next)
+                {
+                    var urgent = next.Priority == RequestPriority.Urgent;
+                    <a class="queue-card" href="@RequestText.Href(next, from: "home")">
+                        @if (urgent)
+                        {
+                            <span class="accent" aria-hidden="true"></span>
+                        }
+                        <span class="queue-body">
+                            <span class="eyebrow @(urgent ? "urgent" : null)">
+                                @if (urgent)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.Bolt" Class="bolt" />
+                                }
+                                @Eyebrow(next)
+                            </span>
+                            <span class="queue-title">@next.Title</span>
+                            <span class="queue-meta">@next.CreatedBy.DisplayName · @Clock.Ago(next.CreatedAt)</span>
+                        </span>
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" aria-hidden="true" />
+                    </a>
+                }
+                else
+                {
+                    <div class="queue-card empty">Nothing open right now.</div>
+                }
+            </HomeSection>
+        </div>
+    </div>
+
+    <NewRequestFab />
 }
 
 @code {
+    private List<RequestSummaryDto>? _queue;
+    private bool _loadError;
+    private IDisposable? _reconnected;
+
     // "Good morning" by the property's clock, not the device's.
     private string Greeting => Clock.Now.Hour switch
     {
@@ -33,9 +83,86 @@
         ? $" · {current.Shift.Name} shift, {TimeFormats.ShiftHours(current.Shift)}"
         : "";
 
-    protected override void OnInitialized() => Clock.MinuteElapsed += Refresh;
+    /// <summary>The next request to pick up: open ones before claimed ones, urgent first, then oldest.</summary>
+    private RequestSummaryDto? NextRequest => _queue?
+        .Where(r => r.IsActive)
+        .OrderBy(r => r.Status == RequestStatus.Open ? 0 : 1)
+        .ThenBy(r => r.Priority == RequestPriority.Urgent ? 0 : 1)
+        .ThenBy(r => r.CreatedAt)
+        .FirstOrDefault();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Clock.MinuteElapsed += Refresh;
+        Alerts.Changed += OnRequestChanged;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        await LoadAsync();
+    }
+
+    /// <summary>"Urgent · Room 305", "Room 210", "Lobby"; claimed ones lead with "In progress".</summary>
+    private static string Eyebrow(RequestSummaryDto request)
+    {
+        var lead = request.Status == RequestStatus.InProgress ? "In progress"
+            : request.Priority == RequestPriority.Urgent ? "Urgent"
+            : null;
+        var place = RequestText.Place(request.Location);
+
+        return (lead, place) switch
+        {
+            (null, null) => "No room or area",
+            (null, _) => place,
+            (_, null) => lead,
+            _ => $"{lead} · {place}",
+        };
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _queue = await Api.GetDepartmentRequestsAsync();
+            _loadError = false;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = true;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void OnRequestChanged(RequestChangedEvent change) => InvokeAsync(() =>
+    {
+        var request = change.Request;
+        if (_queue is null || request.Department.Id != Auth.CurrentUser?.Department.Id)
+        {
+            return;
+        }
+
+        var index = _queue.FindIndex(r => r.Id == request.Id);
+        if (index >= 0)
+        {
+            _queue[index] = request;
+        }
+        else
+        {
+            _queue.Add(request);
+        }
+
+        StateHasChanged();
+    });
 
     private void Refresh() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Clock.MinuteElapsed -= Refresh;
+    public void Dispose()
+    {
+        Clock.MinuteElapsed -= Refresh;
+        Alerts.Changed -= OnRequestChanged;
+        _reconnected?.Dispose();
+    }
 }

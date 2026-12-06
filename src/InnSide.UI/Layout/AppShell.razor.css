@@ -3,9 +3,13 @@
     min-height: 100dvh;
 }
 
-/* Phones: leave room for the fixed bottom navigation. */
 .shell-main {
-    padding: 0 var(--innside-gutter) calc(var(--innside-bottom-nav-height) + 24px + env(safe-area-inset-bottom));
+    padding: 0 var(--innside-gutter);
+}
+
+/* Phones: leave room for the fixed bottom navigation. */
+.shell-main.with-bottom-nav {
+    padding-bottom: calc(var(--innside-bottom-nav-height) + 24px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 960px) {
@@ -17,6 +21,9 @@
     .shell-main {
         flex: 1;
         min-width: 0;
+    }
+
+    .shell-main.with-bottom-nav {
         padding-bottom: 32px;
     }
 }

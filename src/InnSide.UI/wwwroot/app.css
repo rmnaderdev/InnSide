@@ -118,6 +118,145 @@ h1:focus {
     letter-spacing: -0.02em;
 }
 
+/* Show something only below or from the 960px breakpoint (MudBlazor's MdAndUp). */
+@media (max-width: 959.98px) {
+    .innside-desktop-only {
+        display: none !important;
+    }
+}
+
+@media (min-width: 960px) {
+    .innside-phone-only {
+        display: none !important;
+    }
+}
+
+/* Chips (docs/DESIGN.md "Requests" and "Departments"): fully rounded, 12px / 600.
+   Statuses and priorities always carry an icon and a label as well as a color. */
+.innside-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border-radius: 13px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.innside-chip-small {
+    height: 24px;
+    padding: 0 9px;
+}
+
+.innside-chip .innside-chip-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.innside-chip-urgent {
+    background: var(--innside-urgent-tint);
+    color: var(--innside-urgent-text);
+    font-weight: 700;
+}
+
+.innside-chip-open {
+    background: var(--innside-divider);
+    color: var(--innside-text-secondary);
+}
+
+.innside-chip-progress {
+    background: var(--innside-info-tint);
+    color: var(--innside-info-text);
+}
+
+.innside-chip-done {
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.innside-chip-cancelled {
+    background: var(--innside-divider);
+    color: var(--innside-text-muted);
+}
+
+/* "To Housekeeping": pair with a DepartmentStyles class. */
+.innside-chip-department {
+    background: var(--innside-dept-tint);
+    color: var(--innside-dept-text);
+}
+
+/* Desktop page headers: the primary New request button. */
+.mud-button.new-request-button {
+    height: 42px;
+    padding: 0 16px 0 12px;
+    border-radius: 10px;
+}
+
+/* Marks a queue row the user hasn't seen yet. */
+.innside-new-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--innside-primary);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* New request (docs/DESIGN.md "New request"): a bottom sheet on phones, a centered dialog
+   from 960px. MudBlazor renders the dialog outside the component, so this can't be isolated CSS. */
+.mud-dialog.innside-sheet {
+    border-radius: 18px;
+    box-shadow: 0 -10px 30px rgba(23, 25, 28, 0.18);
+}
+
+.mud-dialog.innside-sheet .sheet-content {
+    padding: 0 20px;
+}
+
+.mud-dialog.innside-sheet .sheet-actions {
+    padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--innside-divider);
+}
+
+@media (max-width: 959.98px) {
+    .mud-dialog.innside-sheet {
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - 48px);
+        /* The bottom-center container keeps 32px below the dialog; a sheet sits on the edge. */
+        margin-bottom: -32px;
+        border-radius: 24px 24px 0 0;
+        animation: innside-sheet-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+}
+
+@keyframes innside-sheet-up {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+/* Phones: confirmations sit above the bottom navigation, not on it. */
+@media (max-width: 959.98px) {
+    .mud-snackbar-location-bottom-center {
+        bottom: calc(var(--innside-bottom-nav-height) + 12px + env(safe-area-inset-bottom));
+    }
+}
+
 #blazor-error-ui {
     background: var(--innside-urgent-tint);
     color: var(--innside-text);

@@ -108,12 +108,12 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 2: Requests
 
-- [ ] Request and RequestComment entities, with per-property request numbers.
-- [ ] Endpoints to create, list (by department, or "mine"), claim, complete, cancel and comment.
-- [ ] Screens: department queue, my requests, request detail with comments, and a quick-create dialog that can be opened from anywhere (DESIGN.md "Requests", "Request detail", "New request").
-- [ ] Home: the department queue card, showing the next request and the open count.
-- [ ] Live events, plus a toast and badge when a request arrives for the user's department.
-- [ ] Seed the requests from DESIGN.md, numbered so the demo's first new request is R-1047.
+- [x] Request and RequestComment entities, with per-property request numbers.
+- [x] Endpoints to create, list (by department, or "mine"), claim, complete, cancel and comment.
+- [x] Screens: department queue, my requests, request detail with comments, and a quick-create dialog that can be opened from anywhere (DESIGN.md "Requests", "Request detail", "New request").
+- [x] Home: the department queue card, showing the next request and the open count.
+- [x] Live events, plus a toast and badge when a request arrives for the user's department.
+- [x] Seed the requests from DESIGN.md, numbered so the demo's first new request is R-1047.
 - **Done when:** a request created as `alex` shows up in `maria`'s open queue within a second, without a refresh, and her status changes show up for `alex` the same way. Integration tests cover each status transition.
 
 ### Phase 3: Room updates

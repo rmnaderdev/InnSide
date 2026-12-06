@@ -1,0 +1,20 @@
+.fab-spacer {
+    height: 72px;
+}
+
+.fab-anchor {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--innside-bottom-nav-height) + 20px + env(safe-area-inset-bottom));
+    z-index: 900;
+}
+
+.fab-anchor ::deep .fab {
+    height: 56px;
+    padding: 0 20px 0 16px;
+    border-radius: 18px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+    box-shadow: 0 6px 20px rgba(23, 25, 28, 0.22);
+}

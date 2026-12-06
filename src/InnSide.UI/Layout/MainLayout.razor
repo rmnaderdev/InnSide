@@ -1,34 +1,6 @@
 ﻿@inherits LayoutComponentBase
-@inject RealtimeClient Realtime
 
-@* The app shell (docs/DESIGN.md "App shell"): bottom navigation below 960px, side navigation
-   from 960px. Signed-out visitors only see the page body, which redirects them to sign in. *@
-<AuthorizeView>
-    <Authorized>
-        <div class="shell">
-            <SideNav />
-            <main class="shell-main">
-                @Body
-            </main>
-            <BottomNav />
-        </div>
-    </Authorized>
-    <NotAuthorized>
-        @Body
-    </NotAuthorized>
-    <Authorizing>
-        @Body
-    </Authorizing>
-</AuthorizeView>
-
-@code {
-    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true)
-        {
-            Realtime.EnsureStarted();
-        }
-    }
-}
+@* Top-level pages: the app shell with bottom navigation on phones. *@
+<AppShell>
+    @Body
+</AppShell>

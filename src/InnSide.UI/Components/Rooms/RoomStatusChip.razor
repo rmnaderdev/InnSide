@@ -1,0 +1,23 @@
+@* A room status as a chip in its colors, with its icon and label, and optionally a count
+   ("Ready 11"). Count chips use the short label on phones ("Needs maint.") and the full one on desktop. *@
+<span class="room-chip @RoomStatusStyles.CssClass(Status) @Class">
+    <MudIcon Icon="@RoomStatusStyles.Icon(Status)" Class="chip-icon" aria-hidden="true" />
+    @if (Count is { } count)
+    {
+        <span class="innside-phone-only">@RoomStatusStyles.ShortLabel(Status) @count</span>
+        <span class="innside-desktop-only">@RoomStatusStyles.Label(Status) @count</span>
+    }
+    else
+    {
+        <span>@RoomStatusStyles.Label(Status)</span>
+    }
+</span>
+
+@code {
+    /// <summary>Null shows as Not started.</summary>
+    [Parameter] public RoomStatus? Status { get; set; }
+
+    [Parameter] public int? Count { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

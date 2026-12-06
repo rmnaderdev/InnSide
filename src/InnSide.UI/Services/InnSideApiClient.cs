@@ -4,6 +4,7 @@ using InnSide.Contracts;
 using InnSide.Contracts.Auth;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Contracts.Rooms;
 
 namespace InnSide.UI.Services;
 
@@ -90,6 +91,17 @@ public sealed class InnSideApiClient(HttpClient http)
 
     public Task<RequestDetailDto> AddRequestCommentAsync(int number, AddRequestCommentDto comment, CancellationToken cancellationToken = default) =>
         PostAsync<RequestDetailDto>(ApiRoutes.Requests.Comments(number), comment, cancellationToken);
+
+    /// <summary>The room board: every room with its latest update.</summary>
+    public async Task<List<RoomSummaryDto>> GetRoomBoardAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<RoomSummaryDto>>(ApiRoutes.Rooms.Prefix, cancellationToken) ?? [];
+
+    /// <summary>A room by number with its recent history, or null if there's no such room at the user's property.</summary>
+    public Task<RoomDetailDto?> GetRoomAsync(string number, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<RoomDetailDto>(ApiRoutes.Rooms.ByNumber(number), HttpStatusCode.NotFound, cancellationToken);
+
+    public Task<RoomUpdatePostedDto> PostRoomUpdateAsync(string number, PostRoomUpdateDto update, CancellationToken cancellationToken = default) =>
+        PostAsync<RoomUpdatePostedDto>(ApiRoutes.Rooms.Updates(number), update, cancellationToken);
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

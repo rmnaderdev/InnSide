@@ -1,0 +1,87 @@
+/* Phone: 100px tiles in a three-column grid on the page background. */
+.tile {
+    --tile-gap-color: var(--innside-background);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 10px 9px;
+    border-radius: var(--innside-radius-tile);
+    border: 1px solid var(--innside-room-border);
+    background: var(--innside-room-tint);
+    color: var(--innside-room-text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+
+.tile:hover {
+    border-color: var(--innside-room-strong);
+}
+
+.tile:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+/* Just updated: a green ring with a 2px gap in the color behind the tile. */
+.tile.fresh {
+    box-shadow: 0 0 0 2px var(--tile-gap-color), 0 0 0 4px #1E8449;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.number {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--innside-text);
+}
+
+.top ::deep .status-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.label {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sub {
+    margin-top: auto;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--innside-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Desktop: 84px tiles in an auto-fill grid on a white panel. */
+.tile.compact {
+    --tile-gap-color: var(--innside-surface);
+    gap: 4px;
+    height: 84px;
+    padding: 9px 10px;
+    border-radius: 12px;
+}
+
+.compact .number {
+    font-size: 20px;
+}
+
+.compact .label {
+    font-size: 12px;
+}

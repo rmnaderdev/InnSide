@@ -5,6 +5,7 @@ using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Auth;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
+using InnSide.Web.Features.Rooms;
 using InnSide.Web.Realtime;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
@@ -22,6 +23,7 @@ builder.Services.AddSingleton<TenantContext>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DemoSeeder>();
 builder.Services.AddScoped<RequestService>();
+builder.Services.AddScoped<RoomService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
@@ -83,6 +85,7 @@ app.MapDefaultEndpoints();
 app.MapAuthEndpoints();
 app.MapPropertyEndpoints();
 app.MapRequestEndpoints();
+app.MapRoomEndpoints();
 app.MapHub<InnSideHub>(ApiRoutes.Hub);
 
 app.MapRazorComponents<App>()

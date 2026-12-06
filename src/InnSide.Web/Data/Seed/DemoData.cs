@@ -1,5 +1,6 @@
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Contracts.Rooms;
 
 namespace InnSide.Web.Data.Seed;
 
@@ -78,8 +79,51 @@ public static class DemoData
             CreatedAgo: Ago(0, 12), ClaimedBy: "alex", ClaimedAgo: Ago(0, 11), CompletedAgo: Ago(0, 4)),
     ];
 
+    /// <summary>
+    /// The room updates from docs/DESIGN.md ("Demo data shown in the mockups"), oldest first per
+    /// room. Maria posts the housekeeping updates over the last hour and Jordan the inspections;
+    /// the front desk posts the notes. 305 and 211 have none: the demo updates them live.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoRoomUpdate> RoomUpdates =
+    [
+        // Floor 1
+        new("101", "maria", RoomStatus.Ready, Ago(1, 4)),
+        new("102", "maria", RoomStatus.Ready, Ago(0, 52)),
+        new("103", "maria", RoomStatus.Started, Ago(0, 12)),
+        new("106", "maria", RoomStatus.Ready, Ago(0, 40)),
+        new("107", "maria", RoomStatus.Ready, Ago(0, 48)),
+        new("107", "jordan", RoomStatus.Inspecting, Ago(0, 6)),
+        new("108", "sam", null, Ago(2, 10), "Left early"),
+        new("110", "maria", RoomStatus.Ready, Ago(1, 1)),
+        new("112", "alex", null, Ago(0, 58), "Crib by 3 PM"),
+
+        // Floor 2
+        new("202", "maria", RoomStatus.Ready, Ago(0, 35)),
+        new("203", "maria", RoomStatus.Started, Ago(0, 8)),
+        new("206", "maria", RoomStatus.Ready, Ago(0, 28)),
+        new("208", "maria", RoomStatus.Ready, Ago(0, 38)),
+        new("208", "jordan", RoomStatus.Inspecting, Ago(0, 3)),
+        new("210", "maria", RoomStatus.Started, Ago(0, 15)),
+        new("212", "maria", RoomStatus.Ready, Ago(0, 22)),
+
+        // Floor 3
+        new("301", "maria", RoomStatus.Ready, Ago(1, 6)),
+        new("303", "maria", RoomStatus.Started, Ago(0, 20)),
+        new("304", "maria", RoomStatus.Ready, Ago(0, 45)),
+        new("308", "maria", RoomStatus.Ready, Ago(0, 41)),
+        new("308", "jordan", RoomStatus.Inspecting, Ago(0, 9)),
+        new("309", "maria", RoomStatus.Ready, Ago(0, 30)),
+        new("311", "maria", RoomStatus.Started, Ago(0, 5)),
+        new("312", "alex", null, Ago(1, 4), "Late checkout 1 PM"),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
+
+/// <param name="Room">The room number.</param>
+/// <param name="Author">The author's username.</param>
+/// <param name="Status">Null for a note-only update.</param>
+public sealed record DemoRoomUpdate(string Room, string Author, RoomStatus? Status, TimeSpan Ago, string? Note = null);
 
 public sealed record DemoUser(
     string UserName,

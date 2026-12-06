@@ -1,0 +1,344 @@
+@page "/rooms/{Number}"
+@layout DetailLayout
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject RealtimeClient Realtime
+@inject ISnackbar Snackbar
+
+<PageTitle>Room @Number · InnSide</PageTitle>
+
+@* Room detail (docs/DESIGN.md "Room detail"): five status buttons, an optional note, the
+   "Also send to Maintenance" switch for Needs maintenance, and the room's history, live.
+   Choosing no status and writing a note posts a note-only update. *@
+<div class="detail-page">
+    <DetailHeader Title="@($"Room {Number}")" Subtitle="@Subtitle" BackHref="@BackHref" BackLabel="@BackLabel">
+        <Actions>
+            @if (_detail is not null)
+            {
+                <RoomStatusChip Status="_detail.Room.Status" Class="header-status" />
+            }
+        </Actions>
+    </DetailHeader>
+
+    @if (_loading)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else if (_loadError is not null)
+    {
+        <div class="content">
+            <MudAlert Severity="Severity.Error" Dense="true">
+                @_loadError
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+            </MudAlert>
+        </div>
+    }
+    else if (_detail is null)
+    {
+        <div class="content">
+            <MudText Typo="Typo.h5" HtmlTag="h1">Room not found</MudText>
+            <p class="muted">There's no room @Number at @Me.Property.Name.</p>
+        </div>
+    }
+    else
+    {
+        <div class="content">
+            <fieldset class="statuses" disabled="@_posting">
+                <legend>Post an update</legend>
+                <div class="status-grid">
+                    @foreach (var status in RoomStatusStyles.All)
+                    {
+                        var selected = _status == status;
+                        <button type="button" aria-pressed="@(selected ? "true" : "false")" @onclick="() => Select(status)"
+                                class="status-option @RoomStatusStyles.CssClass(status) @(selected ? "selected" : null) @(status == RoomStatus.NeedsMaintenance ? "wide" : null)">
+                            <MudIcon Icon="@RoomStatusStyles.Icon(status)" Class="option-icon" aria-hidden="true" />
+                            <span class="option-label">@RoomStatusStyles.Label(status)</span>
+                            @if (selected)
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.Check" Class="option-check" aria-hidden="true" />
+                            }
+                        </button>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <label for="room-note">Note <span class="optional">(optional)</span></label>
+                <MudTextField @bind-Value="Note" InputId="room-note" Variant="Variant.Outlined" Immediate="true"
+                              Placeholder="@NotePlaceholder" MaxLength="RoomUpdateLimits.NoteMaxLength"
+                              Disabled="_posting" autocomplete="off" Class="note-input" />
+            </div>
+
+            @if (_status == RoomStatus.NeedsMaintenance)
+            {
+                <section class="maintenance" aria-label="Send to Maintenance">
+                    <div class="maintenance-row">
+                        <span class="maintenance-icon innside-dept-maintenance" aria-hidden="true">
+                            <MudIcon Icon="@Icons.Material.Outlined.Build" Class="maintenance-glyph" />
+                        </span>
+                        <div class="maintenance-text">
+                            <div class="maintenance-title">Also send to Maintenance</div>
+                            <div class="maintenance-hint">Creates a request for room @Number with your note. Maintenance is notified right away.</div>
+                        </div>
+                        <MudSwitch T="bool" @bind-Value="_sendToMaintenance" Color="Color.Primary" AriaLabel="Also send to Maintenance"
+                                   Disabled="_posting" Class="maintenance-switch" />
+                    </div>
+                    @if (_sendToMaintenance)
+                    {
+                        <div class="preview">
+                            <span class="preview-title">@MaintenanceTitle</span>
+                            <span class="preview-meta">Normal priority</span>
+                        </div>
+                    }
+                </section>
+            }
+
+            <section class="history" aria-labelledby="history-heading">
+                <h2 id="history-heading">History</h2>
+                @if (_detail.History.Count == 0)
+                {
+                    <div class="history-empty">No updates yet. Anything posted here shows up on every board.</div>
+                }
+                else
+                {
+                    <ol class="history-list">
+                        @foreach (var update in _detail.History)
+                        {
+                            <li class="history-item" @key="update.Id">
+                                @if (update.Status is { } status)
+                                {
+                                    <span class="dot @RoomStatusStyles.CssClass(status)" aria-hidden="true"></span>
+                                }
+                                else
+                                {
+                                    <span class="dot note @DepartmentStyles.CssClass(update.Author.Department.Kind)" aria-hidden="true"></span>
+                                }
+                                <div class="history-text">
+                                    <div class="history-what">
+                                        <strong>@(update.Status is { } label ? RoomStatusStyles.Label(label) : "Note")</strong> · @Who(update)
+                                    </div>
+                                    @if (update.Note is { } note)
+                                    {
+                                        <div class="history-note">@note</div>
+                                    }
+                                    @if (update.RequestNumber is { } number)
+                                    {
+                                        <a class="history-request" href="requests/@number">
+                                            Sent @RequestSummaryDto.FormatNumber(number) to Maintenance
+                                        </a>
+                                    }
+                                </div>
+                                <span class="history-time">@Clock.ClockTime(update.CreatedAt)</span>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        </div>
+
+        <footer class="actions">
+            <div class="actions-inner">
+                @if (_posted is { } posted)
+                {
+                    <div class="posted" role="status">
+                        <MudIcon Icon="@Icons.Material.Filled.Check" Class="posted-icon" aria-hidden="true" />
+                        @if (posted.RequestNumber is { } number)
+                        {
+                            <span>Posted · <a href="requests/@number">@RequestSummaryDto.FormatNumber(number)</a> sent to Maintenance</span>
+                        }
+                        else
+                        {
+                            <span>Posted · every board updated</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@(!CanPost || _posting)"
+                               OnClick="PostAsync" Class="action-button">
+                        @if (_posting)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="color: inherit" />
+                        }
+                        @PostLabel
+                    </MudButton>
+                }
+            </div>
+        </footer>
+    }
+</div>
+
+@code {
+    private RoomDetailDto? _detail;
+    private string? _loadedNumber;
+    private bool _loading = true;
+    private string? _loadError;
+    private RoomStatus? _status;
+    private string _note = "";
+    private bool _sendToMaintenance = true;
+    private bool _posting;
+    private RoomUpdateDto? _posted;
+    private IDisposable? _subscription;
+    private IDisposable? _reconnected;
+
+    [Parameter] public string Number { get; set; } = "";
+
+    /// <summary>The request the user came from ("Update room 305"), so Back returns to it.</summary>
+    [SupplyParameterFromQuery(Name = "request")] private int? FromRequest { get; set; }
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    private string BackHref => FromRequest is { } number
+        ? $"requests/{number}"
+        : _detail?.Room.Room.Floor is { } floor ? $"rooms?floor={floor}" : "rooms";
+
+    private string BackLabel => FromRequest is { } number
+        ? $"Back to {RequestSummaryDto.FormatNumber(number)}"
+        : "Back to room board";
+
+    private string? Subtitle => _detail is null
+        ? null
+        : $"Floor {_detail.Room.Room.Floor} · {RoomText.Latest(_detail.Room, Me.Id, Clock)}";
+
+    /// <summary>Typing a note starts a new update, so the "Posted" confirmation goes away.</summary>
+    private string Note
+    {
+        get => _note;
+        set
+        {
+            _note = value;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                _posted = null;
+            }
+        }
+    }
+
+    private string NotePlaceholder => _status is null ? "Write a note, or choose a status" : "Anything the next person should know";
+
+    private bool CanPost => _status is not null || !string.IsNullOrWhiteSpace(_note);
+
+    private bool SendsRequest => _status == RoomStatus.NeedsMaintenance && _sendToMaintenance;
+
+    private string PostLabel => SendsRequest ? "Post update + send to Maintenance" : "Post update";
+
+    /// <summary>Matches the title the server gives the request.</summary>
+    private string MaintenanceTitle => string.IsNullOrWhiteSpace(_note) ? $"Room {Number} needs maintenance" : _note.Trim();
+
+    protected override void OnInitialized()
+    {
+        Clock.MinuteElapsed += Refresh;
+        _subscription = Realtime.On<RoomUpdatedEvent>(nameof(IInnSideClient.RoomUpdated), update => InvokeAsync(() => Apply(update)));
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedNumber != Number)
+        {
+            _loading = true;
+            _status = null;
+            _note = "";
+            _posted = null;
+            await LoadAsync();
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _detail = await Api.GetRoomAsync(Number);
+            _loadedNumber = Number;
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load this room.";
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>Someone (maybe this user, on another device) posted to this room.</summary>
+    private void Apply(RoomUpdatedEvent update)
+    {
+        if (_detail is null || update.Room.Room.Id != _detail.Room.Room.Id)
+        {
+            return;
+        }
+
+        var history = _detail.History.Where(u => u.Id != update.Update.Id).Prepend(update.Update).Take(RoomUpdateLimits.HistoryLength).ToList();
+        _detail = new RoomDetailDto(update.Room, history);
+        StateHasChanged();
+    }
+
+    /// <summary>Tapping the selected status again clears it, for a note-only update.</summary>
+    private void Select(RoomStatus status)
+    {
+        _status = _status == status ? null : status;
+        _posted = null;
+        if (_status == RoomStatus.NeedsMaintenance)
+        {
+            _sendToMaintenance = true;
+        }
+    }
+
+    private string Who(RoomUpdateDto update)
+    {
+        var name = RequestText.Name(update.Author, Me.Id);
+        return update.Status is null ? $"{name}, {update.Author.Department.Name}" : name;
+    }
+
+    private async Task PostAsync()
+    {
+        if (!CanPost || _posting)
+        {
+            return;
+        }
+
+        _posting = true;
+        try
+        {
+            var result = await Api.PostRoomUpdateAsync(Number, new PostRoomUpdateDto
+            {
+                Status = _status,
+                Note = _note,
+                SendToMaintenance = SendsRequest,
+            });
+
+            _detail = result.Room;
+            _posted = result.Update;
+            _status = null;
+            _note = "";
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't post the update. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _posting = false;
+        }
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Clock.MinuteElapsed -= Refresh;
+        _subscription?.Dispose();
+        _reconnected?.Dispose();
+    }
+}

@@ -9,12 +9,17 @@
     /// <summary>Reads "You · In progress" when the viewer claimed it.</summary>
     [Parameter] public bool ClaimedByViewer { get; set; }
 
+    /// <summary>Reads "{name} · In progress", e.g. on lists of requests the viewer sent.</summary>
+    [Parameter] public string? ClaimedByName { get; set; }
+
     [Parameter] public bool Small { get; set; }
 
     private string Label => Status switch
     {
         RequestStatus.Open => "Open",
-        RequestStatus.InProgress => ClaimedByViewer ? "You · In progress" : "In progress",
+        RequestStatus.InProgress when ClaimedByViewer => "You · In progress",
+        RequestStatus.InProgress when ClaimedByName is not null => $"{ClaimedByName} · In progress",
+        RequestStatus.InProgress => "In progress",
         RequestStatus.Done => "Done",
         _ => "Cancelled",
     };

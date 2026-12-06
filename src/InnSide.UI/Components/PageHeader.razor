@@ -1,21 +1,39 @@
-@* The header of a top-level page: a large title on the page background, with optional
-   actions beside it and optional content (tabs, filters) below. *@
+@* The header of a top-level page: a large title (and optional muted subtitle) on the page
+   background, with optional actions beside it and optional content (tabs, filters) below. *@
 <header class="page-header">
     <div class="title-row">
-        <MudText Typo="Typo.h5" HtmlTag="h1" Class="page-title">@Title</MudText>
+        <div class="titles">
+            <MudText Typo="Typo.h5" HtmlTag="h1" Class="page-title">
+                @if (DesktopTitle is null)
+                {
+                    @Title
+                }
+                else
+                {
+                    <span class="innside-phone-only">@Title</span>
+                    <span class="innside-desktop-only">@DesktopTitle</span>
+                }
+            </MudText>
+            @if (Subtitle is not null)
+            {
+                <MudText Typo="Typo.body2" Class="@($"page-subtitle innside-text-muted {SubtitleClass}")">@Subtitle</MudText>
+            }
+        </div>
         @Actions
     </div>
-    @if (Subtitle is not null)
-    {
-        <MudText Typo="Typo.body2" Class="innside-text-muted">@Subtitle</MudText>
-    }
     @ChildContent
 </header>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
+    /// <summary>A different title from 960px, e.g. "Room board" for "Rooms".</summary>
+    [Parameter] public string? DesktopTitle { get; set; }
+
     [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Extra classes for the subtitle, e.g. <c>innside-desktop-only</c>.</summary>
+    [Parameter] public string? SubtitleClass { get; set; }
 
     [Parameter] public RenderFragment? Actions { get; set; }
 

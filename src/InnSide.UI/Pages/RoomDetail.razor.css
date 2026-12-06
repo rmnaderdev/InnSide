@@ -1,0 +1,358 @@
+/* A column as tall as the screen, so the footer sits at the bottom even when there's little to show. */
+.detail-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 720px;
+    padding: 16px 0 24px;
+}
+
+.muted {
+    color: var(--innside-text-muted);
+}
+
+.detail-page ::deep .header-status {
+    margin-right: 4px;
+}
+
+.statuses {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.statuses legend {
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.status-option {
+    height: 54px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--innside-border);
+    background: var(--innside-surface);
+    color: var(--innside-room-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.status-option.wide {
+    grid-column: span 2;
+}
+
+.status-option:hover {
+    border-color: var(--innside-room-border);
+}
+
+.status-option:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+/* The selected status: its tint, with a 2px border in its strong color (1px of it is padding,
+   so the label doesn't shift). */
+.status-option.selected {
+    padding: 0 13px;
+    border: 2px solid var(--innside-room-strong);
+    background: var(--innside-room-tint);
+}
+
+/* Not started is white with a pale "strong" color, so its selection uses its text color instead. */
+.status-option.innside-room-not-started.selected {
+    border-color: var(--innside-room-text);
+    background: var(--innside-background);
+}
+
+.status-option:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.option-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.status-option ::deep .option-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.status-option ::deep .option-check {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.optional {
+    font-weight: 500;
+    color: var(--innside-text-muted);
+}
+
+.field ::deep .note-input {
+    margin: 0;
+}
+
+.field ::deep .note-input .mud-input-outlined {
+    background: var(--innside-surface);
+}
+
+.field ::deep .note-input .mud-input-root-outlined {
+    font-size: 16px;
+}
+
+.maintenance {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--innside-surface);
+    border: 1.5px solid #F1BFA8;
+    border-radius: var(--innside-radius-card);
+}
+
+.maintenance-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.maintenance-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--innside-dept-tint);
+    color: var(--innside-dept-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.maintenance-icon ::deep .maintenance-glyph {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.maintenance-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.maintenance-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.maintenance-hint {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--innside-text-secondary);
+}
+
+.maintenance-row ::deep .maintenance-switch {
+    margin: -4px -8px 0 0;
+    flex-shrink: 0;
+}
+
+.preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--innside-background);
+    font-size: 14px;
+}
+
+.preview-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.preview-meta {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.history h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.history-empty {
+    padding: 14px;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    font-size: 14px;
+    color: var(--innside-text-secondary);
+}
+
+.history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    overflow: hidden;
+}
+
+.history-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--innside-divider);
+}
+
+.history-item:last-child {
+    border-bottom: 0;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--innside-room-strong);
+}
+
+/* A note-only update: a ring in the author's department color. */
+.dot.note {
+    box-sizing: border-box;
+    border: 2px solid var(--innside-dept-dot);
+    background: var(--innside-surface);
+}
+
+.history-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+}
+
+.history-what strong {
+    font-weight: 600;
+}
+
+.history-note {
+    margin-top: 2px;
+    line-height: 1.4;
+    color: var(--innside-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.history-request {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--innside-primary);
+    text-decoration: none;
+}
+
+.history-time {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+/* Sticky at the bottom of the screen, full width past the page gutter. */
+.actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: auto calc(-1 * var(--innside-gutter)) 0;
+    padding: 12px var(--innside-gutter) calc(20px + env(safe-area-inset-bottom));
+    background: var(--innside-surface);
+    border-top: 1px solid var(--innside-border);
+}
+
+.actions-inner {
+    max-width: 720px;
+}
+
+.actions ::deep .action-button {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+.posted {
+    min-height: 52px;
+    padding: 8px 14px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.posted a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.posted ::deep .posted-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}

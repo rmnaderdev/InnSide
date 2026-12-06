@@ -1,0 +1,133 @@
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject RequestAlerts Alerts
+@inject RealtimeClient Realtime
+
+@* The desktop room board's "Sent by you" panel (docs/DESIGN.md "App shell", desktop right rail):
+   the user's requests that are still open or in progress, newest first, updating live. *@
+<section class="rail-card" aria-labelledby="sent-by-you-heading">
+    <div class="heading">
+        <h2 id="sent-by-you-heading">Sent by you</h2>
+        <a class="link" href="requests?tab=mine">All requests</a>
+    </div>
+
+    @if (_requests is null)
+    {
+        <div class="empty">@(_loadError ? "Couldn't load your requests." : "Loading…")</div>
+    }
+    else if (Active.Count == 0)
+    {
+        <div class="empty">Nothing waiting on other teams.</div>
+    }
+    else
+    {
+        @foreach (var request in Active)
+        {
+            var urgent = request.Priority == RequestPriority.Urgent;
+            <a class="row" href="@RequestText.Href(request, from: "mine")" @key="request.Id">
+                <span class="badge @(urgent ? "urgent" : null)">
+                    @if (request.Location is { Kind: LocationKind.Room } room)
+                    {
+                        @room.Name
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@(request.Location is null ? Icons.Material.Outlined.Assignment : Icons.Material.Outlined.Place)" Class="badge-icon" aria-hidden="true" />
+                    }
+                </span>
+                <span class="text">
+                    <span class="title">@request.Title</span>
+                    <span class="meta">@Meta(request)</span>
+                </span>
+                <RequestStatusChip Status="request.Status" Small="true"
+                                   ClaimedByViewer="@(request.ClaimedBy?.Id == Me.Id)" ClaimedByName="@request.ClaimedBy?.DisplayName" />
+            </a>
+        }
+    }
+</section>
+
+@code {
+    private const int MaxShown = 4;
+
+    private List<RequestSummaryDto>? _requests;
+    private bool _loadError;
+    private IDisposable? _reconnected;
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    private List<RequestSummaryDto> Active => _requests!
+        .Where(r => r.IsActive)
+        .OrderByDescending(r => r.CreatedAt)
+        .Take(MaxShown)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Alerts.Changed += OnRequestChanged;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+        await LoadAsync();
+    }
+
+    /// <summary>"R-1047 · Housekeeping · Urgent", plus the area when it isn't a room.</summary>
+    private static string Meta(RequestSummaryDto request)
+    {
+        var parts = new List<string> { request.DisplayNumber, request.Department.Name };
+        if (request.Location is { Kind: LocationKind.Area } area)
+        {
+            parts.Insert(1, area.Name);
+        }
+
+        if (request.Priority == RequestPriority.Urgent)
+        {
+            parts.Add("Urgent");
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _requests = await Api.GetMyRequestsAsync();
+            _loadError = false;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = true;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void OnRequestChanged(RequestChangedEvent change) => InvokeAsync(() =>
+    {
+        if (_requests is null || change.Request.CreatedBy.Id != Me.Id)
+        {
+            return;
+        }
+
+        var index = _requests.FindIndex(r => r.Id == change.Request.Id);
+        if (index >= 0)
+        {
+            _requests[index] = change.Request;
+        }
+        else
+        {
+            _requests.Add(change.Request);
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Alerts.Changed -= OnRequestChanged;
+        _reconnected?.Dispose();
+    }
+}

@@ -1,0 +1,28 @@
+.room-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border-radius: 15px;
+    border: 1px solid var(--innside-room-tint);
+    background: var(--innside-room-tint);
+    color: var(--innside-room-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Not started is white, so it needs its border to show. */
+.room-chip.innside-room-not-started {
+    border-color: var(--innside-room-border);
+}
+
+.room-chip ::deep .chip-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}

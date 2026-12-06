@@ -1,0 +1,23 @@
+@inject PropertyClock Clock
+
+@* A room on the board (docs/DESIGN.md "Room board"): number and status icon, the status label,
+   and a sub line. A tile updated in the last minute gets a green ring. *@
+<a class="tile @RoomStatusStyles.CssClass(Room.Status) @(Fresh ? "fresh" : null) @(Compact ? "compact" : null)"
+   href="@RoomText.Href(Room.Room.Name)" aria-label="@RoomText.AriaLabel(Room, Clock)">
+    <span class="top">
+        <span class="number">@Room.Room.Name</span>
+        <MudIcon Icon="@RoomStatusStyles.Icon(Room.Status)" Class="status-icon" aria-hidden="true" />
+    </span>
+    <span class="label">@RoomStatusStyles.ShortLabel(Room.Status)</span>
+    <span class="sub">@RoomText.SubLine(Room, Clock)</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public RoomSummaryDto Room { get; set; } = null!;
+
+    /// <summary>Updated in the last minute: show the green ring.</summary>
+    [Parameter] public bool Fresh { get; set; }
+
+    /// <summary>The desktop board's smaller tile, on a white panel.</summary>
+    [Parameter] public bool Compact { get; set; }
+}

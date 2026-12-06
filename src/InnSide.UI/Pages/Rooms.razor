@@ -1,6 +1,250 @@
 @page "/rooms"
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject PropertyClock Clock
+@inject RealtimeClient Realtime
+@inject NavigationManager Navigation
+@inject TimeProvider Time
 
 <PageTitle>Rooms · InnSide</PageTitle>
 
-<PageHeader Title="Rooms" />
-<ComingSoon>The room board will show up here.</ComingSoon>
+@* Room board (docs/DESIGN.md "Room board"). Phones show one floor at a time; desktop shows every
+   floor, with "Sent by you" in a right rail. Tiles update live as anyone posts. *@
+<div class="rooms-page">
+    <PageHeader Title="Rooms" DesktopTitle="Room board" Subtitle="@DesktopSubtitle" SubtitleClass="innside-desktop-only">
+        <Actions>
+            <LiveChip />
+            <NewRequestButton Class="innside-desktop-only" />
+        </Actions>
+        <ChildContent>
+            @if (_board is not null)
+            {
+                <div class="status-counts" role="list" aria-label="Rooms by status">
+                    @foreach (var status in CountOrder)
+                    {
+                        <span role="listitem"><RoomStatusChip Status="status" Count="CountOf(status, _board)" /></span>
+                    }
+                </div>
+                @if (_floors.Count > 1)
+                {
+                    <div class="innside-phone-only">
+                        <SegmentedTabs TValue="int" Items="FloorTabs" Value="CurrentFloor" ValueChanged="SelectFloor" AriaLabel="Floors" />
+                    </div>
+                }
+            }
+        </ChildContent>
+    </PageHeader>
+
+    @if (_loadError)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">
+            Couldn't load the room board.
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+        </MudAlert>
+    }
+    else if (_board is null)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        <div class="phone-board innside-phone-only">
+            <div class="grid">
+                @foreach (var room in RoomsOn(CurrentFloor))
+                {
+                    <RoomTile @key="room.Room.Id" Room="room" Fresh="IsFresh(room)" />
+                }
+            </div>
+        </div>
+
+        <div class="desktop-layout innside-desktop-only">
+            <section class="board-panel" aria-label="Rooms by floor">
+                @foreach (var floor in _floors)
+                {
+                    var rooms = RoomsOn(floor);
+                    <div class="floor">
+                        <div class="floor-heading">
+                            <h2>Floor @floor</h2>
+                            <span class="floor-summary">@FloorSummary(rooms)</span>
+                        </div>
+                        <div class="desktop-grid">
+                            @foreach (var room in rooms)
+                            {
+                                <RoomTile @key="room.Room.Id" Room="room" Fresh="IsFresh(room)" Compact="true" />
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+            <div class="rail">
+                <SentByYouCard />
+            </div>
+        </div>
+
+        <p class="pms-note">Room updates are messages between teams. The PMS still holds the official room status.</p>
+    }
+</div>
+
+@code {
+    /// <summary>The count chips' order, as in the mockups.</summary>
+    private static readonly RoomStatus[] CountOrder =
+        [RoomStatus.Ready, RoomStatus.Started, RoomStatus.Inspecting, RoomStatus.NeedsMaintenance, RoomStatus.NotStarted];
+
+    private readonly Dictionary<Guid, DateTimeOffset> _freshUntil = [];
+    private List<RoomSummaryDto>? _board;
+    private IReadOnlyList<int> _floors = [];
+    private bool _loadError;
+    private IDisposable? _subscription;
+    private IDisposable? _reconnected;
+    private ITimer? _ringTimer;
+
+    [SupplyParameterFromQuery(Name = "floor")] private int? Floor { get; set; }
+
+    private int CurrentFloor => Floor is { } floor && _floors.Contains(floor) ? floor : _floors.FirstOrDefault();
+
+    private IReadOnlyList<SegmentedItem<int>> FloorTabs => _floors.Select(f => new SegmentedItem<int>(f, $"Floor {f}")).ToList();
+
+    /// <summary>"Sat, Dec 5 · Day shift 7:00–15:00 · 36 rooms".</summary>
+    private string? DesktopSubtitle
+    {
+        get
+        {
+            if (_board is null)
+            {
+                return null;
+            }
+
+            var parts = new List<string> { Clock.Now.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture) };
+            if (Clock.CurrentShift is { } current)
+            {
+                parts.Add($"{current.Shift.Name} shift {TimeFormats.ShiftHours(current.Shift)}");
+            }
+
+            parts.Add($"{_board.Count} rooms");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Clock.MinuteElapsed += Refresh;
+        _subscription = Realtime.On<RoomUpdatedEvent>(nameof(IInnSideClient.RoomUpdated), update => InvokeAsync(() => Apply(update)));
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _board = await Api.GetRoomBoardAsync();
+            _floors = _board.Where(r => r.Room.Floor is not null).Select(r => r.Room.Floor!.Value).Distinct().Order().ToList();
+            _loadError = false;
+
+            // Anything posted in the last minute still gets its ring, e.g. after posting in Room detail.
+            var now = Clock.UtcNow;
+            foreach (var room in _board)
+            {
+                if (room.Latest is { } latest && now - latest.CreatedAt < RoomText.FreshFor)
+                {
+                    _freshUntil[room.Room.Id] = latest.CreatedAt + RoomText.FreshFor;
+                }
+            }
+
+            ScheduleRingExpiry();
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = true;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void Apply(RoomUpdatedEvent update)
+    {
+        if (_board is null)
+        {
+            return;
+        }
+
+        var index = _board.FindIndex(r => r.Room.Id == update.Room.Room.Id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _board[index] = update.Room;
+
+        // Timed from when it arrived, so a device clock that's off doesn't hide the ring.
+        _freshUntil[update.Room.Room.Id] = Clock.UtcNow + RoomText.FreshFor;
+        ScheduleRingExpiry();
+        StateHasChanged();
+    }
+
+    private bool IsFresh(RoomSummaryDto room) =>
+        _freshUntil.TryGetValue(room.Room.Id, out var until) && until > Clock.UtcNow;
+
+    /// <summary>Re-renders when the next ring is due to go, then schedules the one after.</summary>
+    private void ScheduleRingExpiry()
+    {
+        _ringTimer?.Dispose();
+        _ringTimer = null;
+
+        var now = Clock.UtcNow;
+        var pending = _freshUntil.Values.Where(until => until > now).ToList();
+        if (pending.Count == 0)
+        {
+            _freshUntil.Clear();
+            return;
+        }
+
+        var due = pending.Min() - now + TimeSpan.FromMilliseconds(100);
+        _ringTimer = Time.CreateTimer(_ => InvokeAsync(() =>
+        {
+            StateHasChanged();
+            ScheduleRingExpiry();
+        }), null, due, Timeout.InfiniteTimeSpan);
+    }
+
+    private IEnumerable<RoomSummaryDto> RoomsOn(int floor) => _board!.Where(r => r.Room.Floor == floor);
+
+    private static int CountOf(RoomStatus status, IEnumerable<RoomSummaryDto> rooms) =>
+        rooms.Count(r => (r.Status ?? RoomStatus.NotStarted) == status);
+
+    /// <summary>"4 ready · 1 started · 1 inspecting": ready always, the others when there are any.</summary>
+    private static string FloorSummary(IEnumerable<RoomSummaryDto> rooms)
+    {
+        var list = rooms.ToList();
+        var parts = new List<string> { $"{CountOf(RoomStatus.Ready, list)} ready" };
+        AddIfAny(RoomStatus.Started, "started");
+        AddIfAny(RoomStatus.Inspecting, "inspecting");
+        AddIfAny(RoomStatus.NeedsMaintenance, "needs maintenance");
+        return string.Join(" · ", parts);
+
+        void AddIfAny(RoomStatus status, string text)
+        {
+            if (CountOf(status, list) is > 0 and var count)
+            {
+                parts.Add($"{count} {text}");
+            }
+        }
+    }
+
+    private void SelectFloor(int floor) => Navigation.NavigateTo($"rooms?floor={floor}", replace: true);
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Clock.MinuteElapsed -= Refresh;
+        _subscription?.Dispose();
+        _reconnected?.Dispose();
+        _ringTimer?.Dispose();
+    }
+}

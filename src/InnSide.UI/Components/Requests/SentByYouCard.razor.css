@@ -1,0 +1,109 @@
+.rail-card {
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 16px 18px 8px;
+}
+
+.heading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.link {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--innside-primary);
+    text-decoration: none;
+}
+
+.empty {
+    padding: 10px 18px 16px;
+    font-size: 14px;
+    color: var(--innside-text-secondary);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--innside-divider);
+    color: var(--innside-text);
+    text-decoration: none;
+}
+
+.row:last-child {
+    padding-bottom: 14px;
+}
+
+.row:hover {
+    background: var(--innside-background);
+}
+
+.row:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: -2px;
+}
+
+.badge {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--innside-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.badge.urgent {
+    background: var(--innside-urgent-tint);
+    color: var(--innside-urgent-text);
+}
+
+.badge ::deep .badge-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--innside-text-secondary);
+}
+
+.badge.urgent ::deep .badge-icon {
+    color: inherit;
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.meta {
+    font-size: 12px;
+    color: var(--innside-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

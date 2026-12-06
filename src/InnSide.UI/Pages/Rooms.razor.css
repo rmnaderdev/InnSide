@@ -1,0 +1,106 @@
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+/* Phones: one row of count chips that scrolls sideways, edge to edge. */
+.status-counts {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--innside-gutter));
+    padding: 0 var(--innside-gutter);
+    scrollbar-width: none;
+}
+
+.status-counts::-webkit-scrollbar {
+    display: none;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 4px;
+}
+
+.pms-note {
+    margin: 14px 0 24px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--innside-text-muted);
+}
+
+@media (min-width: 960px) {
+    .status-counts {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    /* The board, with the rail beside it; the rail wraps below on narrower screens. */
+    .desktop-layout {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 24px;
+        padding-top: 8px;
+    }
+
+    .board-panel {
+        flex: 999 1 560px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 20px 22px;
+        background: var(--innside-surface);
+        border: 1px solid var(--innside-border);
+        border-radius: 18px;
+    }
+
+    .floor {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .floor-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .floor-heading h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .floor-summary {
+        font-size: 13px;
+        color: var(--innside-text-muted);
+    }
+
+    .desktop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 8px;
+    }
+
+    .rail {
+        flex: 1 1 320px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .pms-note {
+        margin-top: 20px;
+        text-align: left;
+    }
+}

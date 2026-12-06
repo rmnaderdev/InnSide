@@ -81,15 +81,33 @@ public sealed class RequestService(
 
     public async Task<RequestResult> CreateAsync(ClaimsPrincipal user, CreateRequestDto input, CancellationToken cancellationToken)
     {
+        var (request, failure) = await AddNewAsync(user, input, cancellationToken);
+        if (request is null)
+        {
+            return failure!;
+        }
+
+        await SaveNewAsync(request, cancellationToken);
+        return await PublishCreatedAsync(request, user, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks a new request and adds it to the context without saving, so a caller can save it
+    /// together with its own changes through <see cref="SaveNewAsync"/>, then call
+    /// <see cref="PublishCreatedAsync"/>. Returns the failure instead when the input is invalid.
+    /// </summary>
+    internal async Task<(Request? Request, RequestResult? Failure)> AddNewAsync(
+        ClaimsPrincipal user, CreateRequestDto input, CancellationToken cancellationToken)
+    {
         var department = await db.Departments.SingleOrDefaultAsync(d => d.Id == input.DepartmentId, cancellationToken);
         if (department is null)
         {
-            return RequestResult.Invalid(nameof(CreateRequestDto.DepartmentId), "Choose who it's for.");
+            return (null, RequestResult.Invalid(nameof(CreateRequestDto.DepartmentId), "Choose who it's for."));
         }
 
         if (input.LocationId is { } locationId && !await db.Locations.AnyAsync(l => l.Id == locationId, cancellationToken))
         {
-            return RequestResult.Invalid(nameof(CreateRequestDto.LocationId), "Choose a room or area from the list.");
+            return (null, RequestResult.Invalid(nameof(CreateRequestDto.LocationId), "Choose a room or area from the list."));
         }
 
         var request = new Request
@@ -107,9 +125,12 @@ public sealed class RequestService(
         };
         db.Requests.Add(request);
 
-        await SaveWithNextNumberAsync(request, cancellationToken);
-        return await PublishAsync(request.Id, RequestChange.Created, user, cancellationToken);
+        return (request, null);
     }
+
+    /// <summary>Tells the property about a request saved with <see cref="SaveNewAsync"/>.</summary>
+    internal Task<RequestResult> PublishCreatedAsync(Request request, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        PublishAsync(request.Id, RequestChange.Created, user, cancellationToken);
 
     public async Task<RequestResult> ClaimAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
     {
@@ -240,10 +261,11 @@ public sealed class RequestService(
     }
 
     /// <summary>
-    /// Numbers the request one above the property's highest and saves it. If someone else takes
-    /// that number first, the unique index rejects the insert and it tries the next one.
+    /// Numbers a request from <see cref="AddNewAsync"/> one above the property's highest and saves
+    /// it, with any other pending changes in the context. If someone else takes that number first,
+    /// the unique index rejects the insert and it tries the next one.
     /// </summary>
-    private async Task SaveWithNextNumberAsync(Request request, CancellationToken cancellationToken)
+    internal async Task SaveNewAsync(Request request, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {

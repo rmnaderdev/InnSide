@@ -66,7 +66,7 @@
                         <dd class="strong">@(location.Floor is { } floor ? $"{location.Name} · Floor {floor}" : location.Name)</dd>
                         @if (location.Kind == LocationKind.Room)
                         {
-                            <a class="fact-link" href="rooms/@location.Name">View room</a>
+                            <a class="fact-link" href="@RoomText.Href(location.Name, Number)">View room</a>
                         }
                     </div>
                 }
@@ -164,7 +164,7 @@
                         <div class="button-row">
                             @if (request.Location is { Kind: LocationKind.Room } room)
                             {
-                                <MudButton Variant="Variant.Outlined" Href="@($"rooms/{room.Name}")" Disabled="_acting" Class="action-button secondary">
+                                <MudButton Variant="Variant.Outlined" Href="@RoomText.Href(room.Name, Number)" Disabled="_acting" Class="action-button secondary">
                                     Update room @room.Name
                                 </MudButton>
                             }

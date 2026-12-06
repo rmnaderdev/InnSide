@@ -41,6 +41,12 @@
     font-size: 26px;
 }
 
+.icon {
+    display: flex;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
 .titles {
     flex: 1;
     min-width: 0;

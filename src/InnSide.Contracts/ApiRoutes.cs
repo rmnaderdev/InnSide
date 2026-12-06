@@ -22,6 +22,9 @@ public static class ApiRoutes
     public const string Departments = ApiPrefix + "/departments";
     public const string Locations = ApiPrefix + "/locations";
 
+    /// <summary>Everyone at the property, for the new direct message picker.</summary>
+    public const string People = ApiPrefix + "/people";
+
     public static class Requests
     {
         public const string Prefix = ApiPrefix + "/requests";
@@ -63,5 +66,22 @@ public static class ApiRoutes
         public const string MustRead = Prefix + "/must-read";
 
         public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
+    }
+
+    public static class Conversations
+    {
+        /// <summary>The signed-in user's channels and direct messages, with unread counts.</summary>
+        public const string Prefix = ApiPrefix + "/conversations";
+
+        /// <summary>Starts a direct message with someone, or returns the one that already exists.</summary>
+        public const string Direct = Prefix + "/direct";
+
+        public static string ById(Guid id) => $"{Prefix}/{id}";
+
+        /// <summary>GET a page of messages (before a message id), or POST a new one.</summary>
+        public static string Messages(Guid id, Guid? before = null) =>
+            before is { } cursor ? $"{ById(id)}/messages?before={cursor}" : $"{ById(id)}/messages";
+
+        public static string Read(Guid id) => $"{ById(id)}/read";
     }
 }

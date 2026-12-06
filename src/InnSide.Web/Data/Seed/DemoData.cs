@@ -138,8 +138,42 @@ public static class DemoData
             "Lobby restroom ran out of paper towels. Restocked from laundry, so the cart needs refilling."),
     ];
 
+    /// <summary>
+    /// The channel and direct messages from docs/DESIGN.md ("Demo data shown in the mockups"),
+    /// at property-local clock times on "today" (the seed's morning) or a few days before.
+    /// Everyone has read everything except Alex's question to Maria.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoMessage> Messages =
+    [
+        new("jordan", DaysAgo: 2, new TimeOnly(11, 5), "Holiday schedule draft is posted", Department: DepartmentKind.Management),
+        new("dave", DaysAgo: 1, new TimeOnly(14, 30), "Ice machine part arrives Tuesday", Department: DepartmentKind.Maintenance),
+        new("jordan", DaysAgo: 1, new TimeOnly(16, 10), "Fire alarm test Monday at 10 AM"),
+        new("jordan", DaysAgo: 1, new TimeOnly(17, 15), "Great work on the inspection.", To: "maria"),
+        new("jordan", DaysAgo: 0, new TimeOnly(6, 55), "Inspection walk at 10, floors 2 and 3.", Department: DepartmentKind.Housekeeping),
+        new("jordan", DaysAgo: 0, new TimeOnly(6, 55, 40), "Maria, can you start with 3?", Department: DepartmentKind.Housekeeping),
+        new("maria", DaysAgo: 0, new TimeOnly(7, 2), "On it. Starting on 3 now.", Department: DepartmentKind.Housekeeping),
+        new("alex", DaysAgo: 0, new TimeOnly(7, 20), "312 late checkout approved for 1 PM", Department: DepartmentKind.FrontDesk),
+        new("maria", DaysAgo: 0, new TimeOnly(7, 35), "Thanks, towels are down in 211", To: "dave"),
+        new("alex", DaysAgo: 0, new TimeOnly(7, 52), "Is 210 likely ready by noon?", To: "maria", UnreadByRecipient: true),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
+
+/// <summary>A seeded message: in a direct message when <paramref name="To"/> is set, else a department's channel, else All staff.</summary>
+/// <param name="From">The sender's username.</param>
+/// <param name="DaysAgo">Days before the seed's "today".</param>
+/// <param name="At">The property-local clock time.</param>
+/// <param name="To">For a direct message: the other person's username.</param>
+/// <param name="UnreadByRecipient">For a direct message: the other person hasn't read it yet.</param>
+public sealed record DemoMessage(
+    string From,
+    int DaysAgo,
+    TimeOnly At,
+    string Text,
+    DepartmentKind? Department = null,
+    string? To = null,
+    bool UnreadByRecipient = false);
 
 /// <param name="Shift">The shift's name.</param>
 /// <param name="Author">The author's username.</param>

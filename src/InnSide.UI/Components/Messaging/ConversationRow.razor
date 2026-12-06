@@ -1,0 +1,38 @@
+@inject PropertyClock Clock
+
+@* A row in the Messages list (docs/DESIGN.md "Messages"): icon or avatar, the name (with the
+   department or job title for a direct message), a preview, the time and the unread badge.
+   Unread rows are bold. On Home, Compact leaves out the time. *@
+<a class="row @(IsUnread ? "unread" : null)" href="@MessageText.Href(Conversation.Id)">
+    <ConversationIcon Conversation="Conversation" />
+    <span class="body">
+        <span class="top">
+            <span class="name">@Conversation.Name</span>
+            @if (Conversation.OtherPerson is { } person)
+            {
+                <span class="about">@(person.JobTitle ?? person.Department.Name)</span>
+            }
+            @if (!Compact && Conversation.LastMessage is { } last)
+            {
+                <span class="time">@MessageText.ListTime(Clock.ToPropertyTime(last.CreatedAt), Clock.Now)</span>
+            }
+        </span>
+        <span class="bottom">
+            <span class="preview">@MessageText.Preview(Conversation, ViewerId)</span>
+            @if (IsUnread)
+            {
+                <span class="badge" aria-label="@Conversation.UnreadCount unread">@NavItems.BadgeText(Conversation.UnreadCount)</span>
+            }
+        </span>
+    </span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ConversationDto Conversation { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    [Parameter] public bool Compact { get; set; }
+
+    private bool IsUnread => Conversation.UnreadCount > 0;
+}

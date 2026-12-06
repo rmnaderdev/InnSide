@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using InnSide.Contracts;
 using InnSide.Contracts.Auth;
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
@@ -117,6 +118,33 @@ public sealed class InnSideApiClient(HttpClient http)
 
     public Task<ShiftNoteDto> AcknowledgeShiftNoteAsync(Guid id, CancellationToken cancellationToken = default) =>
         PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Acknowledge(id), body: null, cancellationToken);
+
+    /// <summary>The user's channels and direct messages, with their unread counts.</summary>
+    public async Task<List<ConversationDto>> GetConversationsAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<ConversationDto>>(ApiRoutes.Conversations.Prefix, cancellationToken) ?? [];
+
+    /// <summary>A conversation, or null if it doesn't exist or isn't the user's to see.</summary>
+    public Task<ConversationDto?> GetConversationAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<ConversationDto>(ApiRoutes.Conversations.ById(id), HttpStatusCode.NotFound, cancellationToken);
+
+    /// <summary>The newest page of messages, or the page before the message <paramref name="before"/>; oldest first.</summary>
+    public async Task<MessagePageDto> GetMessagesAsync(Guid conversationId, Guid? before = null, CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<MessagePageDto>(ApiRoutes.Conversations.Messages(conversationId, before), cancellationToken)
+            ?? new MessagePageDto([], HasMore: false);
+
+    public Task<MessageDto> SendMessageAsync(Guid conversationId, SendMessageDto message, CancellationToken cancellationToken = default) =>
+        PostAsync<MessageDto>(ApiRoutes.Conversations.Messages(conversationId), message, cancellationToken);
+
+    public Task<ConversationReadEvent> MarkConversationReadAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
+        PostAsync<ConversationReadEvent>(ApiRoutes.Conversations.Read(conversationId), body: null, cancellationToken);
+
+    /// <summary>Opens a direct message with someone, creating it the first time.</summary>
+    public Task<ConversationDto> StartDirectMessageAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        PostAsync<ConversationDto>(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, cancellationToken);
+
+    /// <summary>Everyone at the property, for the new direct message picker.</summary>
+    public async Task<List<PersonDto>> GetPeopleAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<PersonDto>>(ApiRoutes.People, cancellationToken) ?? [];
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

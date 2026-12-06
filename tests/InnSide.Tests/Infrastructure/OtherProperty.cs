@@ -6,8 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InnSide.Tests.Infrastructure;
 
-/// <summary>A second hotel, in its own organization, with one department, one room and one user.</summary>
-public sealed record OtherProperty(Guid PropertyId, string PropertyName, Guid DepartmentId, Guid LocationId, string UserName)
+/// <summary>
+/// A second hotel, in its own organization, with one department, one room and two users: Olivia
+/// (<see cref="UserName"/>) and Oscar (<see cref="SecondUserName"/>).
+/// </summary>
+public sealed record OtherProperty(Guid PropertyId, string PropertyName, Guid DepartmentId, Guid LocationId, string UserName, string SecondUserName)
 {
     /// <summary>
     /// Creates a new one with unique names, so tests that run in parallel don't share it.
@@ -47,17 +50,24 @@ public sealed record OtherProperty(Guid PropertyId, string PropertyName, Guid De
         db.Locations.Add(location);
         await db.SaveChangesAsync(cancellationToken);
 
-        var user = new AppUser
-        {
-            UserName = $"olivia-{suffix}",
-            DisplayName = "Olivia",
-            OrganizationId = organization.Id,
-            PropertyId = property.Id,
-            DepartmentId = department.Id,
-        };
-        var result = await userManager.CreateAsync(user, DemoData.Password);
-        Assert.True(result.Succeeded, string.Join(" ", result.Errors.Select(e => e.Description)));
+        var user = await CreateUserAsync($"olivia-{suffix}", "Olivia");
+        var second = await CreateUserAsync($"oscar-{suffix}", "Oscar");
 
-        return new OtherProperty(property.Id, property.Name, department.Id, location.Id, user.UserName);
+        return new OtherProperty(property.Id, property.Name, department.Id, location.Id, user.UserName!, second.UserName!);
+
+        async Task<AppUser> CreateUserAsync(string userName, string displayName)
+        {
+            var created = new AppUser
+            {
+                UserName = userName,
+                DisplayName = displayName,
+                OrganizationId = organization.Id,
+                PropertyId = property.Id,
+                DepartmentId = department.Id,
+            };
+            var result = await userManager.CreateAsync(created, DemoData.Password);
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors.Select(e => e.Description)));
+            return created;
+        }
     }
 }

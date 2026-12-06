@@ -93,7 +93,7 @@ public sealed class TenantIsolationTests(InnSideAppFactory factory)
             var users = await db.Users.ToListAsync(CancellationToken);
 
             Assert.Equal(other.LocationId, Assert.Single(locations).Id);
-            Assert.Equal(other.UserName, Assert.Single(users).UserName);
+            Assert.Equal([other.UserName, other.SecondUserName], users.Select(u => u.UserName).Order());
         }
     }
 }

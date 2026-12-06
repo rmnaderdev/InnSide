@@ -1,0 +1,93 @@
+@page "/messages/new"
+@layout DetailLayout
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>New message · InnSide</PageTitle>
+
+@* The new direct message picker (docs/DESIGN.md "Messages"): everyone at the property by
+   department. Choosing someone opens the conversation with them, starting it the first time. *@
+<div class="new-message-page">
+    <DetailHeader Title="New message" Subtitle="Direct messages are private between the two of you."
+                  BackHref="messages" BackLabel="Back to messages" />
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4">
+            @_loadError
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+        </MudAlert>
+    }
+    else if (_people is null)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        <div class="lists">
+            @foreach (var department in _people.Where(p => p.Id != Auth.CurrentUser!.Id).GroupBy(p => p.Department.Id))
+            {
+                <h2 class="group-heading">@department.First().Department.Name</h2>
+                <div class="group">
+                    @foreach (var person in department)
+                    {
+                        <button type="button" class="person" disabled="@(_starting is not null)" @key="person.Id"
+                                @onclick="() => StartAsync(person)">
+                            <UserAvatar Name="@person.DisplayName" Department="person.Department.Kind" Size="40" />
+                            <span class="who">
+                                <span class="name">@person.DisplayName</span>
+                                <span class="about">@(person.JobTitle ?? person.Department.Name)</span>
+                            </span>
+                            @if (_starting == person.Id)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" aria-hidden="true" />
+                            }
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<PersonDto>? _people;
+    private string? _loadError;
+    private Guid? _starting;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            _people = await Api.GetPeopleAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load the people at your property. Check your connection and try again.";
+        }
+    }
+
+    private async Task StartAsync(PersonDto person)
+    {
+        _starting = person.Id;
+        try
+        {
+            var conversation = await Api.StartDirectMessageAsync(person.Id);
+            Navigation.NavigateTo(MessageText.Href(conversation.Id), replace: true);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ApiProblemException)
+        {
+            Snackbar.Add(ex is ApiProblemException problem ? problem.Message : "Couldn't open the conversation. Check your connection and try again.", Severity.Error);
+            _starting = null;
+        }
+    }
+}

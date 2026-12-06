@@ -1,0 +1,57 @@
+.messages-page {
+    max-width: 760px;
+}
+
+.messages-page ::deep .compose {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.lists {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 24px;
+}
+
+.group-heading {
+    margin: 10px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--innside-text-secondary);
+}
+
+.group-heading:first-child {
+    margin-top: 4px;
+}
+
+.group {
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    overflow: hidden;
+}
+
+.empty {
+    padding: 16px;
+    border-radius: var(--innside-radius-card);
+    border: 1px dashed var(--innside-input-border);
+    font-size: 14px;
+    color: var(--innside-text-secondary);
+    text-align: center;
+    text-decoration: none;
+}
+
+.footer {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--innside-text-muted);
+    text-align: center;
+}

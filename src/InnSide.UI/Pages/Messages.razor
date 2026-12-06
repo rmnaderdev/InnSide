@@ -1,6 +1,72 @@
 @page "/messages"
+@implements IDisposable
+@inject AuthSession Auth
+@inject UnreadMessages Unread
 
 <PageTitle>Messages · InnSide</PageTitle>
 
-<PageHeader Title="Messages" />
-<ComingSoon>Channels and direct messages will show up here.</ComingSoon>
+@* Messages (docs/DESIGN.md "Messages"): the channels (All staff, then each department), then
+   direct messages, with unread badges that update live. *@
+<div class="messages-page">
+    <PageHeader Title="Messages">
+        <Actions>
+            <LiveChip Class="innside-desktop-only" />
+            <MudIconButton Href="messages/new" Icon="@Icons.Material.Outlined.Edit" Variant="Variant.Filled" Color="Color.Primary"
+                           aria-label="New direct message" Class="compose" />
+        </Actions>
+    </PageHeader>
+
+    @if (!Unread.IsLoaded)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        var conversations = Unread.Conversations;
+        var channels = conversations.Where(c => c.Kind != ConversationKind.Direct).ToList();
+        var direct = conversations.Where(c => c.Kind == ConversationKind.Direct).ToList();
+
+        <div class="lists">
+            <h2 class="group-heading">Channels</h2>
+            <div class="group">
+                @foreach (var conversation in channels)
+                {
+                    <ConversationRow @key="conversation.Id" Conversation="conversation" ViewerId="Me" />
+                }
+            </div>
+
+            <h2 class="group-heading">Direct messages</h2>
+            @if (direct.Count == 0)
+            {
+                <a class="empty" href="messages/new">No direct messages yet. Tap the pencil to message someone.</a>
+            }
+            else
+            {
+                <div class="group">
+                    @foreach (var conversation in direct)
+                    {
+                        <ConversationRow @key="conversation.Id" Conversation="conversation" ViewerId="Me" />
+                    }
+                </div>
+            }
+
+            <p class="footer">Direct messages are private between the two of you.</p>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid Me => Auth.CurrentUser!.Id;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Unread.Changed += OnChanged;
+
+        // The list is kept live, but load it fresh when someone opens the page.
+        await Unread.RefreshAsync();
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Unread.Changed -= OnChanged;
+}

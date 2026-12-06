@@ -1,0 +1,33 @@
+@implements IDisposable
+@inject AuthSession Auth
+@inject UnreadMessages Unread
+
+@* Home's unread messages (docs/DESIGN.md "Home"): up to two conversations with unread messages,
+   most recent first, and a link to all of them. Hidden while nothing is unread. *@
+@if (Auth.CurrentUser is { } user && UnreadConversations() is { Count: > 0 } unread)
+{
+    <HomeSection Title="Unread messages" LinkHref="messages" LinkText="All messages">
+        <div class="card">
+            @foreach (var conversation in unread)
+            {
+                <ConversationRow @key="conversation.Id" Conversation="conversation" ViewerId="user.Id" Compact="true" />
+            }
+        </div>
+    </HomeSection>
+}
+
+@code {
+    private const int MaxShown = 2;
+
+    protected override void OnInitialized() => Unread.Changed += OnChanged;
+
+    private List<ConversationDto> UnreadConversations() => Unread.Conversations
+        .Where(c => c.UnreadCount > 0)
+        .OrderByDescending(c => c.LastMessage?.CreatedAt)
+        .Take(MaxShown)
+        .ToList();
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Unread.Changed -= OnChanged;
+}

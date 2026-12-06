@@ -1,0 +1,19 @@
+@* A channel's icon on its department's tint (All staff on the brand tint), or the other person's
+   avatar for a direct message (docs/DESIGN.md "Messages"). *@
+@if (Conversation.Kind == ConversationKind.Direct && Conversation.OtherPerson is { } person)
+{
+    <UserAvatar Name="@person.DisplayName" Department="person.Department.Kind" Size="Size" />
+}
+else
+{
+    var tint = Conversation.Department is { } department ? DepartmentStyles.CssClass(department.Kind) : DepartmentStyles.AllStaff;
+    <span class="channel-icon @tint" style="--icon-size: @(Size)px" aria-hidden="true">
+        <MudIcon Icon="@MessageText.ChannelIcon(Conversation.Kind)" Class="glyph" />
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public ConversationDto Conversation { get; set; } = null!;
+
+    [Parameter] public int Size { get; set; } = 40;
+}

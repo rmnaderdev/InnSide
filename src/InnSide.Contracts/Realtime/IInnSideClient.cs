@@ -1,3 +1,4 @@
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
 using InnSide.Contracts.ShiftLog;
@@ -25,4 +26,13 @@ public interface IInnSideClient
     /// whether it's for them (its department, or everyone).
     /// </summary>
     Task ShiftNoteChanged(ShiftNoteChangedEvent change);
+
+    /// <summary>
+    /// Someone posted a message. Channel messages go to the whole property; direct messages go
+    /// only to the two people in the conversation.
+    /// </summary>
+    Task MessageCreated(MessageCreatedEvent message);
+
+    /// <summary>The user read a conversation, maybe on another device. Sent to that user only, so every device clears its badge.</summary>
+    Task ConversationRead(ConversationReadEvent read);
 }

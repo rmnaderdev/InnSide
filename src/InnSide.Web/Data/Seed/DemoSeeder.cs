@@ -1,7 +1,9 @@
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
-using InnSide.Web.Features.Requests;
+using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Properties;
+using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
 using InnSide.Web.Features.ShiftLog;
 using Microsoft.AspNetCore.Identity;
@@ -31,6 +33,7 @@ public sealed class DemoSeeder(
         var departments = await EnsureDepartmentsAsync(property, cancellationToken);
         await EnsureLocationsAsync(property, cancellationToken);
         await EnsureShiftsAsync(property, cancellationToken);
+        await ChannelSetup.EnsureChannelsAsync(db, property, time.GetUtcNow(), cancellationToken);
 
         // History needs the demo users, so it's seeded only where they are.
         if (environment.IsDevelopment() || environment.IsEnvironment("Demo"))
@@ -39,6 +42,7 @@ public sealed class DemoSeeder(
             await EnsureRequestsAsync(property, departments, cancellationToken);
             await EnsureRoomUpdatesAsync(property, cancellationToken);
             await EnsureShiftNotesAsync(property, departments, cancellationToken);
+            await EnsureMessagesAsync(property, departments, cancellationToken);
         }
     }
 
@@ -338,6 +342,95 @@ public sealed class DemoSeeder(
             var date = shift.EndTime < shift.StartTime && clock < shift.EndTime ? shiftDate.AddDays(1) : shiftDate;
             return PropertyTime.ToUtc(date.ToDateTime(clock), property.TimeZoneId);
         }
+    }
+
+    /// <summary>
+    /// Seeds the messages once, into a property that has none. "Today" is the seed's morning: today
+    /// once the latest of today's seeded times has passed, otherwise yesterday, so nothing is in
+    /// the future. Every demo user has read every conversation, except where a message is marked unread.
+    /// </summary>
+    private async Task EnsureMessagesAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        if (await db.Messages.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var users = await DemoUserIdsAsync(cancellationToken);
+        var channels = await db.Conversations
+            .Where(c => c.Kind != ConversationKind.Direct)
+            .Include(c => c.Members)
+            .ToDictionaryAsync(c => c.Key, cancellationToken);
+        var directs = new Dictionary<string, Conversation>();
+        var now = time.GetUtcNow();
+        var localNow = PropertyTime.ToLocal(now, property.TimeZoneId);
+        var latestToday = DemoData.Messages.Where(m => m.DaysAgo == 0).Max(m => m.At);
+        var today = DateOnly.FromDateTime(localNow).AddDays(TimeOnly.FromDateTime(localNow) > latestToday ? 0 : -1);
+
+        foreach (var seed in DemoData.Messages)
+        {
+            var conversation = seed.To is { } to ? Direct(seed.From, to)
+                : seed.Department is { } department ? channels[ConversationKeys.Department(departments[department].Id)]
+                : channels[ConversationKeys.AllStaff];
+            var sentAt = PropertyTime.ToUtc(today.AddDays(-seed.DaysAgo).ToDateTime(seed.At), property.TimeZoneId);
+
+            conversation.Messages.Add(new Message
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                SenderId = users[seed.From],
+                Text = seed.Text,
+                CreatedAt = sentAt,
+            });
+
+            if (seed.UnreadByRecipient && seed.To is { } recipient)
+            {
+                conversation.Members.Single(m => m.UserId == users[recipient]).LastReadAt = sentAt.AddSeconds(-1);
+            }
+        }
+
+        // Everyone has read the channels up to now.
+        foreach (var channel in channels.Values)
+        {
+            foreach (var userId in users.Values.Where(id => channel.Members.All(m => m.UserId != id)))
+            {
+                channel.Members.Add(NewMember(userId, now));
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} demo messages", DemoData.Messages.Count);
+
+        Conversation Direct(string a, string b)
+        {
+            var key = ConversationKeys.Direct(users[a], users[b]);
+            if (!directs.TryGetValue(key, out var conversation))
+            {
+                conversation = new Conversation
+                {
+                    OrganizationId = property.OrganizationId,
+                    PropertyId = property.Id,
+                    Kind = ConversationKind.Direct,
+                    Key = key,
+                    CreatedAt = now,
+                };
+                conversation.Members.Add(NewMember(users[a], now));
+                conversation.Members.Add(NewMember(users[b], now));
+                db.Conversations.Add(conversation);
+                directs[key] = conversation;
+            }
+
+            return conversation;
+        }
+
+        ConversationMember NewMember(Guid userId, DateTimeOffset lastReadAt) => new()
+        {
+            OrganizationId = property.OrganizationId,
+            PropertyId = property.Id,
+            UserId = userId,
+            LastReadAt = lastReadAt,
+        };
     }
 
     private async Task<Dictionary<string, Guid>> DemoUserIdsAsync(CancellationToken cancellationToken)

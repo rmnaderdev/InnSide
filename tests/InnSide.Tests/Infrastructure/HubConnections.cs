@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using InnSide.Contracts;
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Realtime;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
@@ -39,6 +40,14 @@ public static class HubConnections
     /// <summary>Signs in as <paramref name="userName"/>, connects, and records every shift note event it receives.</summary>
     public static Task<HubEventListener<ShiftNoteChangedEvent>> ListenForShiftNoteEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenAsync<ShiftNoteChangedEvent>(userName, nameof(IInnSideClient.ShiftNoteChanged));
+
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every message it receives.</summary>
+    public static Task<HubEventListener<MessageCreatedEvent>> ListenForMessagesAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenAsync<MessageCreatedEvent>(userName, nameof(IInnSideClient.MessageCreated));
+
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every read position it's told about.</summary>
+    public static Task<HubEventListener<ConversationReadEvent>> ListenForConversationReadsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenAsync<ConversationReadEvent>(userName, nameof(IInnSideClient.ConversationRead));
 
     private static async Task<HubEventListener<TEvent>> ListenAsync<TEvent>(this InnSideAppFactory factory, string userName, string methodName)
     {

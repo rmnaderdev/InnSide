@@ -20,7 +20,7 @@
             <NewRequestButton Class="innside-desktop-only" />
         </header>
 
-        @* Sections top to bottom (docs/DESIGN.md "Home"). Phase 5 adds unread messages below the queue. *@
+        @* Sections top to bottom (docs/DESIGN.md "Home"). *@
         <div class="sections">
             <MustReadBanner />
 
@@ -61,6 +61,8 @@
                     <div class="queue-card empty">Nothing open right now.</div>
                 }
             </HomeSection>
+
+            <UnreadMessagesSection />
         </div>
     </div>
 

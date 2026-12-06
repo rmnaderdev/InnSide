@@ -1,0 +1,366 @@
+@page "/messages/{Id:guid}"
+@layout DetailLayout
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject UnreadMessages Unread
+@inject RealtimeClient Realtime
+@inject ISnackbar Snackbar
+
+<PageTitle>@(_conversation?.Name ?? "Conversation") · InnSide</PageTitle>
+
+@* Conversation (docs/DESIGN.md "Conversation"): messages oldest to newest with day dividers, a
+   "New" divider before the first unread one, and the composer. New messages appear live, and
+   count as read while the conversation is open. *@
+<div class="chat-page">
+    <DetailHeader Title="@(_conversation?.Name ?? "Conversation")" Subtitle="@(_conversation is null ? null : MessageText.Subtitle(_conversation))"
+                  BackHref="messages" BackLabel="Back to messages">
+        <Icon>
+            @if (_conversation is not null)
+            {
+                <ConversationIcon Conversation="_conversation" Size="36" />
+            }
+        </Icon>
+    </DetailHeader>
+
+    @if (_notFound)
+    {
+        <div class="state">That conversation doesn't exist, or it's private to other people.</div>
+    }
+    else if (_loadError is not null)
+    {
+        <div class="state">
+            <MudAlert Severity="Severity.Error" Dense="true">
+                @_loadError
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+            </MudAlert>
+        </div>
+    }
+    else if (_conversation is null)
+    {
+        <div class="state"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        @* column-reverse keeps the view at the newest message as messages arrive, without script. *@
+        <div class="messages" role="log" aria-live="polite" aria-label="Messages">
+            <div class="messages-inner">
+                @if (_hasMore)
+                {
+                    <button type="button" class="load-earlier" disabled="@_loadingEarlier" @onclick="LoadEarlierAsync">
+                        @(_loadingEarlier ? "Loading…" : "Load earlier messages")
+                    </button>
+                }
+
+                @if (_messages.Count == 0)
+                {
+                    <p class="empty">No messages yet. @(_conversation.Kind == ConversationKind.Direct ? $"Say hello to {_conversation.Name}." : "Start the conversation.")</p>
+                }
+
+                @foreach (var item in Timeline())
+                {
+                    switch (item)
+                    {
+                        case DayItem day:
+                            <div class="divider" @key="day.Key"><span>@day.Text</span></div>
+                            break;
+                        case NewItem:
+                            <div class="divider new" @key="NewItem.Key"><span>New</span></div>
+                            break;
+                        case GroupItem { Mine: true } group:
+                            <div class="group mine" @key="group.Messages[0].Id">
+                                @foreach (var message in group.Messages)
+                                {
+                                    <div class="bubble" @key="message.Id">@message.Text</div>
+                                }
+                                <div class="meta">@Time(group.Messages[^1])</div>
+                            </div>
+                            break;
+                        case GroupItem group:
+                            var sender = group.Messages[0].Sender;
+                            <div class="group theirs" @key="group.Messages[0].Id">
+                                <UserAvatar Name="@sender.DisplayName" Department="sender.Department.Kind" Size="30" />
+                                <div class="stack">
+                                    <div class="meta">
+                                        <strong class="@DepartmentStyles.CssClass(sender.Department.Kind)">@sender.DisplayName</strong>@SenderAbout(sender) · @Time(group.Messages[0])
+                                    </div>
+                                    @foreach (var message in group.Messages)
+                                    {
+                                        <div class="bubble" @key="message.Id">@message.Text</div>
+                                    }
+                                </div>
+                            </div>
+                            break;
+                    }
+                }
+            </div>
+        </div>
+
+        <form class="composer" @onsubmit="SendAsync">
+            <label for="composer-input" class="innside-visually-hidden">@MessageText.Placeholder(_conversation)</label>
+            <input id="composer-input" @ref="_input" @bind="_draft" @bind:event="oninput" type="text" autocomplete="off"
+                   placeholder="@MessageText.Placeholder(_conversation)" maxlength="@MessageLimits.TextMaxLength" />
+            <button type="submit" class="send" aria-label="Send message" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))">
+                @if (_sending)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: inherit" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
+                }
+            </button>
+        </form>
+    }
+</div>
+
+@code {
+    /// <summary>Messages from one person closer together than this share a header.</summary>
+    private static readonly TimeSpan GroupGap = TimeSpan.FromMinutes(5);
+
+    private readonly List<MessageDto> _messages = [];
+    private ConversationDto? _conversation;
+    private Guid? _loadedId;
+    private Guid? _firstUnreadId;
+    private bool _hasMore;
+    private bool _notFound;
+    private bool _loadingEarlier;
+    private bool _sending;
+    private string? _loadError;
+    private string _draft = "";
+    private ElementReference _input;
+    private IDisposable? _reconnected;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private Guid Me => Auth.CurrentUser!.Id;
+
+    protected override void OnInitialized()
+    {
+        Unread.MessageReceived += OnMessageReceived;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id)
+        {
+            return;
+        }
+
+        if (_loadedId is { } previous)
+        {
+            Unread.Closed(previous);
+        }
+
+        _loadedId = Id;
+        _conversation = null;
+        _messages.Clear();
+        _notFound = false;
+        _draft = "";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            var conversation = await Api.GetConversationAsync(Id);
+            if (conversation is null)
+            {
+                _notFound = true;
+                return;
+            }
+
+            var page = await Api.GetMessagesAsync(Id);
+            _messages.Clear();
+            _messages.AddRange(page.Messages);
+            _hasMore = page.HasMore;
+            _firstUnreadId = page.Messages.FirstOrDefault(m => m.Sender.Id != Me && (conversation.LastReadAt is not { } read || m.CreatedAt > read))?.Id;
+            _conversation = conversation;
+
+            await Unread.Opened(Id);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load the conversation. Check your connection and try again.";
+        }
+    }
+
+    /// <summary>After reconnecting: fetch the newest page again, keeping the "New" divider where it was.</summary>
+    private async Task ReloadAsync()
+    {
+        if (_conversation is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var page = await Api.GetMessagesAsync(Id);
+            foreach (var message in page.Messages)
+            {
+                Add(message);
+            }
+
+            StateHasChanged();
+        }
+        catch (HttpRequestException)
+        {
+            // The next reconnect tries again.
+        }
+    }
+
+    private async Task LoadEarlierAsync()
+    {
+        if (_messages.Count == 0)
+        {
+            return;
+        }
+
+        _loadingEarlier = true;
+        try
+        {
+            var page = await Api.GetMessagesAsync(Id, before: _messages[0].Id);
+            _messages.InsertRange(0, page.Messages.Where(m => _messages.All(existing => existing.Id != m.Id)).ToList());
+            _hasMore = page.HasMore;
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't load earlier messages. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _loadingEarlier = false;
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        var text = _draft.Trim();
+        if (text.Length == 0 || _sending)
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var sent = await Api.SendMessageAsync(Id, new SendMessageDto { Text = text });
+            Add(sent);
+            _draft = "";
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't send it. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        await _input.FocusAsync();
+    }
+
+    /// <summary>Adds a message in time order, once (it can come back from sending and live).</summary>
+    private void Add(MessageDto message)
+    {
+        if (_messages.Any(m => m.Id == message.Id))
+        {
+            return;
+        }
+
+        var index = _messages.FindLastIndex(m => m.CreatedAt <= message.CreatedAt);
+        _messages.Insert(index + 1, message);
+    }
+
+    private void OnMessageReceived(MessageCreatedEvent created)
+    {
+        if (created.ConversationId != Id || _conversation is null)
+        {
+            return;
+        }
+
+        InvokeAsync(() =>
+        {
+            Add(created.Message);
+            StateHasChanged();
+        });
+    }
+
+    private string Time(MessageDto message) => MessageText.Time(Clock.ToPropertyTime(message.CreatedAt));
+
+    /// <summary>In a channel, " · Front desk" for someone from another department.</summary>
+    private string? SenderAbout(UserSummaryDto sender) =>
+        _conversation is { Kind: not ConversationKind.Direct } channel && channel.Department?.Id != sender.Department.Id
+            ? $" · {sender.Department.Name}"
+            : null;
+
+    /// <summary>Day dividers, the "New" divider, and runs of messages from one person.</summary>
+    private List<TimelineItem> Timeline()
+    {
+        var items = new List<TimelineItem>();
+        var today = DateOnly.FromDateTime(Clock.Now);
+        DateOnly? day = null;
+        GroupItem? group = null;
+
+        foreach (var message in _messages)
+        {
+            var local = Clock.ToPropertyTime(message.CreatedAt);
+            var messageDay = DateOnly.FromDateTime(local);
+            var startsGroup = group is null;
+
+            if (messageDay != day)
+            {
+                day = messageDay;
+                items.Add(new DayItem($"day-{messageDay:yyyyMMdd}", MessageText.Day(messageDay, today)));
+                startsGroup = true;
+            }
+
+            if (message.Id == _firstUnreadId)
+            {
+                items.Add(new NewItem());
+                startsGroup = true;
+            }
+
+            if (startsGroup
+                || group!.Messages[^1].Sender.Id != message.Sender.Id
+                || message.CreatedAt - group.Messages[^1].CreatedAt > GroupGap)
+            {
+                group = new GroupItem(message.Sender.Id == Me, []);
+                items.Add(group);
+            }
+
+            group!.Messages.Add(message);
+        }
+
+        return items;
+    }
+
+    public void Dispose()
+    {
+        Unread.MessageReceived -= OnMessageReceived;
+        _reconnected?.Dispose();
+        if (_loadedId is { } id)
+        {
+            Unread.Closed(id);
+        }
+    }
+
+    private abstract record TimelineItem;
+
+    private sealed record DayItem(string Key, string Text) : TimelineItem;
+
+    private sealed record NewItem : TimelineItem
+    {
+        public const string Key = "new";
+    }
+
+    private sealed record GroupItem(bool Mine, List<MessageDto> Messages) : TimelineItem;
+}

@@ -1,0 +1,88 @@
+.note {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--innside-radius-card);
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+}
+
+.note.must-read {
+    gap: 10px;
+    background: var(--innside-mustread-tint);
+    border-color: var(--innside-mustread-border);
+}
+
+.must-read-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--innside-mustread-text);
+}
+
+.must-read-header ::deep .pin {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.audience {
+    margin-left: auto;
+    font-weight: 500;
+}
+
+.byline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--innside-text-secondary);
+}
+
+.byline strong {
+    font-weight: 600;
+    color: var(--innside-text);
+}
+
+.who {
+    flex: 1;
+    min-width: 0;
+}
+
+.text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.note ::deep .acknowledge {
+    height: 46px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+.acknowledged {
+    height: 46px;
+    border-radius: 12px;
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.acknowledged ::deep .done {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}

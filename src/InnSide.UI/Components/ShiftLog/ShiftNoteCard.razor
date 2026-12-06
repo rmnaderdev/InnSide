@@ -1,0 +1,70 @@
+@inject PropertyClock Clock
+
+@* A note in the shift log (docs/DESIGN.md "Shift log"). Must-read notes are amber cards with who has
+   acknowledged them, and an Acknowledge button for people who still have to. Other notes are
+   white cards with a "To {department}" chip. *@
+@if (Note.IsMustRead)
+{
+    var myAcknowledgment = Note.Acknowledgments.FirstOrDefault(a => a.User.Id == Viewer.Id);
+
+    <article class="note must-read" aria-label="Must-read note from @Note.Author.DisplayName">
+        <div class="must-read-header">
+            <MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="pin" />
+            <span>Must read</span>
+            <span class="audience">@ShiftNoteText.Audience(Note)</span>
+        </div>
+        <div class="byline">
+            <UserAvatar Name="@Note.Author.DisplayName" Department="Note.Author.Department.Kind" Size="32" />
+            <span><strong>@Note.Author.DisplayName</strong> · @Note.Author.Department.Name · @When</span>
+        </div>
+        <p class="text">@Note.Text</p>
+        <AcknowledgedBy Note="Note" ViewerId="Viewer.Id" />
+
+        @if (Note.IsPendingFor(Viewer.Id, Viewer.Department.Id))
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="acknowledge"
+                       StartIcon="@Icons.Material.Filled.Check" Disabled="Busy" OnClick="() => OnAcknowledge.InvokeAsync(Note)">
+                Acknowledge
+            </MudButton>
+        }
+        else if (myAcknowledgment is not null)
+        {
+            <div class="acknowledged" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.DoneAll" Class="done" />
+                You acknowledged this, @Clock.ClockTime(myAcknowledgment.AcknowledgedAt)
+            </div>
+        }
+    </article>
+}
+else
+{
+    <article class="note">
+        <div class="byline">
+            <UserAvatar Name="@Note.Author.DisplayName" Department="Note.Author.Department.Kind" Size="32" />
+            <span class="who"><strong>@Note.Author.DisplayName</strong> · @When</span>
+            @if (Note.Audience is { } department)
+            {
+                <DepartmentChip Department="department" Prefix="To " Small="true" />
+            }
+            else
+            {
+                <span class="innside-chip innside-chip-small innside-chip-open">To everyone</span>
+            }
+        </div>
+        <p class="text">@Note.Text</p>
+    </article>
+}
+
+@code {
+    [Parameter, EditorRequired] public ShiftNoteDto Note { get; set; } = null!;
+
+    [Parameter, EditorRequired] public CurrentUserDto Viewer { get; set; } = null!;
+
+    /// <summary>When it was written, as the context needs it: "4:40 AM" under a shift heading, "Night, 2:14 AM" when pinned.</summary>
+    [Parameter, EditorRequired] public string When { get; set; } = "";
+
+    [Parameter] public EventCallback<ShiftNoteDto> OnAcknowledge { get; set; }
+
+    /// <summary>While the acknowledgment is being sent.</summary>
+    [Parameter] public bool Busy { get; set; }
+}

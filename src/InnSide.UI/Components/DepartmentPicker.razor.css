@@ -1,0 +1,44 @@
+.departments {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.department {
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--innside-input-border);
+    background: var(--innside-surface);
+    color: var(--innside-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    /* Buttons are centered by default; the mockup lines the dot and name up on the left. */
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.department.selected {
+    border: 2px solid var(--innside-dept-dot);
+    background: var(--innside-dept-tint);
+    padding: 0 11px;
+}
+
+.department:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 1px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--innside-dept-dot);
+}

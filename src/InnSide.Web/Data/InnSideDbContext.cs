@@ -1,6 +1,7 @@
 using System.Reflection;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
+using InnSide.Web.Features.ShiftLog;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -39,6 +40,10 @@ public sealed class InnSideDbContext(DbContextOptions<InnSideDbContext> options)
     public DbSet<RequestComment> RequestComments => Set<RequestComment>();
 
     public DbSet<RoomUpdate> RoomUpdates => Set<RoomUpdate>();
+
+    public DbSet<ShiftNote> ShiftNotes => Set<ShiftNote>();
+
+    public DbSet<ShiftNoteAcknowledgment> ShiftNoteAcknowledgments => Set<ShiftNoteAcknowledgment>();
 
     /// <summary>
     /// Read by the tenant query filters each time a query runs. See <see cref="TenantContext"/>

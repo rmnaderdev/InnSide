@@ -1,0 +1,134 @@
+@inject InnSideApiClient Api
+@inject PropertyCatalog Catalog
+@inject PropertyClock Clock
+
+@* New note (docs/DESIGN.md "Shift log"): who it's for, the note, and whether it's must-read. The
+   server files it under the shift running now. Open it with ShowSheetAsync; it closes with the
+   new note as its result. *@
+<MudDialog Class="innside-sheet" ContentClass="sheet-content" ActionsClass="sheet-actions" AriaLabelledBy="new-note-title">
+    <DialogContent>
+        <SheetHeader Title="New note" TitleId="new-note-title" OnClose="Cancel" />
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_loadError</MudAlert>
+        }
+        else if (_departments is null)
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+        else
+        {
+            <EditForm id="@FormId" Model="_model" OnValidSubmit="SubmitAsync">
+                <DataAnnotationsValidator />
+                <div class="fields">
+                    <fieldset class="field">
+                        <legend>To</legend>
+                        <DepartmentPicker Departments="_departments" @bind-Value="_model.AudienceDepartmentId"
+                                          IncludeEveryone="true" Disabled="_busy" />
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="note-text">Note</label>
+                        <MudTextField @bind-Value="_model.Text" For="() => _model.Text" InputId="note-text"
+                                      Variant="Variant.Outlined" Lines="4" Sizing="InputSizing.Auto" MaxLines="10"
+                                      Placeholder="What should the next shift know?"
+                                      MaxLength="ShiftNoteLimits.TextMaxLength" Disabled="_busy" />
+                    </div>
+
+                    <div class="must-read @(_model.IsMustRead ? "on" : null)">
+                        <MudSwitch @bind-Value="_model.IsMustRead" Color="Color.Primary" Disabled="_busy"
+                                   aria-describedby="must-read-hint">
+                            <span class="must-read-label">
+                                <MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="pin" />
+                                Must read
+                            </span>
+                        </MudSwitch>
+                        <p id="must-read-hint" class="must-read-hint">
+                            Pinned at the top of the log for @AudienceName until each person acknowledges it.
+                        </p>
+                    </div>
+
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" role="alert">@_error</MudAlert>
+                    }
+                </div>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <div class="submit">
+            <MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="@(_busy || _departments is null)" Class="send">
+                @if (_busy)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" Style="color: inherit" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
+                }
+                @(_model.IsMustRead ? "Post must-read note" : "Post note")
+            </MudButton>
+            @if (Clock.CurrentShift is { } current)
+            {
+                <p class="hint">Filed under the @current.Shift.Name shift, @ShiftNoteText.Date(current.ShiftDate).</p>
+            }
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string FormId = "new-note-form";
+
+    private readonly CreateShiftNoteDto _model = new();
+    private IReadOnlyList<DepartmentDto>? _departments;
+    private string? _loadError;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>"everyone" or "Housekeeping", for the must-read hint.</summary>
+    private string AudienceName =>
+        _departments?.FirstOrDefault(d => d.Id == _model.AudienceDepartmentId)?.Name ?? "everyone";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _departments = await Catalog.GetDepartmentsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't reach InnSide. Check your connection and try again.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            var created = await Api.CreateShiftNoteAsync(_model);
+            MudDialog.Close(DialogResult.Ok(created));
+        }
+        catch (ApiProblemException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Couldn't post it. Check your connection and try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

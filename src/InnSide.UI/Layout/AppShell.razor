@@ -1,5 +1,6 @@
 @inject RealtimeClient Realtime
 @inject RequestAlerts RequestAlerts
+@inject ShiftLogAlerts ShiftLogAlerts
 
 @* The app shell (docs/DESIGN.md "App shell"): bottom navigation below 960px, side navigation
    from 960px, and the live toast. Signed-out visitors only see the page body, which redirects
@@ -40,6 +41,7 @@
         {
             // Subscribe before connecting, so no event slips through between the two.
             RequestAlerts.EnsureStarted();
+            ShiftLogAlerts.EnsureStarted();
             Realtime.EnsureStarted();
         }
     }

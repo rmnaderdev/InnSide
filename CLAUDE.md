@@ -57,6 +57,7 @@ Keep this section accurate if the scaffold ends up different.
 
 - Organize the server by feature: `InnSide.Web/Features/<Feature>/` holds that feature's endpoints, logic and EF configuration, with one `Map<Feature>Endpoints()` extension per feature.
 - No mediator library and no AutoMapper. Use plain classes and map to Contracts DTOs by hand.
+- A feature service's change that can be refused returns `ServiceResult<T>` (`Features/ServiceResult.cs`): the DTO, or a `ServiceFailure` (not found, forbidden, conflict, invalid) with a message the app shows as is. Endpoints return `.ToOk()` or `Failure.ToProblem()`.
 - DTOs and their validation attributes live in `InnSide.Contracts`, so Blazor forms and the API validate the same way.
 - Components never use `HttpClient` directly. They go through the typed API client and realtime service in `InnSide.UI/Services`, which both the web and MAUI hosts use.
 - Pages require a signed-in user by default (`Pages/_Imports.razor`); mark public ones `[AllowAnonymous]`. API endpoints call `RequireAuthorization()`. Pages that show live data register `RealtimeClient.OnReconnected` to reload, since events sent while offline are lost.

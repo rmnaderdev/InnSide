@@ -1,0 +1,83 @@
+.shift-log-page {
+    max-width: 760px;
+}
+
+/* "+ Note": the page's one primary action (the Shift log mockup's 44px button). */
+.shift-log-page ::deep .new-note {
+    height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+/* The chips scroll sideways on narrow phones rather than wrapping. */
+.filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.log {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0 24px;
+}
+
+.pinned,
+.shift-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.group-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    color: var(--innside-text-secondary);
+}
+
+.group-heading h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.group-heading ::deep .shift-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.hours {
+    font-size: 13px;
+    color: var(--innside-text-muted);
+    white-space: nowrap;
+}
+
+.rule {
+    flex: 1;
+    height: 1px;
+    background: var(--innside-border);
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.empty {
+    padding: 16px;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    font-size: 15px;
+    color: var(--innside-text-secondary);
+}

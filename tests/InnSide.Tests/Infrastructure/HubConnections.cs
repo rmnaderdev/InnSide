@@ -3,6 +3,7 @@ using InnSide.Contracts;
 using InnSide.Contracts.Realtime;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
+using InnSide.Contracts.ShiftLog;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -34,6 +35,10 @@ public static class HubConnections
     /// <summary>Signs in as <paramref name="userName"/>, connects, and records every room update it receives.</summary>
     public static Task<HubEventListener<RoomUpdatedEvent>> ListenForRoomEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<RoomUpdatedEvent>(userName, nameof(IInnSideClient.RoomUpdated));
+
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every shift note event it receives.</summary>
+    public static Task<HubEventListener<ShiftNoteChangedEvent>> ListenForShiftNoteEventsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<ShiftNoteChangedEvent>(userName, nameof(IInnSideClient.ShiftNoteChanged));
 
     private static async Task<HubEventListener<TEvent>> ListenForAsync<TEvent>(
         this InnSideAppFactory factory, string userName, string methodName)

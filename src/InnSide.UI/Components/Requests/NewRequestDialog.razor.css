@@ -1,135 +1,10 @@
-.sheet-header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    background: var(--innside-surface);
-    padding-top: 8px;
-}
-
-.handle {
-    width: 40px;
-    height: 4px;
-    border-radius: 2px;
-    background: #D3D1CA;
-    align-self: center;
-}
-
-.title-row {
-    display: flex;
-    align-items: center;
-    min-height: 52px;
-}
-
-.title {
-    flex: 1;
-    margin: 0;
-    font-family: "Space Grotesk", Inter, sans-serif;
-    font-size: 22px;
-    font-weight: 600;
-}
-
-.title-row ::deep .close {
-    margin-right: -10px;
-    width: 44px;
-    height: 44px;
-    color: var(--innside-text-secondary);
-}
+/* The sheet header, department picker and form styles are shared: see SheetHeader,
+   DepartmentPicker and the .innside-sheet rules in wwwroot/app.css. */
 
 .loading {
     display: flex;
     justify-content: center;
     padding: 48px 0;
-}
-
-.fields {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding-bottom: 8px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.field legend,
-.field label,
-.field .label {
-    padding: 0;
-    margin-bottom: 2px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.optional {
-    font-weight: 500;
-    color: var(--innside-text-muted);
-}
-
-/* 48px inputs with 16px text, so phones don't zoom in on focus. */
-.field ::deep .mud-input-root-outlined {
-    font-size: 16px;
-}
-
-.field ::deep .mud-input-outlined-border {
-    border-radius: 12px;
-}
-
-.field ::deep .validation-message {
-    font-size: 12px;
-    color: var(--innside-danger);
-}
-
-.departments {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.department {
-    height: 48px;
-    box-sizing: border-box;
-    padding: 0 12px;
-    border-radius: 12px;
-    border: 1px solid var(--innside-input-border);
-    background: var(--innside-surface);
-    color: var(--innside-text);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.department.selected {
-    border: 2px solid var(--innside-dept-dot);
-    background: var(--innside-dept-tint);
-    padding: 0 11px;
-}
-
-.department:focus-visible,
-.priority-option:focus-visible {
-    outline: 2px solid var(--innside-primary);
-    outline-offset: 1px;
-}
-
-.dot {
-    width: 10px;
-    height: 10px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--innside-dept-dot);
 }
 
 .priority {
@@ -157,6 +32,11 @@
     cursor: pointer;
 }
 
+.priority-option:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 1px;
+}
+
 .priority-option.selected {
     background: var(--innside-surface);
     color: var(--innside-text);
@@ -173,35 +53,4 @@
     width: 16px;
     height: 16px;
     font-size: 16px;
-}
-
-.submit {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.submit ::deep .send {
-    height: 52px;
-    border-radius: 14px;
-    font-size: 16px;
-}
-
-/* MudButton wraps its content in a label span, so the gap goes there. */
-.submit ::deep .send .mud-button-label {
-    gap: 8px;
-}
-
-.submit ::deep .send-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-}
-
-.hint {
-    margin: 0;
-    font-size: 13px;
-    color: var(--innside-text-muted);
-    text-align: center;
 }

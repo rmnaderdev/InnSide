@@ -54,4 +54,19 @@ public static class ApiRoutes
         /// <summary>Post a status, a note, or both.</summary>
         public static string Updates(string number) => $"{ByNumber(number)}/updates";
     }
+
+    public static class ShiftNotes
+    {
+        /// <summary>
+        /// GET: the log, newest first, filtered by the query parameters <c>since</c> (a UTC time),
+        /// <c>date</c> (a shift date), <c>shift</c> (a shift name) and <c>departmentId</c> (notes to
+        /// that department and to everyone). POST: write a note.
+        /// </summary>
+        public const string Prefix = ApiPrefix + "/shift-notes";
+
+        /// <summary>Must-read notes the signed-in user still has to acknowledge, whenever they were written.</summary>
+        public const string MustRead = Prefix + "/must-read";
+
+        public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
+    }
 }

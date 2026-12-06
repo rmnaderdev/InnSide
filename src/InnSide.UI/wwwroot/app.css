@@ -294,6 +294,83 @@ h1:focus {
     border-top: 1px solid var(--innside-divider);
 }
 
+/* Form sheets (New request, New note): labelled fields, then one big submit button and a hint. */
+.innside-sheet .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 8px;
+}
+
+.innside-sheet .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.innside-sheet .field > legend,
+.innside-sheet .field > label,
+.innside-sheet .field > .label {
+    padding: 0;
+    margin-bottom: 2px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.innside-sheet .optional {
+    font-weight: 500;
+    color: var(--innside-text-muted);
+}
+
+/* 48px inputs with 16px text, so phones don't zoom in on focus. */
+.innside-sheet .field .mud-input-root-outlined {
+    font-size: 16px;
+}
+
+.innside-sheet .field .mud-input-outlined-border {
+    border-radius: 12px;
+}
+
+.innside-sheet .field .validation-message {
+    font-size: 12px;
+    color: var(--innside-danger);
+}
+
+.innside-sheet .submit {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.innside-sheet .submit .send {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+/* MudButton wraps its content in a label span, so the gap goes there. */
+.innside-sheet .submit .send .mud-button-label {
+    gap: 8px;
+}
+
+.innside-sheet .submit .send-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.innside-sheet .hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+    text-align: center;
+}
+
 @media (max-width: 959.98px) {
     .mud-dialog.innside-sheet {
         width: 100%;

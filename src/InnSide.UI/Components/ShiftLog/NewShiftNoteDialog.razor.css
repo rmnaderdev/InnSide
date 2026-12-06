@@ -1,0 +1,48 @@
+/* The sheet header, department picker and form styles are shared: see SheetHeader,
+   DepartmentPicker and the .innside-sheet rules in wwwroot/app.css. */
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+/* The Must read switch sits in a card that turns amber, like a must-read note, when it's on. */
+.must-read {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--innside-border);
+    background: var(--innside-surface);
+}
+
+.must-read.on {
+    background: var(--innside-mustread-tint);
+    border-color: var(--innside-mustread-border);
+}
+
+.must-read-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.must-read.on .must-read-label {
+    color: var(--innside-mustread-text);
+}
+
+.must-read-label ::deep .pin {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.must-read-hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}

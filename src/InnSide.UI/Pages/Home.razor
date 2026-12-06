@@ -20,9 +20,10 @@
             <NewRequestButton Class="innside-desktop-only" />
         </header>
 
-        @* Sections top to bottom (docs/DESIGN.md "Home"). Phase 4 adds the must-read banner above
-           the queue; Phase 5 adds unread messages below it. *@
+        @* Sections top to bottom (docs/DESIGN.md "Home"). Phase 5 adds unread messages below the queue. *@
         <div class="sections">
+            <MustReadBanner />
+
             <HomeSection Title="@($"{user.Department.Name} queue")" Meta="@(_queue is null ? null : $"{_queue.Count(r => r.IsActive)} open")"
                          LinkHref="requests" LinkText="See all">
                 @if (_loadError)

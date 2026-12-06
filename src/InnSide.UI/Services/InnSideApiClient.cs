@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using InnSide.Contracts;
@@ -5,6 +6,7 @@ using InnSide.Contracts.Auth;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
+using InnSide.Contracts.ShiftLog;
 
 namespace InnSide.UI.Services;
 
@@ -103,6 +105,55 @@ public sealed class InnSideApiClient(HttpClient http)
     /// <summary>Posts a status, a note, or both, and returns the room after it.</summary>
     public Task<RoomUpdatePostedDto> PostRoomUpdateAsync(string number, PostRoomUpdateDto update, CancellationToken cancellationToken = default) =>
         PostAsync<RoomUpdatePostedDto>(ApiRoutes.Rooms.Updates(number), update, cancellationToken);
+
+    /// <summary>
+    /// The shift log, newest first. Each filter is optional: <paramref name="since"/> a time,
+    /// <paramref name="date"/> a shift date, <paramref name="shift"/> a shift name, and
+    /// <paramref name="departmentId"/> a department (its notes and notes to everyone).
+    /// </summary>
+    public async Task<List<ShiftNoteDto>> GetShiftLogAsync(
+        DateTimeOffset? since = null,
+        DateOnly? date = null,
+        string? shift = null,
+        Guid? departmentId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>();
+        if (since is { } sinceValue)
+        {
+            query.Add($"since={Uri.EscapeDataString(sinceValue.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture))}");
+        }
+
+        if (date is { } dateValue)
+        {
+            query.Add($"date={dateValue.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
+        }
+
+        if (!string.IsNullOrEmpty(shift))
+        {
+            query.Add($"shift={Uri.EscapeDataString(shift)}");
+        }
+
+        if (departmentId is { } departmentValue)
+        {
+            query.Add($"departmentId={departmentValue}");
+        }
+
+        var uri = query.Count == 0 ? ApiRoutes.ShiftNotes.Prefix : $"{ApiRoutes.ShiftNotes.Prefix}?{string.Join('&', query)}";
+        return await http.GetFromJsonAsync<List<ShiftNoteDto>>(uri, cancellationToken) ?? [];
+    }
+
+    /// <summary>Must-read notes the signed-in user still has to acknowledge, newest first.</summary>
+    public async Task<List<ShiftNoteDto>> GetMustReadNotesAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<ShiftNoteDto>>(ApiRoutes.ShiftNotes.MustRead, cancellationToken) ?? [];
+
+    /// <summary>Writes a note, filed under the shift running now.</summary>
+    public Task<ShiftNoteDto> CreateShiftNoteAsync(CreateShiftNoteDto note, CancellationToken cancellationToken = default) =>
+        PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Prefix, note, cancellationToken);
+
+    /// <summary>Acknowledges a must-read note, and returns it with the new acknowledgment.</summary>
+    public Task<ShiftNoteDto> AcknowledgeShiftNoteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Acknowledge(id), body: null, cancellationToken);
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

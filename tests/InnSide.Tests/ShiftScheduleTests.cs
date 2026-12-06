@@ -5,7 +5,8 @@ namespace InnSide.Tests;
 
 public sealed class ShiftScheduleTests
 {
-    private static readonly ShiftDto[] DemoShifts =
+    /// <summary>The demo hotel's shifts. <see cref="PropertyTimeTests"/> uses them too.</summary>
+    internal static readonly ShiftDto[] DemoShifts =
     [
         new("Day", new TimeOnly(7, 0), new TimeOnly(15, 0)),
         new("Swing", new TimeOnly(15, 0), new TimeOnly(23, 0)),

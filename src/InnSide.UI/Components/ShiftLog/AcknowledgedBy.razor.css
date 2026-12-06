@@ -1,0 +1,26 @@
+.acknowledged-by {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--innside-mustread-border);
+}
+
+.avatars {
+    display: flex;
+    flex-shrink: 0;
+}
+
+/* Overlap by 6px, with a ring in the card's color so each initial stays readable. */
+.avatars ::deep .avatar {
+    box-shadow: 0 0 0 2px var(--innside-mustread-tint);
+}
+
+.avatars ::deep .avatar + .avatar {
+    margin-left: -6px;
+}
+
+.summary {
+    font-size: 13px;
+    color: var(--innside-mustread-text);
+}

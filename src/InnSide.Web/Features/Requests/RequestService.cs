@@ -32,6 +32,8 @@ public sealed class RequestService(
 
     private const int MaxNumberAttempts = 10;
 
+    private static readonly ServiceFailure RequestNotFound = ServiceFailure.NotFound("That request doesn't exist.");
+
     /// <summary>The user's department queue: open and in progress, plus what was done today.</summary>
     public async Task<List<RequestSummaryDto>> GetDepartmentQueueAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -79,17 +81,17 @@ public sealed class RequestService(
         return request?.ToDetailDto();
     }
 
-    public async Task<RequestResult> CreateAsync(ClaimsPrincipal user, CreateRequestDto input, CancellationToken cancellationToken)
+    public async Task<ServiceResult<RequestDetailDto>> CreateAsync(ClaimsPrincipal user, CreateRequestDto input, CancellationToken cancellationToken)
     {
         var department = await db.Departments.SingleOrDefaultAsync(d => d.Id == input.DepartmentId, cancellationToken);
         if (department is null)
         {
-            return RequestResult.Invalid(nameof(CreateRequestDto.DepartmentId), "Choose who it's for.");
+            return ServiceFailure.Invalid(nameof(CreateRequestDto.DepartmentId), "Choose who it's for.");
         }
 
         if (input.LocationId is { } locationId && !await db.Locations.AnyAsync(l => l.Id == locationId, cancellationToken))
         {
-            return RequestResult.Invalid(nameof(CreateRequestDto.LocationId), "Choose a room or area from the list.");
+            return ServiceFailure.Invalid(nameof(CreateRequestDto.LocationId), "Choose a room or area from the list.");
         }
 
         var request = new Request
@@ -111,7 +113,7 @@ public sealed class RequestService(
         return await PublishAsync(request.Id, RequestChange.Created, user, cancellationToken);
     }
 
-    public async Task<RequestResult> ClaimAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
+    public async Task<ServiceResult<RequestDetailDto>> ClaimAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
     {
         var request = await db.Requests
             .Include(r => r.Department)
@@ -119,17 +121,17 @@ public sealed class RequestService(
             .SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
         if (request is null)
         {
-            return RequestResult.NotFound();
+            return RequestNotFound;
         }
 
         if (request.DepartmentId != user.GetDepartmentId() && !user.IsManager())
         {
-            return RequestResult.Forbidden($"Only {request.Department.Name} can claim this request.");
+            return ServiceFailure.Forbidden($"Only {request.Department.Name} can claim this request.");
         }
 
         if (request.Status != RequestStatus.Open)
         {
-            return RequestResult.Conflict(request.Status == RequestStatus.InProgress
+            return ServiceFailure.Conflict(request.Status == RequestStatus.InProgress
                 ? $"{request.ClaimedBy!.DisplayName} already claimed this request."
                 : ClosedMessage(request));
         }
@@ -141,20 +143,20 @@ public sealed class RequestService(
         return await SaveAndPublishAsync(request, RequestChange.Claimed, user, cancellationToken);
     }
 
-    public async Task<RequestResult> CompleteAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
+    public async Task<ServiceResult<RequestDetailDto>> CompleteAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
     {
         var request = await db.Requests
             .Include(r => r.ClaimedBy)
             .SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
         if (request is null)
         {
-            return RequestResult.NotFound();
+            return RequestNotFound;
         }
 
         // Whether you may complete it depends on who claimed it, so check the status first.
         if (request.Status != RequestStatus.InProgress)
         {
-            return RequestResult.Conflict(request.Status == RequestStatus.Open
+            return ServiceFailure.Conflict(request.Status == RequestStatus.Open
                 ? "Claim this request before marking it done."
                 : ClosedMessage(request));
         }
@@ -162,7 +164,7 @@ public sealed class RequestService(
         var userId = user.GetUserId();
         if (request.ClaimedById != userId && !user.IsManager())
         {
-            return RequestResult.Forbidden($"Only {request.ClaimedBy!.DisplayName} can mark this request done.");
+            return ServiceFailure.Forbidden($"Only {request.ClaimedBy!.DisplayName} can mark this request done.");
         }
 
         request.Status = RequestStatus.Done;
@@ -172,24 +174,24 @@ public sealed class RequestService(
         return await SaveAndPublishAsync(request, RequestChange.Completed, user, cancellationToken);
     }
 
-    public async Task<RequestResult> CancelAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
+    public async Task<ServiceResult<RequestDetailDto>> CancelAsync(ClaimsPrincipal user, int number, CancellationToken cancellationToken)
     {
         var request = await db.Requests
             .Include(r => r.CreatedBy)
             .SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
         if (request is null)
         {
-            return RequestResult.NotFound();
+            return RequestNotFound;
         }
 
         if (request.CreatedById != user.GetUserId())
         {
-            return RequestResult.Forbidden($"Only {request.CreatedBy.DisplayName} can cancel this request.");
+            return ServiceFailure.Forbidden($"Only {request.CreatedBy.DisplayName} can cancel this request.");
         }
 
         if (!IsActive(request))
         {
-            return RequestResult.Conflict(ClosedMessage(request));
+            return ServiceFailure.Conflict(ClosedMessage(request));
         }
 
         request.Status = RequestStatus.Cancelled;
@@ -198,13 +200,13 @@ public sealed class RequestService(
         return await SaveAndPublishAsync(request, RequestChange.Cancelled, user, cancellationToken);
     }
 
-    public async Task<RequestResult> AddCommentAsync(
+    public async Task<ServiceResult<RequestDetailDto>> AddCommentAsync(
         ClaimsPrincipal user, int number, AddRequestCommentDto input, CancellationToken cancellationToken)
     {
         var request = await db.Requests.SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
         if (request is null)
         {
-            return RequestResult.NotFound();
+            return RequestNotFound;
         }
 
         db.RequestComments.Add(new RequestComment
@@ -269,7 +271,7 @@ public sealed class RequestService(
             ConstraintName: RequestConfiguration.NumberIndexName,
         };
 
-    private async Task<RequestResult> SaveAndPublishAsync(
+    private async Task<ServiceResult<RequestDetailDto>> SaveAndPublishAsync(
         Request request, RequestChange change, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         try
@@ -279,14 +281,14 @@ public sealed class RequestService(
         catch (DbUpdateConcurrencyException)
         {
             // Someone else changed it (e.g. claimed it) between our read and our write.
-            return RequestResult.Conflict("Someone else just updated this request. Check it and try again.");
+            return ServiceFailure.Conflict("Someone else just updated this request. Check it and try again.");
         }
 
         return await PublishAsync(request.Id, change, user, cancellationToken);
     }
 
     /// <summary>Reloads the saved request, tells the property about it, and returns it.</summary>
-    private async Task<RequestResult> PublishAsync(
+    private async Task<ServiceResult<RequestDetailDto>> PublishAsync(
         Guid requestId, RequestChange change, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var request = await db.Requests.AsNoTracking()
@@ -305,35 +307,6 @@ public sealed class RequestService(
             logger.LogWarning(ex, "Couldn't push {Change} for request {Number}.", change, request.Number);
         }
 
-        return RequestResult.Success(detail);
+        return detail;
     }
-}
-
-public enum RequestFailureKind
-{
-    NotFound,
-    Forbidden,
-    Conflict,
-    Invalid,
-}
-
-/// <param name="Field">For <see cref="RequestFailureKind.Invalid"/>: the input field at fault.</param>
-public sealed record RequestFailure(RequestFailureKind Kind, string Message, string? Field = null);
-
-/// <summary>Either the request after the change, or why the change didn't happen.</summary>
-public sealed record RequestResult(RequestDetailDto? Request, RequestFailure? Failure)
-{
-    public static RequestResult Success(RequestDetailDto request) => new(request, null);
-
-    public static RequestResult NotFound() =>
-        new(null, new RequestFailure(RequestFailureKind.NotFound, "That request doesn't exist."));
-
-    public static RequestResult Forbidden(string message) =>
-        new(null, new RequestFailure(RequestFailureKind.Forbidden, message));
-
-    public static RequestResult Conflict(string message) =>
-        new(null, new RequestFailure(RequestFailureKind.Conflict, message));
-
-    public static RequestResult Invalid(string field, string message) =>
-        new(null, new RequestFailure(RequestFailureKind.Invalid, message, field));
 }

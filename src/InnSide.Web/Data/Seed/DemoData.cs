@@ -109,6 +109,28 @@ public static class DemoData
         new("312", null, "alex", Ago(1, 4), Note: "late checkout 1 PM"),
     ];
 
+    /// <summary>
+    /// The shift notes from docs/DESIGN.md: yesterday's Swing shift and last night's Night shift,
+    /// where "last night" is the latest Night shift that has ended. dave and jordan have already
+    /// acknowledged the must-read note, so it shows "2 of 4" and is still waiting for alex and maria.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoShiftNote> ShiftNotes =
+    [
+        new("alex", Day: 0, new TimeOnly(18, 15), DepartmentKind.Maintenance,
+            "Ice machine on floor 2 is loud again. The guest in 207 asked about it."),
+        new("jordan", Day: 0, new TimeOnly(21, 30), To: null,
+            "Fire alarm test Monday at 10 AM. Please mention it to guests at check-in."),
+        new("sam", Day: 1, new TimeOnly(2, 14), To: null,
+            "Guest in 211 reported a leaking faucet around 2 AM. Towels placed; guest declined a room move. Maintenance, please check first thing.",
+            IsMustRead: true,
+            // At 6:40 and 6:52 AM, before the Night shift ends.
+            Acknowledgments: [new("dave", new TimeSpan(4, 26, 0)), new("jordan", new TimeSpan(4, 38, 0))]),
+        new("sam", Day: 1, new TimeOnly(3, 5), DepartmentKind.FrontDesk,
+            "108 left early for a 6 AM flight. Key left in the room; folio already settled in the PMS."),
+        new("sam", Day: 1, new TimeOnly(4, 40), DepartmentKind.Housekeeping,
+            "Lobby restroom ran out of paper towels. Restocked from laundry, so the cart needs refilling."),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
 
@@ -144,3 +166,21 @@ public sealed record DemoComment(string Author, TimeSpan Ago, string Text);
 /// <param name="Status">Null for a note-only update.</param>
 /// <param name="Author">The author's username.</param>
 public sealed record DemoRoomUpdate(string Room, RoomStatus? Status, string Author, TimeSpan Ago, string? Note = null);
+
+/// <param name="Author">The author's username.</param>
+/// <param name="Day">0 for the date last night's shift started, 1 for the morning after.</param>
+/// <param name="At">The property-local clock time it was written.</param>
+/// <param name="To">The department it's addressed to, or null for everyone.</param>
+/// <param name="Acknowledgments">Only for must-read notes.</param>
+public sealed record DemoShiftNote(
+    string Author,
+    int Day,
+    TimeOnly At,
+    DepartmentKind? To,
+    string Text,
+    bool IsMustRead = false,
+    IReadOnlyList<DemoAcknowledgment>? Acknowledgments = null);
+
+/// <param name="User">The username of whoever acknowledged it.</param>
+/// <param name="After">How long after the note was written.</param>
+public sealed record DemoAcknowledgment(string User, TimeSpan After);

@@ -127,10 +127,10 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 4: Shift log
 
-- [ ] ShiftNote and ShiftNoteAcknowledgment entities. Work out the current shift and shift date from the property's time zone and shift definitions; a Night shift that runs past midnight belongs to the date it started.
-- [ ] Screens: log feed with filters, new-note dialog, must-read cards pinned at the top of the log with an Acknowledge button, and an acknowledged-by list (DESIGN.md "Shift log").
-- [ ] Home: a one-line must-read banner that links to the shift log. Acknowledging happens only on the shift log.
-- [ ] Seed the notes from DESIGN.md: last night's notes by `sam`, including the must-read note, already acknowledged by `dave` and `jordan`.
+- [x] ShiftNote and ShiftNoteAcknowledgment entities. Work out the current shift and shift date from the property's time zone and shift definitions; a Night shift that runs past midnight belongs to the date it started.
+- [x] Screens: log feed with filters, new-note dialog, must-read cards pinned at the top of the log with an Acknowledge button, and an acknowledged-by list (DESIGN.md "Shift log").
+- [x] Home: a one-line must-read banner that links to the shift log. Acknowledging happens only on the shift log.
+- [x] Seed the notes from DESIGN.md: last night's notes by `sam`, including the must-read note, already acknowledged by `dave` and `jordan`.
 - **Done when:** a must-read note written on the Night shift shows up for the Day shift until acknowledged, and unit tests cover the shift/date calculation across midnight.
 
 ### Phase 5: Messaging

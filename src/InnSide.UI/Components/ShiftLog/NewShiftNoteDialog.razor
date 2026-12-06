@@ -1,0 +1,150 @@
+@inject InnSideApiClient Api
+@inject PropertyCatalog Catalog
+@inject PropertyClock Clock
+
+@* New shift note: who it's for, the text, and whether the next shift must acknowledge it. A bottom
+   sheet on phones, like New request. Closes with the created note as its result. *@
+<MudDialog Class="innside-sheet" ContentClass="sheet-content" ActionsClass="sheet-actions" AriaLabelledBy="new-note-title">
+    <DialogContent>
+        <SheetHeader Title="New note" TitleId="new-note-title" OnClose="Cancel" />
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_loadError</MudAlert>
+        }
+        else if (_departments is null)
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+        else
+        {
+            <EditForm id="@FormId" Model="_model" OnValidSubmit="SubmitAsync">
+                <DataAnnotationsValidator />
+                <div class="fields">
+                    @if (Clock.CurrentShift is { } current)
+                    {
+                        <p class="shift">
+                            <MudIcon Icon="@ShiftNoteText.ShiftIcon(current.Shift)" Class="shift-icon" aria-hidden="true" />
+                            Goes in the log under the @current.Shift.Name shift, @ShiftNoteText.Date(current.ShiftDate).
+                        </p>
+                    }
+
+                    <fieldset class="field">
+                        <legend>For</legend>
+                        <div class="audiences">
+                            <button type="button" disabled="@_busy"
+                                    class="audience everyone @DepartmentStyles.AllStaff @(_model.DepartmentId is null ? "selected" : null)"
+                                    aria-pressed="@(_model.DepartmentId is null ? "true" : "false")"
+                                    @onclick="() => _model.DepartmentId = null">
+                                <span class="dot" aria-hidden="true"></span>
+                                Everyone
+                            </button>
+                            @foreach (var department in _departments)
+                            {
+                                var selected = _model.DepartmentId == department.Id;
+                                <button type="button" disabled="@_busy"
+                                        class="audience @DepartmentStyles.CssClass(department.Kind) @(selected ? "selected" : null)"
+                                        aria-pressed="@(selected ? "true" : "false")"
+                                        @onclick="() => _model.DepartmentId = department.Id">
+                                    <span class="dot" aria-hidden="true"></span>
+                                    @department.Name
+                                </button>
+                            }
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="note-text">Note</label>
+                        <MudTextField @bind-Value="_model.Text" For="() => _model.Text" InputId="note-text"
+                                      Variant="Variant.Outlined" Lines="4" Sizing="InputSizing.Auto" MaxLines="10"
+                                      Placeholder="What should the next shift know?"
+                                      MaxLength="ShiftNoteLimits.TextMaxLength" Disabled="_busy" />
+                    </div>
+
+                    <div class="must-read @(_model.IsMustRead ? "on" : null)">
+                        <MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="pin" aria-hidden="true" />
+                        <div class="must-read-text">
+                            <div class="must-read-title">Must read</div>
+                            <div class="must-read-hint">Pinned at the top of the log until each person it's for acknowledges it.</div>
+                        </div>
+                        <MudSwitch T="bool" @bind-Value="_model.IsMustRead" Color="Color.Primary" AriaLabel="Must read"
+                                   Disabled="_busy" Class="must-read-switch" />
+                    </div>
+
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" role="alert">@_error</MudAlert>
+                    }
+                </div>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <div class="post-row">
+            <MudButton ButtonType="ButtonType.Submit" form="@FormId" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Disabled="@(_busy || _departments is null)" Class="post">
+                @if (_busy)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: inherit" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Send" Class="post-icon" />
+                }
+                @(SelectedDepartment is { } to ? $"Post to {to.Name}" : "Post to everyone")
+            </MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string FormId = "new-note-form";
+
+    private readonly CreateShiftNoteDto _model = new();
+    private IReadOnlyList<DepartmentDto>? _departments;
+    private string? _loadError;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private DepartmentDto? SelectedDepartment => _departments?.FirstOrDefault(d => d.Id == _model.DepartmentId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _departments = await Catalog.GetDepartmentsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't reach InnSide. Check your connection and try again.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            var created = await Api.CreateShiftNoteAsync(_model);
+            MudDialog.Close(DialogResult.Ok(created));
+        }
+        catch (ApiProblemException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Couldn't post it. Check your connection and try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

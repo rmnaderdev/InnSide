@@ -5,13 +5,7 @@
    a bottom sheet on phones. Closes with the created request as its result. *@
 <MudDialog Class="innside-sheet" ContentClass="sheet-content" ActionsClass="sheet-actions" AriaLabelledBy="new-request-title">
     <DialogContent>
-        <div class="sheet-header">
-            <span class="handle innside-phone-only" aria-hidden="true"></span>
-            <div class="title-row">
-                <h2 id="new-request-title" class="title">New request</h2>
-                <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Close" OnClick="Cancel" Class="close" />
-            </div>
-        </div>
+        <SheetHeader Title="New request" TitleId="new-request-title" OnClose="Cancel" />
 
         @if (_loadError is not null)
         {

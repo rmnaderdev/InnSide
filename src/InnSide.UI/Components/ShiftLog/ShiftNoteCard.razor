@@ -1,0 +1,23 @@
+@inject PropertyClock Clock
+
+@* A note in the shift log (docs/DESIGN.md "Shift log"): author, clock time, who it's for, and the
+   text. It sits under its shift's heading, so the time has no date. *@
+<article class="note">
+    <div class="byline">
+        <UserAvatar Name="@Note.Author.DisplayName" Department="Note.Author.Department.Kind" Size="32" />
+        <span class="who"><strong>@Note.Author.DisplayName</strong> · @ShiftNoteText.Time(Clock.ToPropertyTime(Note.CreatedAt))</span>
+        @if (Note.Audience is { } department)
+        {
+            <DepartmentChip Department="department" Prefix="To " Small="true" />
+        }
+        else
+        {
+            <span class="innside-chip innside-chip-small innside-chip-open">To everyone</span>
+        }
+    </div>
+    <p class="text">@Note.Text</p>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ShiftNoteDto Note { get; set; } = null!;
+}

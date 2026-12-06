@@ -1,5 +1,6 @@
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
+using InnSide.Contracts.ShiftLog;
 
 namespace InnSide.Contracts.Realtime;
 
@@ -18,4 +19,10 @@ public interface IInnSideClient
 
     /// <summary>Someone posted a room update. Sent to the whole property, so every open board updates.</summary>
     Task RoomUpdated(RoomUpdatedEvent update);
+
+    /// <summary>
+    /// A shift note was posted or acknowledged. Sent to the whole property: each client works out
+    /// whether it's for them (its department, or everyone).
+    /// </summary>
+    Task ShiftNoteChanged(ShiftNoteChangedEvent change);
 }

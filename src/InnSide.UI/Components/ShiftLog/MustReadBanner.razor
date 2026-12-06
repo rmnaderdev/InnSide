@@ -1,0 +1,28 @@
+@implements IDisposable
+@inject MustReadNotes MustRead
+
+@* Home's must-read banner (docs/DESIGN.md "Home"): one amber row, shown only while the user has
+   must-read notes to acknowledge. It links to the Shift log, where they acknowledge them. *@
+@if (MustRead.Pending is { Count: > 0 } pending)
+{
+    <a class="banner" href="shift-log">
+        <MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="pin" aria-hidden="true" />
+        <span class="text"><strong>@pending.Count must-read @(pending.Count == 1 ? "note" : "notes")</strong> @From(pending)</span>
+        <span class="review">Review<MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" aria-hidden="true" /></span>
+    </a>
+}
+
+@code {
+    protected override void OnInitialized() => MustRead.Changed += OnChanged;
+
+    /// <summary>"from the night shift", or "from earlier shifts" when they're from more than one.</summary>
+    private static string From(IReadOnlyList<ShiftNoteDto> pending)
+    {
+        var shifts = pending.Select(n => n.Shift.Name).Distinct().ToList();
+        return shifts.Count == 1 ? $"from the {shifts[0].ToLowerInvariant()} shift" : "from earlier shifts";
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => MustRead.Changed -= OnChanged;
+}

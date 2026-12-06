@@ -1,0 +1,72 @@
+@inject PropertyClock Clock
+
+@* A must-read note (docs/DESIGN.md "Shift log"): an amber card with who it's for, who wrote it,
+   the text, who has acknowledged it, and the Acknowledge button for someone who still has to.
+   Once they have, a green line replaces the button. *@
+<section class="must-read" aria-label="Must-read note from @Note.Author.DisplayName">
+    <div class="eyebrow">
+        <MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="pin" aria-hidden="true" />
+        <span>Must read</span>
+        <span class="audience">@ShiftNoteText.Audience(Note)</span>
+    </div>
+
+    <div class="byline">
+        <UserAvatar Name="@Note.Author.DisplayName" Department="Note.Author.Department.Kind" Size="32" />
+        <span><strong>@Note.Author.DisplayName</strong> · @Note.Author.Department.Name · @Note.Shift.Name, @When(Note.CreatedAt)</span>
+    </div>
+
+    <p class="text">@Note.Text</p>
+
+    <div class="acknowledged">
+        @if (Note.Acknowledgments.Count > 0)
+        {
+            <span class="avatars" aria-hidden="true">
+                @foreach (var acknowledgment in Note.Acknowledgments.OrderBy(a => a.User.Id == ViewerId).ThenBy(a => a.AcknowledgedAt).Take(MaxAvatars))
+                {
+                    <UserAvatar @key="acknowledgment.User.Id" Name="@acknowledgment.User.DisplayName"
+                                Department="acknowledgment.User.Department.Kind" Size="26" Class="stacked" />
+                }
+            </span>
+        }
+        <span>@ShiftNoteText.Acknowledgments(Note, ViewerId)</span>
+    </div>
+
+    @if (Note.NeedsAcknowledgmentFrom(ViewerId, ViewerDepartmentId))
+    {
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="acknowledge"
+                   Disabled="Busy" OnClick="OnAcknowledge">
+            @if (Busy)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="color: inherit" />
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Check" Class="button-icon" />
+            }
+            Acknowledge
+        </MudButton>
+    }
+    else if (Note.Acknowledgments.FirstOrDefault(a => a.User.Id == ViewerId) is { } mine)
+    {
+        <div class="done" role="status">
+            <MudIcon Icon="@Icons.Material.Filled.DoneAll" Class="button-icon" />
+            You acknowledged this, @When(mine.AcknowledgedAt)
+        </div>
+    }
+</section>
+
+@code {
+    private const int MaxAvatars = 5;
+
+    [Parameter, EditorRequired] public ShiftNoteDto Note { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    [Parameter, EditorRequired] public Guid ViewerDepartmentId { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback OnAcknowledge { get; set; }
+
+    private string When(DateTimeOffset value) => ShiftNoteText.DayAndTime(Clock.ToPropertyTime(value), Clock.Now);
+}

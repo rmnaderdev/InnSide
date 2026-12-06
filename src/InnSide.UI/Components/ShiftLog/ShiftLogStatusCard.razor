@@ -1,0 +1,32 @@
+@implements IDisposable
+@inject MustReadNotes MustRead
+
+@* The room board's shift log card (docs/DESIGN.md "App shell", desktop): amber while the user has
+   must-read notes to acknowledge, green once they've read them. Links to the Shift log. *@
+@if (MustRead.IsLoaded)
+{
+    var pending = MustRead.Pending.Count;
+    <a class="status-card @(pending > 0 ? "pending" : "done")" href="shift-log">
+        <span class="icon" aria-hidden="true">
+            <MudIcon Icon="@(pending > 0 ? Icons.Material.Outlined.PushPin : Icons.Material.Filled.DoneAll)" Class="glyph" />
+        </span>
+        <span class="text"><strong>Shift log:</strong> @Text(pending)</span>
+        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" aria-hidden="true" />
+    </a>
+}
+
+@code {
+    protected override void OnInitialized() => MustRead.Changed += OnChanged;
+
+    private string Text(int pending) => pending switch
+    {
+        1 => "1 must-read note to review",
+        > 1 => $"{pending} must-read notes to review",
+        _ when MustRead.AcknowledgedAny => "you've read the must-read notes",
+        _ => "no must-read notes waiting",
+    };
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => MustRead.Changed -= OnChanged;
+}

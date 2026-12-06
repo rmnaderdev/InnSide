@@ -1,0 +1,171 @@
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 8px;
+}
+
+.shift {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.shift ::deep .shift-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.field legend,
+.field label {
+    padding: 0;
+    margin-bottom: 2px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* 16px text, so phones don't zoom in on focus. */
+.field ::deep .mud-input-root-outlined {
+    font-size: 16px;
+}
+
+.field ::deep .mud-input-outlined-border {
+    border-radius: 12px;
+}
+
+.field ::deep .validation-message {
+    font-size: 12px;
+    color: var(--innside-danger);
+}
+
+.audiences {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.audience {
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--innside-input-border);
+    background: var(--innside-surface);
+    color: var(--innside-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.audience.everyone {
+    grid-column: 1 / -1;
+}
+
+.audience.selected {
+    border: 2px solid var(--innside-dept-dot);
+    background: var(--innside-dept-tint);
+    padding: 0 11px;
+}
+
+.audience:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 1px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--innside-dept-dot);
+}
+
+.must-read {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--innside-radius-card);
+    border: 1px solid var(--innside-border);
+    background: var(--innside-surface);
+}
+
+.must-read.on {
+    border-color: var(--innside-mustread-border);
+    background: var(--innside-mustread-tint);
+}
+
+.must-read ::deep .pin {
+    margin-top: 1px;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--innside-mustread-text);
+}
+
+.must-read-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.must-read-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.must-read-hint {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--innside-text-secondary);
+}
+
+.must-read ::deep .must-read-switch {
+    margin: -4px -8px 0 0;
+    flex-shrink: 0;
+}
+
+.post-row {
+    width: 100%;
+}
+
+.post-row ::deep .post {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+.post-row ::deep .post .mud-button-label {
+    gap: 8px;
+}
+
+.post-row ::deep .post-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}

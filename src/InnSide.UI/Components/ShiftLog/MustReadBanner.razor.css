@@ -1,0 +1,50 @@
+.banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 10px 0 14px;
+    border-radius: var(--innside-radius-tile);
+    border: 1px solid var(--innside-mustread-border);
+    background: var(--innside-mustread-tint);
+    color: var(--innside-text);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.banner:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+.banner ::deep .pin {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--innside-mustread-text);
+    flex-shrink: 0;
+}
+
+.text {
+    flex: 1;
+    min-width: 0;
+}
+
+.text strong {
+    font-weight: 600;
+}
+
+.review {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--innside-mustread-text);
+}
+
+.review ::deep .chevron {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}

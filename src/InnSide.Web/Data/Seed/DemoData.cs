@@ -117,8 +117,45 @@ public static class DemoData
         new("312", "alex", null, Ago(1, 4), "Late checkout 1 PM"),
     ];
 
+    /// <summary>
+    /// The shift notes from docs/DESIGN.md ("Demo data shown in the mockups"): last night's notes
+    /// by Sam, including the must-read one Dave and Jordan already acknowledged, and the Swing
+    /// shift's notes before that. Times are property-local clock times on those shifts.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoShiftNote> ShiftNotes =
+    [
+        new("Swing", "alex", new TimeOnly(18, 15), DepartmentKind.Maintenance,
+            "Ice machine on floor 2 is loud again. The guest in 207 asked about it."),
+        new("Swing", "jordan", new TimeOnly(21, 30), To: null,
+            "Fire alarm test Monday at 10 AM. Please mention it to guests at check-in."),
+        new("Night", "sam", new TimeOnly(2, 14), To: null,
+            "Guest in 211 reported a leaking faucet around 2 AM. Towels placed; guest declined a room move. Maintenance, please check first thing.",
+            MustRead: true,
+            AcknowledgedBy: [new("dave", new TimeOnly(7, 12)), new("jordan", new TimeOnly(7, 31))]),
+        new("Night", "sam", new TimeOnly(3, 5), DepartmentKind.FrontDesk,
+            "108 left early for a 6 AM flight. Key left in the room; folio already settled in the PMS."),
+        new("Night", "sam", new TimeOnly(4, 40), DepartmentKind.Housekeeping,
+            "Lobby restroom ran out of paper towels. Restocked from laundry, so the cart needs refilling."),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
+
+/// <param name="Shift">The shift's name.</param>
+/// <param name="Author">The author's username.</param>
+/// <param name="At">The property-local clock time it was written.</param>
+/// <param name="To">The department it's for, or null for everyone.</param>
+/// <param name="AcknowledgedBy">Usernames, with the clock time the morning after the night shift.</param>
+public sealed record DemoShiftNote(
+    string Shift,
+    string Author,
+    TimeOnly At,
+    DepartmentKind? To,
+    string Text,
+    bool MustRead = false,
+    IReadOnlyList<DemoAcknowledgment>? AcknowledgedBy = null);
+
+public sealed record DemoAcknowledgment(string UserName, TimeOnly At);
 
 /// <param name="Room">The room number.</param>
 /// <param name="Author">The author's username.</param>

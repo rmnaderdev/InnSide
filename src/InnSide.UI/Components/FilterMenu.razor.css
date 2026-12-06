@@ -1,0 +1,35 @@
+.filter {
+    height: 36px;
+    padding: 0 10px 0 12px;
+    box-sizing: border-box;
+    border-radius: 18px;
+    border: 1px solid var(--innside-input-border);
+    background: var(--innside-surface);
+    color: var(--innside-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filter.active {
+    border-color: var(--innside-primary);
+    background: var(--innside-primary-tint);
+    color: var(--innside-primary);
+    font-weight: 600;
+}
+
+.filter:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 1px;
+}
+
+.filter ::deep .chevron {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}

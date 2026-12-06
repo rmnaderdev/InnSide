@@ -53,4 +53,15 @@ public static class ApiRoutes
 
         public static string Updates(string number) => $"{ByNumber(number)}/updates";
     }
+
+    public static class ShiftNotes
+    {
+        /// <summary>The shift log, newest first. Takes the filters in <c>ShiftNoteQuery</c>.</summary>
+        public const string Prefix = ApiPrefix + "/shift-notes";
+
+        /// <summary>Must-read notes the signed-in user still has to acknowledge.</summary>
+        public const string MustRead = Prefix + "/must-read";
+
+        public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
+    }
 }

@@ -1,0 +1,46 @@
+@typeparam TValue
+
+@* A filter chip that opens a menu of choices, e.g. "Last 24 hours ▾" (docs/DESIGN.md "Shift log"). *@
+<MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Dense="true">
+    <ActivatorContent>
+        <button type="button" class="filter @(IsDefault ? null : "active")" aria-label="@AriaLabel: @SelectedLabel"
+                aria-haspopup="menu" @onclick="e => context.ToggleAsync(e)">
+            @SelectedLabel
+            <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Class="chevron" aria-hidden="true" />
+        </button>
+    </ActivatorContent>
+    <ChildContent>
+        @foreach (var option in Options)
+        {
+            var selected = EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+            <MudMenuItem @key="option.Label" OnClick="() => SelectAsync(option.Value)"
+                         Icon="@(selected ? Icons.Material.Filled.Check : null)" aria-checked="@(selected ? "true" : "false")"
+                         role="menuitemradio">
+                @option.Label
+            </MudMenuItem>
+        }
+    </ChildContent>
+</MudMenu>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SegmentedItem<TValue>> Options { get; set; } = [];
+
+    [Parameter] public TValue Value { get; set; } = default!;
+
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+
+    /// <summary>What the menu filters by, for screen readers, e.g. "Date range".</summary>
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = "";
+
+    private string SelectedLabel => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value))?.Label
+        ?? Options.FirstOrDefault()?.Label ?? "";
+
+    // The first option is the unfiltered one ("All shifts").
+    private bool IsDefault => Options.Count == 0 || EqualityComparer<TValue>.Default.Equals(Options[0].Value, Value);
+
+    private async Task SelectAsync(TValue value)
+    {
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+}

@@ -1,0 +1,73 @@
+.shift-log-page {
+    max-width: 760px;
+}
+
+.shift-log-page ::deep .note-button {
+    height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+.filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    /* Room for the focus ring, and no scrollbar on phones. */
+    margin: -3px;
+    padding: 3px;
+    scrollbar-width: none;
+}
+
+.log {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0 24px;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.empty {
+    padding: 16px;
+    border-radius: var(--innside-radius-card);
+    border: 1px dashed var(--innside-input-border);
+    font-size: 14px;
+    color: var(--innside-text-secondary);
+    text-align: center;
+}
+
+.group-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    color: var(--innside-text-secondary);
+}
+
+.group-heading h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.group-heading ::deep .group-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.hours {
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.rule {
+    flex: 1;
+    height: 1px;
+    background: var(--innside-border);
+}

@@ -1,6 +1,361 @@
 @page "/shift-log"
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject PropertyCatalog Catalog
+@inject MustReadNotes MustRead
+@inject RealtimeClient Realtime
+@inject IDialogService Dialogs
+@inject IBrowserViewportService Viewport
+@inject ISnackbar Snackbar
 
 <PageTitle>Shift log · InnSide</PageTitle>
 
-<PageHeader Title="Shift log" />
-<ComingSoon>Shift notes will show up here.</ComingSoon>
+@* Shift log (docs/DESIGN.md "Shift log"): must-read notes the user still has to acknowledge pinned
+   at the top, then the log grouped by shift, newest first. Both update live. *@
+<div class="shift-log-page">
+    <PageHeader Title="Shift log" Subtitle="@NowText">
+        <Actions>
+            <LiveChip Class="innside-desktop-only" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                       Class="note-button" OnClick="OpenNewNoteAsync">
+                Note
+            </MudButton>
+        </Actions>
+        <ChildContent>
+            <div class="filters" role="group" aria-label="Filters">
+                <FilterMenu TValue="string" Options="RangeOptions" Value="_range" ValueChanged="SelectRangeAsync" AriaLabel="Date range" />
+                <FilterMenu TValue="string" Options="ShiftOptions" Value="_shift" ValueChanged="SelectShiftAsync" AriaLabel="Shift" />
+                <FilterMenu TValue="Guid?" Options="DepartmentOptions" Value="_departmentId" ValueChanged="SelectDepartmentAsync" AriaLabel="Department" />
+            </div>
+        </ChildContent>
+    </PageHeader>
+
+    <div class="log">
+        @foreach (var note in _pinned)
+        {
+            <MustReadCard @key="note.Id" Note="note" ViewerId="Me.Id" ViewerDepartmentId="Me.Department.Id"
+                          Busy="_acknowledging.Contains(note.Id)" OnAcknowledge="() => AcknowledgeAsync(note)" />
+        }
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">
+                @_loadError
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+            </MudAlert>
+        }
+        else if (_log is null)
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+        else
+        {
+            var groups = Groups();
+            if (groups.Count == 0)
+            {
+                <div class="empty">@EmptyText</div>
+            }
+
+            @foreach (var group in groups)
+            {
+                <div class="group-heading" @key="group.Key">
+                    <MudIcon Icon="@ShiftNoteText.ShiftIcon(group.Shift)" Class="group-icon" aria-hidden="true" />
+                    <h2>@group.Shift.Name · @ShiftNoteText.Date(group.ShiftDate)</h2>
+                    <span class="hours">@TimeFormats.ShiftHours(group.Shift)</span>
+                    <span class="rule" aria-hidden="true"></span>
+                </div>
+
+                @foreach (var note in group.Notes)
+                {
+                    if (note.IsMustRead)
+                    {
+                        <MustReadCard @key="note.Id" Note="note" ViewerId="Me.Id" ViewerDepartmentId="Me.Department.Id"
+                                      Busy="_acknowledging.Contains(note.Id)" OnAcknowledge="() => AcknowledgeAsync(note)" />
+                    }
+                    else
+                    {
+                        <ShiftNoteCard @key="note.Id" Note="note" />
+                    }
+                }
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private const string Last24Hours = "1d";
+    private const string Last3Days = "3d";
+    private const string Last7Days = "7d";
+    private const string ThisShiftDate = "today";
+    private const string PreviousShiftDate = "yesterday";
+    private const string AllShifts = "";
+
+    private readonly List<ShiftNoteDto> _pinned = [];
+    private readonly HashSet<Guid> _acknowledging = [];
+    private List<ShiftNoteDto>? _log;
+    private IReadOnlyList<DepartmentDto> _departments = [];
+    private string? _loadError;
+    private string _range = Last24Hours;
+    private string _shift = AllShifts;
+    private Guid? _departmentId;
+    private IDisposable? _reconnected;
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    /// <summary>"Now: Day shift · Sat, Dec 5".</summary>
+    private string? NowText => Clock.CurrentShift is { } current
+        ? $"Now: {current.Shift.Name} shift · {ShiftNoteText.Date(current.ShiftDate)}"
+        : null;
+
+    private IReadOnlyList<SegmentedItem<string>> RangeOptions
+    {
+        get
+        {
+            List<SegmentedItem<string>> options =
+            [
+                new(Last24Hours, "Last 24 hours"),
+                new(Last3Days, "Last 3 days"),
+                new(Last7Days, "Last 7 days"),
+            ];
+
+            // Shift dates need shifts set up at the property.
+            if (Clock.CurrentShift is not null)
+            {
+                options.Add(new(ThisShiftDate, "Today's shifts"));
+                options.Add(new(PreviousShiftDate, "Yesterday's shifts"));
+            }
+
+            return options;
+        }
+    }
+
+    private IReadOnlyList<SegmentedItem<string>> ShiftOptions =>
+        [new(AllShifts, "All shifts"), .. Me.Property.Shifts.Select(s => new SegmentedItem<string>(s.Name, s.Name))];
+
+    private IReadOnlyList<SegmentedItem<Guid?>> DepartmentOptions =>
+        [new(null, "All departments"), .. _departments.Select(d => new SegmentedItem<Guid?>(d.Id, d.Name))];
+
+    private ShiftNoteQuery Query
+    {
+        get
+        {
+            var shiftDate = Clock.CurrentShift?.ShiftDate;
+            return _range switch
+            {
+                ThisShiftDate when shiftDate is { } date => new(Date: date, Shift: _shift, DepartmentId: _departmentId),
+                PreviousShiftDate when shiftDate is { } date => new(Date: date.AddDays(-1), Shift: _shift, DepartmentId: _departmentId),
+                Last3Days => new(Days: 3, Shift: _shift, DepartmentId: _departmentId),
+                Last7Days => new(Days: 7, Shift: _shift, DepartmentId: _departmentId),
+                _ => new(Days: 1, Shift: _shift, DepartmentId: _departmentId),
+            };
+        }
+    }
+
+    private string EmptyText => _range == Last24Hours && _shift == AllShifts && _departmentId is null
+        ? "No notes in the last 24 hours. Use + Note to leave one for the next shift."
+        : "No notes match these filters.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        MustRead.Changed += OnPendingChanged;
+        MustRead.NoteChanged += OnNoteChanged;
+        Clock.MinuteElapsed += Refresh;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        try
+        {
+            _departments = await Catalog.GetDepartmentsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            // The department filter just stays empty.
+        }
+
+        if (!MustRead.IsLoaded)
+        {
+            await MustRead.RefreshAsync();
+        }
+
+        SyncPinned();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _log = await Api.GetShiftLogAsync(Query);
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load the shift log. Check your connection and try again.";
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task SelectRangeAsync(string range)
+    {
+        _range = range;
+        await LoadAsync();
+    }
+
+    private async Task SelectShiftAsync(string shift)
+    {
+        _shift = shift;
+        await LoadAsync();
+    }
+
+    private async Task SelectDepartmentAsync(Guid? departmentId)
+    {
+        _departmentId = departmentId;
+        await LoadAsync();
+    }
+
+    /// <summary>Shift groups ("Night · Fri, Dec 4"), newest first, leaving out the notes pinned above them.</summary>
+    private List<NoteGroup> Groups()
+    {
+        var pinned = _pinned.Select(n => n.Id).ToHashSet();
+        return (_log ?? [])
+            .Where(n => !pinned.Contains(n.Id))
+            .OrderByDescending(n => n.CreatedAt)
+            .GroupBy(n => (n.ShiftDate, n.Shift.Name))
+            .Select(g => new NoteGroup($"{g.Key.ShiftDate:yyyy-MM-dd}-{g.Key.Name}", g.First().Shift, g.Key.ShiftDate, [.. g]))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Pins notes that became pending and refreshes pinned ones. A note the user acknowledges stays
+    /// pinned, with "You acknowledged this", until they leave the page.
+    /// </summary>
+    private void SyncPinned()
+    {
+        foreach (var note in MustRead.Pending)
+        {
+            var index = _pinned.FindIndex(n => n.Id == note.Id);
+            if (index >= 0)
+            {
+                _pinned[index] = note;
+            }
+            else
+            {
+                _pinned.Add(note);
+            }
+        }
+
+        _pinned.Sort((a, b) => b.CreatedAt.CompareTo(a.CreatedAt));
+    }
+
+    private async Task AcknowledgeAsync(ShiftNoteDto note)
+    {
+        if (!_acknowledging.Add(note.Id))
+        {
+            return;
+        }
+
+        try
+        {
+            var updated = await Api.AcknowledgeShiftNoteAsync(note.Id);
+            Upsert(updated, addIfNew: false);
+            MustRead.Acknowledged(updated);
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't acknowledge it. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _acknowledging.Remove(note.Id);
+        }
+    }
+
+    private async Task OpenNewNoteAsync()
+    {
+        var desktop = await Viewport.IsMediaQueryMatchAsync("(min-width: 960px)");
+        var options = new DialogOptions
+        {
+            Position = desktop ? DialogPosition.Center : DialogPosition.BottomCenter,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true,
+            NoHeader = true,
+            CloseOnEscapeKey = true,
+            BackdropClick = true,
+        };
+
+        var dialog = await Dialogs.ShowAsync<NewShiftNoteDialog>("New note", options);
+        if (await dialog.Result is { Canceled: false, Data: ShiftNoteDto created })
+        {
+            Upsert(created, addIfNew: true);
+            Snackbar.Add(created.IsMustRead ? "Must-read note posted" : "Note posted", Severity.Success);
+        }
+    }
+
+    /// <summary>Replaces the note wherever it's shown, or adds it to the log when it's new and matches the filters.</summary>
+    private void Upsert(ShiftNoteDto note, bool addIfNew)
+    {
+        var pinnedIndex = _pinned.FindIndex(n => n.Id == note.Id);
+        if (pinnedIndex >= 0)
+        {
+            _pinned[pinnedIndex] = note;
+        }
+
+        if (_log is null)
+        {
+            return;
+        }
+
+        var index = _log.FindIndex(n => n.Id == note.Id);
+        if (index >= 0)
+        {
+            _log[index] = note;
+        }
+        else if (addIfNew && Matches(note))
+        {
+            _log.Insert(0, note);
+        }
+    }
+
+    /// <summary>Whether a note that just arrived belongs in the log as filtered (the server's rules, for a brand-new note).</summary>
+    private bool Matches(ShiftNoteDto note)
+    {
+        var query = Query;
+        return (query.Date is not { } date || note.ShiftDate == date)
+            && (string.IsNullOrEmpty(query.Shift) || note.Shift.Name == query.Shift)
+            && (query.DepartmentId is null || note.Audience is null || note.Audience.Id == query.DepartmentId);
+    }
+
+    private void OnPendingChanged() => InvokeAsync(() =>
+    {
+        SyncPinned();
+        StateHasChanged();
+    });
+
+    private void OnNoteChanged(ShiftNoteChangedEvent change) => InvokeAsync(() =>
+    {
+        Upsert(change.Note, addIfNew: change.Change == ShiftNoteChange.Created);
+        StateHasChanged();
+    });
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        MustRead.Changed -= OnPendingChanged;
+        MustRead.NoteChanged -= OnNoteChanged;
+        Clock.MinuteElapsed -= Refresh;
+        _reconnected?.Dispose();
+    }
+
+    private sealed record NoteGroup(string Key, ShiftDto Shift, DateOnly ShiftDate, IReadOnlyList<ShiftNoteDto> Notes);
+}

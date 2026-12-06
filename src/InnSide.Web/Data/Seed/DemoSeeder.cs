@@ -1,7 +1,9 @@
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Web.Features.Requests;
+using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Rooms;
+using InnSide.Web.Features.ShiftLog;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +38,7 @@ public sealed class DemoSeeder(
             await EnsureUsersAsync(property, departments);
             await EnsureRequestsAsync(property, departments, cancellationToken);
             await EnsureRoomUpdatesAsync(property, cancellationToken);
+            await EnsureShiftNotesAsync(property, departments, cancellationToken);
         }
     }
 
@@ -270,6 +273,71 @@ public sealed class DemoSeeder(
 
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {Count} demo room updates", DemoData.RoomUpdates.Count);
+    }
+
+    /// <summary>
+    /// Seeds the shift notes once, into a property that has none. The Night notes belong to the
+    /// last Night shift that has ended ("last night"), and the Swing notes to the Swing shift
+    /// before it, so every seeded time is in the past whenever the seed runs.
+    /// </summary>
+    private async Task EnsureShiftNotesAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        if (await db.ShiftNotes.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var users = await DemoUserIdsAsync(cancellationToken);
+        var shifts = await db.ShiftDefinitions.ToDictionaryAsync(s => s.Name, cancellationToken);
+        var now = time.GetUtcNow();
+        var localNow = PropertyTime.ToLocal(now, property.TimeZoneId);
+
+        // Night of date N runs until its end time on N + 1.
+        var night = shifts["Night"];
+        var today = DateOnly.FromDateTime(localNow);
+        var shiftDate = today.AddDays(TimeOnly.FromDateTime(localNow) >= night.EndTime ? -1 : -2);
+
+        foreach (var seed in DemoData.ShiftNotes)
+        {
+            var shift = shifts[seed.Shift];
+            var note = new ShiftNote
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                AuthorId = users[seed.Author],
+                ShiftDefinitionId = shift.Id,
+                ShiftDate = shiftDate,
+                DepartmentId = seed.To is { } to ? departments[to].Id : null,
+                Text = seed.Text,
+                IsMustRead = seed.MustRead,
+                CreatedAt = At(shift, seed.At),
+            };
+
+            foreach (var acknowledgment in seed.AcknowledgedBy ?? [])
+            {
+                var at = PropertyTime.ToUtc(shiftDate.AddDays(1).ToDateTime(acknowledgment.At), property.TimeZoneId);
+                note.Acknowledgments.Add(new ShiftNoteAcknowledgment
+                {
+                    OrganizationId = property.OrganizationId,
+                    PropertyId = property.Id,
+                    UserId = users[acknowledgment.UserName],
+                    AcknowledgedAt = at < now ? at : now,
+                });
+            }
+
+            db.ShiftNotes.Add(note);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} demo shift notes for {ShiftDate}", DemoData.ShiftNotes.Count, shiftDate);
+
+        // A clock time on the shift: past midnight on a shift that crosses it is the next day.
+        DateTimeOffset At(ShiftDefinition shift, TimeOnly clock)
+        {
+            var date = shift.EndTime < shift.StartTime && clock < shift.EndTime ? shiftDate.AddDays(1) : shiftDate;
+            return PropertyTime.ToUtc(date.ToDateTime(clock), property.TimeZoneId);
+        }
     }
 
     private async Task<Dictionary<string, Guid>> DemoUserIdsAsync(CancellationToken cancellationToken)

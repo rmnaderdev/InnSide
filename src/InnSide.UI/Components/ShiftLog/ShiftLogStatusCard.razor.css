@@ -1,0 +1,61 @@
+.status-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    border: 1px solid var(--innside-border);
+    background: var(--innside-surface);
+    color: var(--innside-text);
+    text-decoration: none;
+}
+
+.status-card.pending {
+    border-color: var(--innside-mustread-border);
+    background: var(--innside-mustread-tint);
+}
+
+.status-card:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+.icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.pending .icon {
+    background: var(--innside-surface);
+    color: var(--innside-mustread-text);
+}
+
+.icon ::deep .glyph {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.text strong {
+    font-weight: 600;
+}
+
+.status-card ::deep .chevron {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--innside-text-muted);
+}

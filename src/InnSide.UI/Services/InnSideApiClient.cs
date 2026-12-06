@@ -5,6 +5,7 @@ using InnSide.Contracts.Auth;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
+using InnSide.Contracts.ShiftLog;
 
 namespace InnSide.UI.Services;
 
@@ -102,6 +103,20 @@ public sealed class InnSideApiClient(HttpClient http)
 
     public Task<RoomUpdatePostedDto> PostRoomUpdateAsync(string number, PostRoomUpdateDto update, CancellationToken cancellationToken = default) =>
         PostAsync<RoomUpdatePostedDto>(ApiRoutes.Rooms.Updates(number), update, cancellationToken);
+
+    /// <summary>The shift log, newest first, filtered by <paramref name="query"/>.</summary>
+    public async Task<List<ShiftNoteDto>> GetShiftLogAsync(ShiftNoteQuery query, CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<ShiftNoteDto>>(ApiRoutes.ShiftNotes.Prefix + query.ToQueryString(), cancellationToken) ?? [];
+
+    /// <summary>Must-read notes the signed-in user still has to acknowledge, newest first.</summary>
+    public async Task<List<ShiftNoteDto>> GetMustReadNotesAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<ShiftNoteDto>>(ApiRoutes.ShiftNotes.MustRead, cancellationToken) ?? [];
+
+    public Task<ShiftNoteDto> CreateShiftNoteAsync(CreateShiftNoteDto note, CancellationToken cancellationToken = default) =>
+        PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Prefix, note, cancellationToken);
+
+    public Task<ShiftNoteDto> AcknowledgeShiftNoteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Acknowledge(id), body: null, cancellationToken);
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

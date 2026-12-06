@@ -1,0 +1,103 @@
+.must-read {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--innside-radius-card);
+    border: 1px solid var(--innside-mustread-border);
+    background: var(--innside-mustread-tint);
+}
+
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--innside-mustread-text);
+}
+
+.eyebrow ::deep .pin {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.audience {
+    margin-left: auto;
+    font-weight: 500;
+}
+
+.byline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--innside-text-secondary);
+}
+
+.byline strong {
+    color: var(--innside-text);
+    font-weight: 600;
+}
+
+.text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.acknowledged {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #EED9A3;
+    font-size: 13px;
+    color: #6B4A00;
+}
+
+.avatars {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.avatars ::deep .stacked {
+    box-sizing: content-box;
+    border: 2px solid var(--innside-mustread-tint);
+}
+
+.avatars ::deep .stacked + .stacked {
+    margin-left: -6px;
+}
+
+.must-read ::deep .acknowledge {
+    height: 46px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+.must-read ::deep .acknowledge .mud-button-label {
+    gap: 8px;
+}
+
+.must-read ::deep .button-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.done {
+    height: 46px;
+    border-radius: 12px;
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}

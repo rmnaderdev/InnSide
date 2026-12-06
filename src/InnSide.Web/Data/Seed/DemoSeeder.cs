@@ -1,6 +1,7 @@
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Web.Features.Requests;
+using InnSide.Web.Features.Rooms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,7 @@ public sealed class DemoSeeder(
         {
             await EnsureUsersAsync(property, departments);
             await EnsureRequestsAsync(property, departments, cancellationToken);
+            await EnsureRoomUpdatesAsync(property, cancellationToken);
         }
     }
 
@@ -193,10 +195,7 @@ public sealed class DemoSeeder(
             return;
         }
 
-        var userNames = DemoData.Users.Select(u => u.UserName).ToList();
-        var users = await db.Users
-            .Where(u => userNames.Contains(u.UserName!))
-            .ToDictionaryAsync(u => u.UserName!, u => u.Id, cancellationToken);
+        var users = await GetDemoUserIdsAsync(cancellationToken);
         var locations = await db.Locations.ToDictionaryAsync(l => l.Name, l => l.Id, cancellationToken);
         var now = time.GetUtcNow();
 
@@ -239,5 +238,44 @@ public sealed class DemoSeeder(
 
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {Count} demo requests", missing.Count);
+    }
+
+    /// <summary>Room updates have no natural key, so they're seeded only into a property that has none yet.</summary>
+    private async Task EnsureRoomUpdatesAsync(Property property, CancellationToken cancellationToken)
+    {
+        if (await db.RoomUpdates.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var users = await GetDemoUserIdsAsync(cancellationToken);
+        var locations = await db.Locations.ToDictionaryAsync(l => l.Name, l => l.Id, cancellationToken);
+        var now = time.GetUtcNow();
+
+        foreach (var seed in DemoData.RoomUpdates)
+        {
+            db.RoomUpdates.Add(new RoomUpdate
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                LocationId = locations[seed.Room],
+                Status = seed.Status,
+                Note = seed.Note,
+                AuthorId = users[seed.Author],
+                CreatedAt = now - seed.Ago,
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} demo room updates", DemoData.RoomUpdates.Count);
+    }
+
+    /// <summary>The demo users' ids, by username.</summary>
+    private async Task<Dictionary<string, Guid>> GetDemoUserIdsAsync(CancellationToken cancellationToken)
+    {
+        var userNames = DemoData.Users.Select(u => u.UserName).ToList();
+        return await db.Users
+            .Where(u => userNames.Contains(u.UserName!))
+            .ToDictionaryAsync(u => u.UserName!, u => u.Id, cancellationToken);
     }
 }

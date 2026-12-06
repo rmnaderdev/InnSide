@@ -1,0 +1,73 @@
+@implements IDisposable
+@inject PropertyClock Clock
+
+@* One room on the board (docs/DESIGN.md "Room board"): the number with its status icon, the status
+   label, and a sub line: who posted the latest update and when, the note if it was a note, or
+   "No update yet". A tile updated in the last minute gets a green ring. *@
+<a class="tile @RoomStatusStyles.CssClass(Room.Status) @(IsFresh ? "fresh" : null)"
+   href="@($"rooms/{Room.Number}")" aria-label="@AriaLabel">
+    <span class="top">
+        <span class="number">@Room.Number</span>
+        <MudIcon Icon="@RoomStatusStyles.Icon(Room.Status)" Class="icon" />
+    </span>
+    <span class="label">@RoomStatusStyles.ShortLabel(Room.Status)</span>
+    <span class="sub">@SubLine</span>
+</a>
+
+@code {
+    /// <summary>How long a tile keeps its green ring after an update.</summary>
+    private static readonly TimeSpan FreshFor = TimeSpan.FromMinutes(1);
+
+    private readonly CancellationTokenSource _disposed = new();
+    private Guid? _ringTimerFor;
+
+    [Parameter, EditorRequired] public RoomSummaryDto Room { get; set; } = null!;
+
+    /// <summary>The signed-in user, who reads as "You" in the sub line.</summary>
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    private bool IsFresh => Room.LatestUpdate is { } latest && Clock.UtcNow - latest.CreatedAt < FreshFor;
+
+    /// <summary>"Maria · 12 min", "Note: crib by 3 PM", or "No update yet".</summary>
+    private string SubLine => Room.LatestUpdate switch
+    {
+        null => "No update yet",
+        { Status: null } noteOnly => $"Note: {noteOnly.Note}",
+        { } update => $"{RequestText.Name(update.Author, ViewerId)} · {Clock.ShortAgo(update.CreatedAt)}",
+    };
+
+    private string AriaLabel => $"Room {Room.Number}, {RoomStatusStyles.Label(Room.Status)}, {SubLine}";
+
+    protected override void OnParametersSet()
+    {
+        // Re-render once the minute is up, so the ring goes away on time.
+        if (IsFresh && _ringTimerFor != Room.LatestUpdate!.Id)
+        {
+            _ringTimerFor = Room.LatestUpdate.Id;
+            _ = RemoveRingAsync(Room.LatestUpdate.CreatedAt + FreshFor - Clock.UtcNow);
+        }
+    }
+
+    private async Task RemoveRingAsync(TimeSpan delay)
+    {
+        try
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, _disposed.Token);
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // The tile went away first.
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _disposed.Dispose();
+    }
+}

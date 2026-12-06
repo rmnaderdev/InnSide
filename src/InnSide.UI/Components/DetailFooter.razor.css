@@ -1,0 +1,60 @@
+/* Sticky at the bottom of the screen, full width past the page gutter. */
+.detail-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: auto calc(-1 * var(--innside-gutter)) 0;
+    padding: 12px var(--innside-gutter) calc(20px + env(safe-area-inset-bottom));
+    background: var(--innside-surface);
+    border-top: 1px solid var(--innside-border);
+}
+
+.inner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 720px;
+}
+
+.inner ::deep .action-button {
+    height: 52px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+.inner ::deep .action-button.secondary {
+    border-color: var(--innside-input-border);
+    color: var(--innside-text);
+    font-size: 15px;
+}
+
+/* A final state in place of buttons, e.g. "Done · Alex sees it now". */
+.inner ::deep .final {
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.inner ::deep .final.done {
+    background: var(--innside-success-tint);
+    color: var(--innside-success-text);
+}
+
+.inner ::deep .final.cancelled {
+    background: var(--innside-divider);
+    color: var(--innside-text-muted);
+}
+
+.inner ::deep .final-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}

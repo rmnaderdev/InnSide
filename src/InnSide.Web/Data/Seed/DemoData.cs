@@ -1,5 +1,6 @@
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Contracts.Rooms;
 
 namespace InnSide.Web.Data.Seed;
 
@@ -78,6 +79,36 @@ public static class DemoData
             CreatedAgo: Ago(0, 12), ClaimedBy: "alex", ClaimedAgo: Ago(0, 11), CompletedAgo: Ago(0, 4)),
     ];
 
+    /// <summary>
+    /// The room updates from docs/DESIGN.md, with the ages the mockups show. maria posts the
+    /// housekeeping updates and jordan the inspections; the notes come from the front desk.
+    /// Every other room has no update, including 305 and 211, which change during the demo.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoRoomUpdate> RoomUpdates =
+    [
+        new("101", RoomStatus.Ready, "maria", Ago(1, 6)),
+        new("102", RoomStatus.Ready, "maria", Ago(0, 52)),
+        new("103", RoomStatus.Started, "maria", Ago(0, 12)),
+        new("106", RoomStatus.Ready, "maria", Ago(0, 40)),
+        new("107", RoomStatus.Inspecting, "jordan", Ago(0, 6)),
+        new("108", null, "sam", Ago(3, 55), Note: "left early"),
+        new("110", RoomStatus.Ready, "maria", Ago(1, 1)),
+        new("112", null, "alex", Ago(1, 2), Note: "crib by 3 PM"),
+        new("202", RoomStatus.Ready, "maria", Ago(0, 35)),
+        new("203", RoomStatus.Started, "maria", Ago(0, 8)),
+        new("206", RoomStatus.Ready, "maria", Ago(0, 28)),
+        new("208", RoomStatus.Inspecting, "jordan", Ago(0, 3)),
+        new("210", RoomStatus.Started, "maria", Ago(0, 15)),
+        new("212", RoomStatus.Ready, "maria", Ago(0, 22)),
+        new("301", RoomStatus.Ready, "maria", Ago(1, 3)),
+        new("303", RoomStatus.Started, "maria", Ago(0, 20)),
+        new("304", RoomStatus.Ready, "maria", Ago(0, 45)),
+        new("308", RoomStatus.Inspecting, "jordan", Ago(0, 9)),
+        new("309", RoomStatus.Ready, "maria", Ago(0, 30)),
+        new("311", RoomStatus.Started, "maria", Ago(0, 5)),
+        new("312", null, "alex", Ago(1, 4), Note: "late checkout 1 PM"),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
 
@@ -108,3 +139,8 @@ public sealed record DemoRequest(
 
 /// <param name="Author">The author's username.</param>
 public sealed record DemoComment(string Author, TimeSpan Ago, string Text);
+
+/// <param name="Room">The room number.</param>
+/// <param name="Status">Null for a note-only update.</param>
+/// <param name="Author">The author's username.</param>
+public sealed record DemoRoomUpdate(string Room, RoomStatus? Status, string Author, TimeSpan Ago, string? Note = null);

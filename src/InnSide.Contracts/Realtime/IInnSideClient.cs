@@ -1,4 +1,5 @@
 using InnSide.Contracts.Requests;
+using InnSide.Contracts.Rooms;
 
 namespace InnSide.Contracts.Realtime;
 
@@ -14,4 +15,7 @@ public interface IInnSideClient
     /// property: each client decides whether to alert (its department's queue, or its own request).
     /// </summary>
     Task RequestChanged(RequestChangedEvent change);
+
+    /// <summary>Someone posted a room update. Sent to the whole property, so every open board updates live.</summary>
+    Task RoomUpdated(RoomUpdatedEvent update);
 }

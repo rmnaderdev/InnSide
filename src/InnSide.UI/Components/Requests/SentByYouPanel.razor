@@ -1,0 +1,118 @@
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject RequestAlerts Alerts
+@inject RealtimeClient Realtime
+
+@* "Sent by you" in the desktop room board's right rail (docs/DESIGN.md "App shell"): the requests
+   the user sent that are still open or in progress, newest first. Updates live. *@
+<section class="panel" aria-labelledby="sent-by-you-heading">
+    <div class="heading">
+        <h2 id="sent-by-you-heading">Sent by you</h2>
+        <a class="all" href="requests?tab=mine">All requests</a>
+    </div>
+
+    @if (_loadError is not null)
+    {
+        <p class="message">
+            @_loadError
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+        </p>
+    }
+    else if (_sent is null)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        var active = _sent.Where(r => r.IsActive).OrderByDescending(r => r.CreatedAt).Take(MaxShown).ToList();
+
+        @if (active.Count == 0)
+        {
+            <p class="message">Nothing you sent is still open.</p>
+        }
+
+        @foreach (var request in active)
+        {
+            var urgent = request.Priority == RequestPriority.Urgent;
+
+            <a @key="request.Id" class="row" href="@RequestText.Href(request, from: "rooms")">
+                <LocationBadge Location="request.Location" Tone="@(urgent ? LocationBadgeTone.Urgent : LocationBadgeTone.Neutral)" Small="true" />
+                <span class="body">
+                    <span class="title">@request.Title</span>
+                    <span class="meta">
+                        @request.DisplayNumber · @request.Department.Name
+                        @if (urgent)
+                        {
+                            <span class="urgent"><MudIcon Icon="@Icons.Material.Filled.Bolt" Class="bolt" />Urgent</span>
+                        }
+                    </span>
+                </span>
+                <span class="status">
+                    <RequestStatusChip Status="request.Status" ClaimedBy="@ClaimedBy(request)" Small="true" />
+                </span>
+            </a>
+        }
+    }
+</section>
+
+@code {
+    /// <summary>The rail stays short; "All requests" has the rest.</summary>
+    private const int MaxShown = 5;
+
+    private List<RequestSummaryDto>? _sent;
+    private string? _loadError;
+    private IDisposable? _reconnected;
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Alerts.Changed += OnRequestChanged;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _sent = await Api.GetMyRequestsAsync();
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load your requests.";
+        }
+    }
+
+    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Changes to the user's own requests are rare (sent, claimed, done), so reloading is simpler
+    /// than patching the list. Raised off the UI thread in the MAUI app.
+    /// </summary>
+    private void OnRequestChanged(RequestChangedEvent change)
+    {
+        if (change.Request.CreatedBy.Id == Me.Id)
+        {
+            InvokeAsync(ReloadAsync);
+        }
+    }
+
+    /// <summary>"Maria" or "You", so the chip reads "Maria · In progress".</summary>
+    private string? ClaimedBy(RequestSummaryDto request) =>
+        request.ClaimedBy is { } claimer ? RequestText.Name(claimer, Me.Id) : null;
+
+    public void Dispose()
+    {
+        Alerts.Changed -= OnRequestChanged;
+        _reconnected?.Dispose();
+    }
+}

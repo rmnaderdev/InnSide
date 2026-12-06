@@ -1,0 +1,91 @@
+/* Phones: three to a row, 100px tall (docs/DESIGN.md "Room board"). */
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    height: 100px;
+    box-sizing: border-box;
+    padding: 10px 10px 9px;
+    border: 1px solid var(--innside-room-border);
+    border-radius: var(--innside-radius-tile);
+    background: var(--innside-room-bg);
+    color: var(--innside-room-text);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tile:hover {
+    border-color: var(--innside-room-strong);
+}
+
+.tile:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+/* Updated in the last minute: a green ring with a 2px gap in the color behind the tile, which
+   the board sets with --innside-tile-gap where tiles sit on white. */
+.tile.fresh {
+    box-shadow: 0 0 0 2px var(--innside-tile-gap, var(--innside-background)), 0 0 0 4px #1E8449;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.number {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--innside-text);
+}
+
+.top ::deep .icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}
+
+.label {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sub {
+    margin-top: auto;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--innside-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* From 960px the board fits more, smaller tiles in each row. */
+@media (min-width: 960px) {
+    .tile {
+        gap: 4px;
+        height: 84px;
+        padding: 9px 10px;
+        border-radius: 12px;
+    }
+
+    .number {
+        font-size: 20px;
+    }
+
+    .top ::deep .icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+
+    .label {
+        font-size: 12px;
+    }
+}

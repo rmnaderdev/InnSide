@@ -11,9 +11,23 @@
     gap: 8px;
 }
 
-.title-row ::deep .page-title {
+.titles {
     flex: 1;
     min-width: 0;
+}
+
+.title-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.title-line ::deep .page-title {
+    min-width: 0;
+}
+
+.titles ::deep .subtitle {
+    margin-top: 2px;
 }
 
 @media (min-width: 960px) {
@@ -22,7 +36,7 @@
     }
 
     /* Desktop page title: 28 / 600, Space Grotesk. */
-    .title-row ::deep .page-title {
+    .title-line ::deep .page-title {
         font-size: 1.75rem;
     }
 }

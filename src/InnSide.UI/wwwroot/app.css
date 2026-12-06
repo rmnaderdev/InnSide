@@ -72,6 +72,43 @@
     --innside-dept-dot: #1C4F63;
 }
 
+/* Room statuses (docs/DESIGN.md "Room status"): a tile's background, text and border, and the
+   strong color for bars and selected buttons. See Theme/RoomStatusStyles.cs. */
+.innside-room-ready {
+    --innside-room-bg: #D4EEDD;
+    --innside-room-text: #14633A;
+    --innside-room-border: #B5DEC3;
+    --innside-room-strong: #1E8449;
+}
+
+.innside-room-started {
+    --innside-room-bg: #E3ECFB;
+    --innside-room-text: #1F4FA3;
+    --innside-room-border: #C6D7F5;
+    --innside-room-strong: #2F64C8;
+}
+
+.innside-room-inspecting {
+    --innside-room-bg: #FAEFD3;
+    --innside-room-text: #7A4E00;
+    --innside-room-border: #EED9A3;
+    --innside-room-strong: #D09A1E;
+}
+
+.innside-room-needs-maintenance {
+    --innside-room-bg: #FBE0D3;
+    --innside-room-text: #A53A12;
+    --innside-room-border: #F1BFA8;
+    --innside-room-strong: #C9501F;
+}
+
+.innside-room-not-started {
+    --innside-room-bg: #FFFFFF;
+    --innside-room-text: #50555C;
+    --innside-room-border: #E3E1DB;
+    --innside-room-strong: #D3D1CA;
+}
+
 html, body {
     background: var(--innside-background);
     color: var(--innside-text);
@@ -189,6 +226,14 @@ h1:focus {
 .innside-chip-department {
     background: var(--innside-dept-tint);
     color: var(--innside-dept-text);
+}
+
+/* A room status: pair with a RoomStatusStyles class. The border keeps Not started (white)
+   visible on the page background. */
+.innside-chip-room {
+    background: var(--innside-room-bg);
+    color: var(--innside-room-text);
+    box-shadow: inset 0 0 0 1px var(--innside-room-border);
 }
 
 /* Desktop page headers: the primary New request button. */

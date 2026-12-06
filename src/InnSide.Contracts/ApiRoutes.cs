@@ -42,4 +42,16 @@ public static class ApiRoutes
 
         public static string Comments(int number) => $"{ByNumber(number)}/comments";
     }
+
+    public static class Rooms
+    {
+        /// <summary>The room board: every room with its current status and latest update.</summary>
+        public const string Prefix = ApiPrefix + "/rooms";
+
+        /// <summary>A room with its recent updates.</summary>
+        public static string ByNumber(string number) => $"{Prefix}/{Uri.EscapeDataString(number)}";
+
+        /// <summary>Post a status, a note, or both.</summary>
+        public static string Updates(string number) => $"{ByNumber(number)}/updates";
+    }
 }

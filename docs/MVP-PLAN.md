@@ -118,11 +118,11 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 3: Room updates
 
-- [ ] RoomUpdate entity (location, status, note, author, time). Status is null for a note-only update.
-- [ ] Room board grid by floor showing each room's latest update. Room detail shows its history (DESIGN.md "Room board", "Room detail").
-- [ ] One-tap status buttons, plus the "create maintenance request" shortcut on Needs maintenance.
-- [ ] Live updates on every open board.
-- [ ] Seed the room updates from DESIGN.md.
+- [x] RoomUpdate entity (location, status, note, author, time). Status is null for a note-only update.
+- [x] Room board grid by floor showing each room's latest update. Room detail shows its history (DESIGN.md "Room board", "Room detail").
+- [x] One-tap status buttons, plus the "create maintenance request" shortcut on Needs maintenance.
+- [x] Live updates on every open board.
+- [x] Seed the room updates from DESIGN.md.
 - **Done when:** `maria` marks 305 Ready on a phone-sized screen and `alex`'s board turns 305 green live.
 
 ### Phase 4: Shift log

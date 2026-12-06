@@ -124,67 +124,65 @@
             </section>
         </div>
 
-        <footer class="actions">
-            <div class="actions-inner">
-                @if (request.Status == RequestStatus.Done)
+        <DetailFooter>
+            @if (request.Status == RequestStatus.Done)
+            {
+                <div class="final done">
+                    <MudIcon Icon="@Icons.Material.Outlined.DoneAll" Class="final-icon" />
+                    @DoneText(request)
+                </div>
+            }
+            else if (request.Status == RequestStatus.Cancelled)
+            {
+                <div class="final cancelled">
+                    <MudIcon Icon="@Icons.Material.Outlined.Block" Class="final-icon" />
+                    Cancelled by @RequestText.Name(request.CreatedBy, Me.Id, midSentence: true) · @Clock.Ago(request.CancelledAt ?? request.CreatedAt)
+                </div>
+            }
+            else
+            {
+                var canClaim = CanClaim(request);
+                var canComplete = CanComplete(request);
+                var canCancel = request.CreatedBy.Id == Me.Id;
+
+                @if (!canClaim && !canComplete)
                 {
-                    <div class="final done">
-                        <MudIcon Icon="@Icons.Material.Outlined.DoneAll" Class="final-icon" />
-                        @DoneText(request)
-                    </div>
+                    <p class="waiting">@WaitingText(request)</p>
                 }
-                else if (request.Status == RequestStatus.Cancelled)
+
+                @if (canClaim)
                 {
-                    <div class="final cancelled">
-                        <MudIcon Icon="@Icons.Material.Outlined.Block" Class="final-icon" />
-                        Cancelled by @RequestText.Name(request.CreatedBy, Me.Id, midSentence: true) · @Clock.Ago(request.CancelledAt ?? request.CreatedAt)
-                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Outlined.PanTool"
+                               Disabled="_acting" OnClick="ClaimAsync" Class="action-button">
+                        Claim request
+                    </MudButton>
                 }
-                else
+
+                @if (canComplete)
                 {
-                    var canClaim = CanClaim(request);
-                    var canComplete = CanComplete(request);
-                    var canCancel = request.CreatedBy.Id == Me.Id;
-
-                    @if (!canClaim && !canComplete)
-                    {
-                        <p class="waiting">@WaitingText(request)</p>
-                    }
-
-                    @if (canClaim)
-                    {
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Outlined.PanTool"
-                                   Disabled="_acting" OnClick="ClaimAsync" Class="action-button">
-                            Claim request
-                        </MudButton>
-                    }
-
-                    @if (canComplete)
-                    {
-                        <div class="button-row">
-                            @if (request.Location is { Kind: LocationKind.Room } room)
-                            {
-                                <MudButton Variant="Variant.Outlined" Href="@($"rooms/{room.Name}")" Disabled="_acting" Class="action-button secondary">
-                                    Update room @room.Name
-                                </MudButton>
-                            }
-                            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Check"
-                                       Disabled="_acting" OnClick="CompleteAsync" Class="action-button">
-                                Mark done
+                    <div class="button-row">
+                        @if (request.Location is { Kind: LocationKind.Room } room)
+                        {
+                            <MudButton Variant="Variant.Outlined" Href="@($"rooms/{room.Name}")" Disabled="_acting" Class="action-button secondary">
+                                Update room @room.Name
                             </MudButton>
-                        </div>
-                    }
-
-                    @if (canCancel)
-                    {
-                        <MudButton Variant="@(canClaim || canComplete ? Variant.Text : Variant.Outlined)" FullWidth="@(!canClaim && !canComplete)"
-                                   Disabled="_acting" OnClick="CancelAsync" Class="@(canClaim || canComplete ? "cancel-link" : "action-button secondary")">
-                            Cancel request
+                        }
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Check"
+                                   Disabled="_acting" OnClick="CompleteAsync" Class="action-button">
+                            Mark done
                         </MudButton>
-                    }
+                    </div>
                 }
-            </div>
-        </footer>
+
+                @if (canCancel)
+                {
+                    <MudButton Variant="@(canClaim || canComplete ? Variant.Text : Variant.Outlined)" FullWidth="@(!canClaim && !canComplete)"
+                               Disabled="_acting" OnClick="CancelAsync" Class="@(canClaim || canComplete ? "cancel-link" : "action-button secondary")">
+                        Cancel request
+                    </MudButton>
+                }
+            }
+        </DetailFooter>
     }
 </div>
 
@@ -200,7 +198,7 @@
 
     [Parameter] public int Number { get; set; }
 
-    /// <summary>Where the user came from, so Back returns there: "mine" (Sent by me) or "home".</summary>
+    /// <summary>Where the user came from, so Back returns there: "mine" (Sent by me), "home" or "rooms" (the board's rail).</summary>
     [SupplyParameterFromQuery(Name = "from")] private string? From { get; set; }
 
     private CurrentUserDto Me => Auth.CurrentUser!;
@@ -209,10 +207,16 @@
     {
         "mine" => "requests?tab=mine",
         "home" => "",
+        "rooms" => "rooms",
         _ => "requests",
     };
 
-    private string BackLabel => From == "home" ? "Back to Home" : "Back to requests";
+    private string BackLabel => From switch
+    {
+        "home" => "Back to Home",
+        "rooms" => "Back to room board",
+        _ => "Back to requests",
+    };
 
     protected override void OnInitialized()
     {

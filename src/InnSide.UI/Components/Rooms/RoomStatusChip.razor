@@ -1,0 +1,27 @@
+@* A room status as a chip: color, icon and label (docs/DESIGN.md "Room status"), with an optional
+   count for the board. Below 960px it uses the short label where there is one ("Needs maint."). *@
+<span class="innside-chip innside-chip-room @RoomStatusStyles.CssClass(Status)">
+    <MudIcon Icon="@RoomStatusStyles.Icon(Status)" Class="innside-chip-icon" />
+    @if (ShortLabel == Label)
+    {
+        <span>@(Label + CountSuffix)</span>
+    }
+    else
+    {
+        <span class="innside-phone-only">@(ShortLabel + CountSuffix)</span>
+        <span class="innside-desktop-only">@(Label + CountSuffix)</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public RoomStatus Status { get; set; }
+
+    /// <summary>How many rooms have this status, shown after the label.</summary>
+    [Parameter] public int? Count { get; set; }
+
+    private string Label => RoomStatusStyles.Label(Status);
+
+    private string ShortLabel => RoomStatusStyles.ShortLabel(Status);
+
+    private string? CountSuffix => Count is { } count ? $" {count}" : null;
+}

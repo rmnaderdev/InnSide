@@ -6,15 +6,15 @@
 @code {
     [Parameter, EditorRequired] public RequestStatus Status { get; set; }
 
-    /// <summary>Reads "You · In progress" when the viewer claimed it.</summary>
-    [Parameter] public bool ClaimedByViewer { get; set; }
+    /// <summary>Who's on it, shown before In progress: "You · In progress" or "Maria · In progress".</summary>
+    [Parameter] public string? ClaimedBy { get; set; }
 
     [Parameter] public bool Small { get; set; }
 
     private string Label => Status switch
     {
         RequestStatus.Open => "Open",
-        RequestStatus.InProgress => ClaimedByViewer ? "You · In progress" : "In progress",
+        RequestStatus.InProgress => ClaimedBy is null ? "In progress" : $"{ClaimedBy} · In progress",
         RequestStatus.Done => "Done",
         _ => "Cancelled",
     };

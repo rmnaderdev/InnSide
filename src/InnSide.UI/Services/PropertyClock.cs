@@ -69,6 +69,35 @@ public sealed class PropertyClock : IDisposable
         return elapsed < TimeSpan.FromHours(12) ? $"{(int)elapsed.TotalHours} hr ago" : ClockTime(value);
     }
 
+    /// <summary>
+    /// <see cref="Ago"/> without "ago", for room tiles where space is tight: "just now", "52 min",
+    /// "1 hr", then the clock time, or "Yesterday" or the date when it isn't today.
+    /// </summary>
+    public string ShortAgo(DateTimeOffset value)
+    {
+        var elapsed = UtcNow - value;
+        if (elapsed < TimeSpan.FromMinutes(1))
+        {
+            return "just now";
+        }
+
+        if (elapsed < TimeSpan.FromHours(1))
+        {
+            return $"{(int)elapsed.TotalMinutes} min";
+        }
+
+        if (elapsed < TimeSpan.FromHours(12))
+        {
+            return $"{(int)elapsed.TotalHours} hr";
+        }
+
+        var local = ToPropertyTime(value);
+        var today = Now.Date;
+        return local.Date == today ? local.ToString("h:mm tt", CultureInfo.InvariantCulture)
+            : local.Date == today.AddDays(-1) ? "Yesterday"
+            : local.ToString("MMM d", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>The property-local clock time, e.g. "7:40 AM", with the day when it isn't today.</summary>
     public string ClockTime(DateTimeOffset value)
     {

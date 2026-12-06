@@ -6,27 +6,47 @@ namespace InnSide.UI.Theme;
 /// </summary>
 public static class InnSideColors
 {
-    public const string Primary = "#1C4F63";
-    public const string PrimaryDark = "#123847";
-    public const string PrimaryTint = "#DCE9EE";
-    public const string Background = "#F4F3EF";
+    // Primary Brand - Lavender
+    public const string Primary = "#8874A5";
+    public const string PrimaryDark = "#65537F";
+    public const string PrimaryTint = "#E9E0F2";
+
+    // Secondary Brand - Sage Green
+    public const string Secondary = "#A6B69B";
+    public const string SecondaryDark = "#52694A";
+    public const string SecondaryTint = "#DCE6D6";
+
+    // Backgrounds and Surfaces
+    public const string Background = "#F8F5EE";
     public const string Surface = "#FFFFFF";
-    public const string Border = "#E3E1DB";
-    public const string Divider = "#EEEDE8";
-    public const string InputBorder = "#CFCDC6";
-    public const string Text = "#17191C";
-    public const string TextSecondary = "#50555C";
-    public const string TextMuted = "#6A6F76";
-    public const string IconMuted = "#9A9EA4";
-    public const string Danger = "#C42B15";
-    public const string UrgentText = "#B42A14";
-    public const string UrgentTint = "#FBE6E1";
-    public const string MustReadText = "#7A4E00";
-    public const string MustReadTint = "#FFF5DC";
-    public const string MustReadBorder = "#EACB80";
-    public const string SuccessText = "#18663A";
-    public const string SuccessTint = "#DCF0E3";
-    public const string InfoText = "#1F4FA3";
-    public const string InfoTint = "#E3ECFB";
-    public const string Brass = "#E9B04A";
+    public const string Border = "#E4DFD7";
+    public const string Divider = "#EEEAE3";
+    public const string InputBorder = "#CCC7C1";
+
+    // Text and Icons
+    public const string Text = "#414840";
+    public const string TextSecondary = "#555B53";
+    public const string TextMuted = "#6C7369";
+    public const string IconMuted = "#969D93";
+
+    // Danger and Urgent
+    public const string Danger = "#A63838";
+    public const string UrgentText = "#A63838";
+    public const string UrgentTint = "#F8E1DF";
+
+    // Must Read and Warning
+    public const string MustReadText = "#80601F";
+    public const string MustReadTint = "#F8EED6";
+    public const string MustReadBorder = "#DDC58C";
+
+    // Success
+    public const string SuccessText = "#3E6545";
+    public const string SuccessTint = "#DFEBDD";
+
+    // Information
+    public const string InfoText = "#3E5F8A";
+    public const string InfoTint = "#E2EAF6";
+
+    // Warm Gold Accent
+    public const string Brass = "#C5A46D";
 }

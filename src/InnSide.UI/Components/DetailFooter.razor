@@ -1,0 +1,15 @@
+@* The sticky footer of a detail page: a white bar along the bottom of the screen, full width past
+   the page gutter, with the page's main actions at reading width. The page's root must be a
+   full-height flex column, so the bar sits at the bottom even when there's little to show.
+
+   Inside, give the big buttons the action-button class (add secondary for an outlined one), and
+   show a final state as a "final done" or "final cancelled" box with a final-icon. *@
+<footer class="detail-footer">
+    <div class="inner">
+        @ChildContent
+    </div>
+</footer>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

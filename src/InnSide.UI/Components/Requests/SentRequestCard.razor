@@ -7,7 +7,7 @@
         <DepartmentChip Department="Request.Department" Prefix="To " Small="true" />
         <span class="reference">@Reference</span>
         <span class="status">
-            <RequestStatusChip Status="Request.Status" ClaimedByViewer="@(Request.ClaimedBy?.Id == ViewerId)" Small="true" />
+            <RequestStatusChip Status="Request.Status" ClaimedBy="@(Request.ClaimedBy?.Id == ViewerId ? "You" : null)" Small="true" />
         </span>
     </span>
     <span class="title">

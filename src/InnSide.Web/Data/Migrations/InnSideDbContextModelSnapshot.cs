@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206035430_Requests";
+    public override string LastMigrationId => "20261206164734_RoomUpdates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -402,6 +402,48 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RequestComments");
             });
 
+        modelBuilder.Entity("InnSide.Web.Features.Rooms.RoomUpdate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("LocationId", "CreatedAt");
+
+                b.ToTable("RoomUpdates");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 var id = b.Property<int>("Id")
@@ -621,6 +663,35 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Comments")
                     .HasForeignKey("RequestId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Author");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Rooms.RoomUpdate", b =>
+            {
+                b.HasOne("InnSide.Web.Data.AppUser", "Author")
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Author");

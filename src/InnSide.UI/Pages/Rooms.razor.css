@@ -1,0 +1,124 @@
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+/* Count chips per status. On phones they scroll sideways, edge to edge, when they don't fit. */
+.counts {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--innside-gutter));
+    padding: 0 var(--innside-gutter);
+    scrollbar-width: none;
+}
+
+.counts ::deep .innside-chip {
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 15px;
+    font-size: 13px;
+}
+
+.board {
+    display: flex;
+    flex-direction: column;
+    padding-top: 4px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.pms-note {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--innside-text-muted);
+    text-align: center;
+}
+
+/* Phones: only the floor picked in the tabs, with no heading (the tab says which floor it is). */
+@media (max-width: 959.98px) {
+    .floor:not(.current),
+    .floor-heading {
+        display: none;
+    }
+}
+
+/* From 960px: every floor in one white panel with a summary line each, and the right rail
+   beside the panel, wrapping below it on narrower screens. */
+@media (min-width: 960px) {
+    .counts {
+        flex-wrap: wrap;
+        gap: 8px;
+        overflow-x: visible;
+        margin: 0;
+        padding: 0;
+    }
+
+    .counts ::deep .innside-chip {
+        gap: 6px;
+        padding: 0 11px;
+    }
+
+    .board-layout {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 24px;
+        padding-top: 8px;
+    }
+
+    .board {
+        flex: 999 1 560px;
+        min-width: 0;
+        gap: 22px;
+        padding: 20px 22px;
+        background: var(--innside-surface);
+        border: 1px solid var(--innside-border);
+        border-radius: 18px;
+        /* The fresh-tile ring's gap matches the panel, not the page. */
+        --innside-tile-gap: var(--innside-surface);
+    }
+
+    .floor {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .floor-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .floor-heading h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .floor-summary {
+        font-size: 13px;
+        color: var(--innside-text-muted);
+    }
+
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 8px;
+    }
+
+    /* About 320px beside the board; the shift log card joins "Sent by you" in Phase 4. */
+    .rail {
+        flex: 1 1 320px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+}

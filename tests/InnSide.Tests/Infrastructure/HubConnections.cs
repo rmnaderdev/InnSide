@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using InnSide.Contracts;
 using InnSide.Contracts.Realtime;
 using InnSide.Contracts.Requests;
+using InnSide.Contracts.Rooms;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -27,29 +28,37 @@ public static class HubConnections
             .Build();
 
     /// <summary>Signs in as <paramref name="userName"/>, connects, and records every request event it receives.</summary>
-    public static async Task<RequestEventListener> ListenForRequestEventsAsync(this InnSideAppFactory factory, string userName)
+    public static Task<HubEventListener<RequestChangedEvent>> ListenForRequestEventsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<RequestChangedEvent>(userName, nameof(IInnSideClient.RequestChanged));
+
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every room update it receives.</summary>
+    public static Task<HubEventListener<RoomUpdatedEvent>> ListenForRoomEventsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<RoomUpdatedEvent>(userName, nameof(IInnSideClient.RoomUpdated));
+
+    private static async Task<HubEventListener<TEvent>> ListenForAsync<TEvent>(
+        this InnSideAppFactory factory, string userName, string methodName)
     {
         var connection = factory.CreateHubConnection(await factory.GetSignInCookieAsync(userName));
-        var listener = new RequestEventListener(connection);
+        var listener = new HubEventListener<TEvent>(connection, methodName);
         await connection.StartAsync(TestContext.Current.CancellationToken);
         return listener;
     }
 }
 
-/// <summary>A signed-in hub connection that keeps every <see cref="IInnSideClient.RequestChanged"/> event.</summary>
-public sealed class RequestEventListener : IAsyncDisposable
+/// <summary>A signed-in hub connection that keeps every event of one kind, e.g. every <see cref="IInnSideClient.RequestChanged"/>.</summary>
+public sealed class HubEventListener<TEvent> : IAsyncDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     private readonly HubConnection _connection;
-    private readonly Channel<RequestChangedEvent> _events = Channel.CreateUnbounded<RequestChangedEvent>();
+    private readonly Channel<TEvent> _events = Channel.CreateUnbounded<TEvent>();
 
-    public RequestEventListener(HubConnection connection)
+    public HubEventListener(HubConnection connection, string methodName)
     {
         _connection = connection;
-        _connection.On<RequestChangedEvent>(nameof(IInnSideClient.RequestChanged), change =>
+        _connection.On<TEvent>(methodName, received =>
         {
-            _events.Writer.TryWrite(change);
+            _events.Writer.TryWrite(received);
             return Task.CompletedTask;
         });
     }
@@ -58,16 +67,16 @@ public sealed class RequestEventListener : IAsyncDisposable
     /// Waits for an event matching <paramref name="match"/>, skipping others (tests run in parallel and
     /// share the demo hotel, so other tests' events arrive too).
     /// </summary>
-    public async Task<RequestChangedEvent> WaitForAsync(Func<RequestChangedEvent, bool> match)
+    public async Task<TEvent> WaitForAsync(Func<TEvent, bool> match)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(Timeout);
 
-        await foreach (var change in _events.Reader.ReadAllAsync(timeout.Token))
+        await foreach (var received in _events.Reader.ReadAllAsync(timeout.Token))
         {
-            if (match(change))
+            if (match(received))
             {
-                return change;
+                return received;
             }
         }
 
@@ -75,12 +84,12 @@ public sealed class RequestEventListener : IAsyncDisposable
     }
 
     /// <summary>Whether any event received so far matches. Doesn't wait, and uses up what it reads.</summary>
-    public bool HasReceived(Func<RequestChangedEvent, bool> match)
+    public bool HasReceived(Func<TEvent, bool> match)
     {
         var found = false;
-        while (_events.Reader.TryRead(out var change))
+        while (_events.Reader.TryRead(out var received))
         {
-            found |= match(change);
+            found |= match(received);
         }
 
         return found;

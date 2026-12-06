@@ -1,6 +1,194 @@
 @page "/rooms"
+@using System.Globalization
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject RealtimeClient Realtime
+@inject NavigationManager Navigation
 
 <PageTitle>Rooms · InnSide</PageTitle>
 
-<PageHeader Title="Rooms" />
-<ComingSoon>The room board will show up here.</ComingSoon>
+@* Room board (docs/DESIGN.md "Room board"): every room's latest update, live. Phones show one floor
+   at a time under floor tabs; from 960px every floor is stacked in one panel with a summary line. *@
+<div class="rooms-page">
+    <PageHeader Title="Rooms" DesktopTitle="Room board" Subtitle="@Subtitle" SubtitleClass="innside-desktop-only">
+        <TitleAdornment>
+            <LiveChip />
+        </TitleAdornment>
+        <Actions>
+            <NewRequestButton Class="innside-desktop-only" />
+        </Actions>
+        <ChildContent>
+            @if (_rooms is not null)
+            {
+                <div class="counts">
+                    @foreach (var status in RoomStatusStyles.BoardOrder)
+                    {
+                        <RoomStatusChip Status="status" Count="_rooms.Count(r => r.Status == status)" />
+                    }
+                </div>
+                <div class="innside-phone-only">
+                    <SegmentedTabs TValue="int" Items="FloorTabs" Value="CurrentFloor" ValueChanged="SelectFloor" AriaLabel="Floors" />
+                </div>
+            }
+        </ChildContent>
+    </PageHeader>
+
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">
+            @_loadError
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+        </MudAlert>
+    }
+    else if (_rooms is null)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        <div class="board-layout">
+            <section class="board" aria-label="Rooms by floor">
+                @foreach (var floor in Floors)
+                {
+                    <div class="floor @(floor.Key == CurrentFloor ? "current" : null)">
+                        <div class="floor-heading">
+                            <h2>Floor @floor.Key</h2>
+                            <span class="floor-summary">@FloorSummary(floor)</span>
+                        </div>
+                        <div class="grid">
+                            @foreach (var room in floor)
+                            {
+                                <RoomTile @key="room.Id" Room="room" ViewerId="Me.Id" />
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <aside class="rail innside-desktop-only">
+                <SentByYouPanel />
+            </aside>
+        </div>
+
+        <p class="pms-note">Room updates are messages between teams. The PMS still holds the official room status.</p>
+    }
+</div>
+
+@code {
+    private List<RoomSummaryDto>? _rooms;
+    private string? _loadError;
+    private IDisposable? _roomUpdates;
+    private IDisposable? _reconnected;
+
+    /// <summary>The floor phones show. It's in the address so Back from a room returns to it.</summary>
+    [SupplyParameterFromQuery(Name = "floor")] private int? Floor { get; set; }
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    private IEnumerable<IGrouping<int, RoomSummaryDto>> Floors => _rooms!.GroupBy(r => r.Floor).OrderBy(g => g.Key);
+
+    private IReadOnlyList<SegmentedItem<int>> FloorTabs =>
+        Floors.Select(floor => new SegmentedItem<int>(floor.Key, $"Floor {floor.Key}")).ToList();
+
+    /// <summary>The floor in the address if the property has it, otherwise the lowest one.</summary>
+    private int CurrentFloor =>
+        _rooms is null || _rooms.Count == 0 ? 1
+        : _rooms.Any(r => r.Floor == Floor) ? Floor!.Value
+        : _rooms.Min(r => r.Floor);
+
+    /// <summary>"Sat, Dec 5 · Day shift 7:00–15:00 · 36 rooms".</summary>
+    private string Subtitle
+    {
+        get
+        {
+            var shift = Clock.CurrentShift;
+            var date = shift?.ShiftDate.ToDateTime(TimeOnly.MinValue) ?? Clock.Now;
+            var parts = new List<string> { date.ToString("ddd, MMM d", CultureInfo.InvariantCulture) };
+            if (shift is { } current)
+            {
+                parts.Add($"{current.Shift.Name} shift {TimeFormats.ShiftHours(current.Shift)}");
+            }
+
+            if (_rooms is not null)
+            {
+                parts.Add($"{_rooms.Count} rooms");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Clock.MinuteElapsed += Refresh;
+        _roomUpdates = Realtime.On<RoomUpdatedEvent>(nameof(IInnSideClient.RoomUpdated), update => InvokeAsync(() => OnRoomUpdated(update)));
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _rooms = await Api.GetRoomsAsync();
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load the room board.";
+        }
+    }
+
+    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private void SelectFloor(int floor) => Navigation.NavigateTo($"rooms?floor={floor}", replace: true);
+
+    private void OnRoomUpdated(RoomUpdatedEvent update)
+    {
+        var index = _rooms?.FindIndex(r => r.Id == update.Room.Id) ?? -1;
+
+        // Two updates posted at once can arrive in either order; keep the newer one.
+        if (index < 0 || _rooms![index].LatestUpdate?.CreatedAt > update.Room.LatestUpdate?.CreatedAt)
+        {
+            return;
+        }
+
+        _rooms[index] = update.Room;
+        StateHasChanged();
+    }
+
+    /// <summary>"4 ready · 1 started · 1 inspecting": always the ready count, then any others under way.</summary>
+    private static string FloorSummary(IEnumerable<RoomSummaryDto> rooms)
+    {
+        var counts = rooms.CountBy(r => r.Status).ToDictionary();
+        var parts = new List<string> { $"{counts.GetValueOrDefault(RoomStatus.Ready)} ready" };
+
+        foreach (var status in RoomStatusStyles.BoardOrder.Where(s => s is not (RoomStatus.Ready or RoomStatus.NotStarted)))
+        {
+            var count = counts.GetValueOrDefault(status);
+            if (count > 0)
+            {
+                parts.Add($"{count} {RoomStatusStyles.Label(status).ToLowerInvariant()}");
+            }
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Clock.MinuteElapsed -= Refresh;
+        _roomUpdates?.Dispose();
+        _reconnected?.Dispose();
+    }
+}

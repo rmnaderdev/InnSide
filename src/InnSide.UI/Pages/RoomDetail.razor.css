@@ -1,0 +1,303 @@
+/* A column as tall as the screen, so the footer sits at the bottom even when there's little to show. */
+.detail-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 720px;
+    padding: 16px 0 24px;
+}
+
+.muted {
+    color: var(--innside-text-muted);
+}
+
+.header-status {
+    margin-right: 8px;
+}
+
+/* Status buttons: two columns, with Needs maintenance across both. */
+.statuses {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.statuses legend {
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.status-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--innside-border);
+    border-radius: 14px;
+    background: var(--innside-surface);
+    color: var(--innside-room-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.status-button.wide {
+    grid-column: span 2;
+}
+
+@media (hover: hover) {
+    .status-button:hover {
+        border-color: var(--innside-room-strong);
+    }
+}
+
+.status-button:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+/* Selected: the status's tint, with a 2px border in its strong color. The inset shadow draws the
+   second pixel, so the label doesn't shift. */
+.status-button[aria-pressed="true"] {
+    background: var(--innside-room-bg);
+    border-color: var(--innside-room-strong);
+    box-shadow: inset 0 0 0 1px var(--innside-room-strong);
+}
+
+/* Not started's tint is white and its strong color faint, so when selected it uses the page
+   background and secondary text instead, as the mockup does. */
+.status-button.innside-room-not-started[aria-pressed="true"] {
+    --innside-room-bg: var(--innside-background);
+    --innside-room-strong: var(--innside-text-secondary);
+}
+
+.status-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.status-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.status-button ::deep .status-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}
+
+.status-button ::deep .check {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.optional {
+    font-weight: 500;
+    color: var(--innside-text-muted);
+}
+
+/* 16px text, so phones don't zoom in on focus. */
+.field ::deep .mud-input-root-outlined {
+    font-size: 16px;
+}
+
+.field ::deep .mud-input-outlined-border {
+    border-radius: 12px;
+}
+
+/* "Also send to Maintenance", shown while Needs maintenance is selected. */
+.maintenance {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--innside-surface);
+    border: 1.5px solid var(--innside-room-border);
+    border-radius: var(--innside-radius-card);
+}
+
+.maintenance-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.maintenance-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--innside-dept-tint);
+    color: var(--innside-dept-text);
+}
+
+.maintenance-icon ::deep .maintenance-glyph {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.maintenance-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.maintenance-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.maintenance-hint {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--innside-text-secondary);
+}
+
+.maintenance-row ::deep .switch {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+/* The request it will create. */
+.preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--innside-background);
+    font-size: 14px;
+}
+
+.preview-title {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.preview-priority {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.history h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    overflow: hidden;
+}
+
+.history-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--innside-divider);
+}
+
+.history-item:last-child {
+    border-bottom: 0;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--innside-room-strong);
+}
+
+.history-item.note .dot {
+    background: none;
+    border: 2px solid var(--innside-dept-dot);
+}
+
+.what {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+}
+
+.what strong {
+    font-weight: 600;
+}
+
+.note-text {
+    margin-top: 2px;
+    line-height: 1.4;
+    color: var(--innside-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.when {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--innside-text-muted);
+}
+
+.empty {
+    padding: 14px 16px;
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    font-size: 15px;
+    color: var(--innside-text-secondary);
+}

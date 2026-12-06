@@ -46,6 +46,16 @@
     color: var(--innside-text-secondary);
 }
 
+.small {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+.small .number {
+    font-size: 14px;
+}
+
 .urgent {
     background: var(--innside-urgent-tint);
     color: var(--innside-urgent-text);

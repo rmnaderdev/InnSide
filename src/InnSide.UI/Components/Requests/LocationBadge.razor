@@ -1,13 +1,16 @@
 @* The 48px square at the start of a queue row: the room number in Space Grotesk, or a pin
    and the area's name (docs/DESIGN.md "Requests"). *@
-<span class="badge @ToneClass">
+<span class="badge @ToneClass @(Small ? "small" : null)">
     @if (Location is null)
     {
         <MudIcon Icon="@Icons.Material.Outlined.Assignment" Class="icon" aria-hidden="true" />
     }
     else if (Location.Kind == LocationKind.Room)
     {
-        <span class="caption">Room</span>
+        @if (!Small)
+        {
+            <span class="caption">Room</span>
+        }
         <span class="number">@Location.Name</span>
     }
     else
@@ -21,6 +24,9 @@
     [Parameter] public LocationDto? Location { get; set; }
 
     [Parameter] public LocationBadgeTone Tone { get; set; }
+
+    /// <summary>40px, for compact lists such as the room board's rail. A room shows just its number.</summary>
+    [Parameter] public bool Small { get; set; }
 
     private string? ToneClass => Tone switch
     {

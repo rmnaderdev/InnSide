@@ -1,4 +1,5 @@
 ﻿using InnSide.UI;
+using InnSide.UI.Services;
 using Microsoft.Extensions.Logging;
 
 namespace InnSide.Maui;
@@ -17,9 +18,10 @@ public static class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
 
-        // Placeholder until Phase 6 points the app at the deployed URL (or a dev tunnel)
-        // and adds bearer-token auth.
-        builder.Services.AddInnSideUI(new Uri("https://localhost:7174/"));
+        // The app has no cookie jar it shares with the hub, so it signs in for a bearer token and
+        // keeps it in secure storage. The server's address is set at build time (see ApiBaseAddress).
+        builder.Services.AddSingleton<ITokenStorage, SecureTokenStorage>();
+        builder.Services.AddInnSideUI(ApiBaseAddress.FromBuild());
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

@@ -32,6 +32,18 @@
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
 
+  <!-- Where the app finds the InnSide server. Build with -p:InnSideApiBaseUrl=https://... for the
+       deployed site or a dev tunnel (a phone). The defaults reach a server on this machine started with
+       the web app's "http" launch profile: the Android emulator sees it at 10.0.2.2. -->
+  <PropertyGroup>
+    <InnSideApiBaseUrl Condition="'$(InnSideApiBaseUrl)' == '' and $(TargetFramework.Contains('-android'))">http://10.0.2.2:5215/</InnSideApiBaseUrl>
+    <InnSideApiBaseUrl Condition="'$(InnSideApiBaseUrl)' == ''">http://localhost:5215/</InnSideApiBaseUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="InnSideApiBaseUrl" Value="$(InnSideApiBaseUrl)" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- App Icon -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1C4F63" />

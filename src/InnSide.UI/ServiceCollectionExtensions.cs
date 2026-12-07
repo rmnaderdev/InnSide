@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ToastService>();
         services.AddScoped<RequestAlerts>();
         services.AddScoped<ShiftLogAlerts>();
+        services.AddScoped<MessageAlerts>();
         services.AddScoped<NewRequestLauncher>();
 
         return services;

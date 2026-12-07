@@ -1,0 +1,17 @@
+.channel-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    flex-shrink: 0;
+    border-radius: calc(var(--icon-size) * 0.3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--innside-dept-tint);
+    color: var(--innside-dept-text);
+}
+
+.channel-icon ::deep .glyph {
+    width: calc(var(--icon-size) * 0.48);
+    height: calc(var(--icon-size) * 0.48);
+    font-size: calc(var(--icon-size) * 0.48);
+}

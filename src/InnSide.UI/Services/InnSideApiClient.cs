@@ -180,6 +180,14 @@ public sealed class InnSideApiClient(HttpClient http)
         return GetOrDefaultAsync<MessagePageDto>(uri, HttpStatusCode.NotFound, cancellationToken);
     }
 
+    /// <summary>Sends a message, and returns it as everyone else will see it.</summary>
+    public Task<MessageDto> SendMessageAsync(Guid conversationId, SendMessageDto message, CancellationToken cancellationToken = default) =>
+        PostAsync<MessageDto>(ApiRoutes.Conversations.Messages(conversationId), message, cancellationToken);
+
+    /// <summary>Marks everything in the conversation read, and returns it with no unread messages.</summary>
+    public Task<ConversationSummaryDto> MarkConversationReadAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
+        PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Read(conversationId), body: null, cancellationToken);
+
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class
     {

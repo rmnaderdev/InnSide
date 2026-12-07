@@ -7,7 +7,9 @@ namespace InnSide.UI.Services;
 /// <summary>
 /// Keeps the signed-in user's conversations, with their latest message and unread count, live for
 /// the whole session. The Messages badge (total unread) and the Messages list read
-/// <see cref="Conversations"/>; pages subscribe to <see cref="Changed"/> to redraw.
+/// <see cref="Conversations"/>; pages subscribe to <see cref="Changed"/> to redraw. The open
+/// conversation screen reports itself with <see cref="Opened"/>, so messages arriving there aren't
+/// counted as unread, and listens to <see cref="MessageReceived"/> to show them.
 /// </summary>
 public sealed class MessageAlerts(
     InnSideApiClient api,
@@ -21,6 +23,10 @@ public sealed class MessageAlerts(
     private List<ConversationSummaryDto> _conversations = [];
     private IDisposable? _subscription;
     private IDisposable? _reconnected;
+    private Guid? _openConversationId;
+
+    /// <summary>Every new message, after the list is updated. Raised off the UI thread in the MAUI app.</summary>
+    public event Action<MessageDto>? MessageReceived;
 
     /// <summary>Raised when <see cref="Conversations"/> changes. Raised off the UI thread in the MAUI app.</summary>
     public event Action? Changed;
@@ -85,6 +91,47 @@ public sealed class MessageAlerts(
         Publish();
     }
 
+    /// <summary>
+    /// The conversation screen is showing this conversation: messages arriving in it are read as
+    /// they come, so they don't add to its unread count.
+    /// </summary>
+    public void Opened(Guid conversationId)
+    {
+        lock (_lock)
+        {
+            _openConversationId = conversationId;
+        }
+    }
+
+    /// <summary>The conversation screen closed, or moved to another conversation.</summary>
+    public void Closed(Guid conversationId)
+    {
+        lock (_lock)
+        {
+            if (_openConversationId == conversationId)
+            {
+                _openConversationId = null;
+            }
+        }
+    }
+
+    /// <summary>The server marked a conversation read: take its new state, with no unread messages.</summary>
+    public void MarkedRead(ConversationSummaryDto conversation)
+    {
+        lock (_lock)
+        {
+            var index = _conversations.FindIndex(c => c.Id == conversation.Id);
+            if (index < 0)
+            {
+                return;
+            }
+
+            _conversations[index] = conversation;
+        }
+
+        Publish();
+    }
+
     public void Dispose()
     {
         _subscription?.Dispose();
@@ -92,8 +139,9 @@ public sealed class MessageAlerts(
     }
 
     /// <summary>
-    /// Moves the message into its conversation's preview and counts it as unread unless the user sent
-    /// it. Sending marks a conversation read on the server, so the user's own message clears the count.
+    /// Moves the message into its conversation's preview and counts it as unread, unless the user sent
+    /// it or has that conversation open. Sending marks a conversation read on the server, so the user's
+    /// own message clears the count.
     /// A message in a conversation the list doesn't have yet (someone's first direct message to the
     /// user) reloads the list.
     /// </summary>
@@ -110,14 +158,17 @@ public sealed class MessageAlerts(
             if (known)
             {
                 var conversation = _conversations[index];
+                var isOpen = message.ConversationId == _openConversationId;
                 _conversations[index] = conversation with
                 {
                     LastMessage = message,
-                    UnreadCount = fromMe ? 0 : conversation.UnreadCount + 1,
+                    UnreadCount = fromMe ? 0 : isOpen ? conversation.UnreadCount : conversation.UnreadCount + 1,
                 };
                 _conversations = InListOrder(_conversations);
             }
         }
+
+        MessageReceived?.Invoke(message);
 
         if (!known)
         {

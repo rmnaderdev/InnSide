@@ -135,7 +135,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 5: Messaging
 
-- [ ] Conversation (department, all-staff, direct), ConversationMember (last read time) and Message entities. Create the department and all-staff channels automatically.
+- [x] Conversation (department, all-staff, direct), ConversationMember (last read time) and Message entities. Create the department and all-staff channels automatically.
 - [ ] Screens: conversation list with unread badges, conversation view with paging, and a "new direct message" picker (DESIGN.md "Messages", "Conversation").
 - [ ] Home: the unread messages section.
 - [ ] Live delivery, and unread counts that update as messages arrive and are read.

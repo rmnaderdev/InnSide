@@ -1,4 +1,5 @@
 using System.Reflection;
+using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
 using InnSide.Web.Features.ShiftLog;
@@ -44,6 +45,12 @@ public sealed class InnSideDbContext(DbContextOptions<InnSideDbContext> options)
     public DbSet<ShiftNote> ShiftNotes => Set<ShiftNote>();
 
     public DbSet<ShiftNoteAcknowledgment> ShiftNoteAcknowledgments => Set<ShiftNoteAcknowledgment>();
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
+
+    public DbSet<Message> Messages => Set<Message>();
 
     /// <summary>
     /// Read by the tenant query filters each time a query runs. See <see cref="TenantContext"/>

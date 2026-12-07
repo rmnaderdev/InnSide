@@ -3,6 +3,7 @@ using InnSide.Web.Components;
 using InnSide.Web.Data;
 using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Auth;
+using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<DemoSeeder>();
 builder.Services.AddScoped<RequestService>();
 builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<ShiftNoteService>();
+builder.Services.AddScoped<ConversationService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddIdentityCookies();
@@ -89,6 +91,7 @@ app.MapPropertyEndpoints();
 app.MapRequestEndpoints();
 app.MapRoomEndpoints();
 app.MapShiftNoteEndpoints();
+app.MapConversationEndpoints();
 app.MapHub<InnSideHub>(ApiRoutes.Hub);
 
 app.MapRazorComponents<App>()

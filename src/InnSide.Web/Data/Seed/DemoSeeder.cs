@@ -42,6 +42,7 @@ public sealed class DemoSeeder(
             await EnsureRequestsAsync(property, departments, cancellationToken);
             await EnsureRoomUpdatesAsync(property, cancellationToken);
             await EnsureShiftNotesAsync(property, departments, cancellationToken);
+            await EnsureMessagesAsync(property, departments, cancellationToken);
         }
     }
 
@@ -365,6 +366,94 @@ public sealed class DemoSeeder(
 
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {Count} demo shift notes", DemoData.ShiftNotes.Count);
+    }
+
+    /// <summary>
+    /// The messages from docs/DESIGN.md, in the channels and in new direct messages. Messages have
+    /// no natural key either, so they're seeded only into a property that has none yet. Everyone
+    /// has read what's seeded, except the direct messages marked unread.
+    /// </summary>
+    private async Task EnsureMessagesAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        if (await db.Messages.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var users = await GetDemoUserIdsAsync(cancellationToken);
+        var channels = await db.Conversations
+            .Where(c => c.Kind != ConversationKind.Direct)
+            .ToDictionaryAsync(c => c.Key, cancellationToken);
+        var now = time.GetUtcNow();
+        var today = MessageDay(now, property.TimeZoneId);
+
+        foreach (var seed in DemoData.ChannelMessages)
+        {
+            var key = seed.Channel is { } kind ? ConversationKeys.Department(departments[kind].Id) : ConversationKeys.AllStaff;
+            channels[key].Messages.Add(NewMessage(users[seed.From], seed.DaysAgo, seed.At, seed.Text));
+        }
+
+        // Channels need no members to be seen. These rows only record that everyone has read them.
+        foreach (var channel in channels.Values)
+        {
+            foreach (var userId in users.Values)
+            {
+                channel.Members.Add(NewMember(userId, lastReadAt: now));
+            }
+        }
+
+        foreach (var seed in DemoData.DirectMessages)
+        {
+            var (from, to) = (users[seed.From], users[seed.To]);
+            var conversation = new Conversation
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                Kind = ConversationKind.Direct,
+                Key = ConversationKeys.Direct(from, to),
+            };
+            conversation.Members.Add(NewMember(from, lastReadAt: now));
+            conversation.Members.Add(NewMember(to, lastReadAt: seed.IsUnread ? null : now));
+            conversation.Messages.Add(NewMessage(from, seed.DaysAgo, seed.At, seed.Text));
+            db.Conversations.Add(conversation);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation(
+            "Seeded {Count} demo messages", DemoData.ChannelMessages.Count + DemoData.DirectMessages.Count);
+
+        Message NewMessage(Guid senderId, int daysAgo, TimeOnly at, string text) => new()
+        {
+            OrganizationId = property.OrganizationId,
+            PropertyId = property.Id,
+            SenderId = senderId,
+            Text = text,
+            CreatedAt = PropertyTime.ToUtc(today.AddDays(-daysAgo).ToDateTime(at), property.TimeZoneId),
+        };
+
+        ConversationMember NewMember(Guid userId, DateTimeOffset? lastReadAt) => new()
+        {
+            OrganizationId = property.OrganizationId,
+            PropertyId = property.Id,
+            UserId = userId,
+            LastReadAt = lastReadAt,
+        };
+    }
+
+    /// <summary>
+    /// The date the seeded messages call "today": today once the latest of today's messages (7:52 AM)
+    /// is past at the property, otherwise yesterday, so seeded messages are never in the future.
+    /// </summary>
+    private static DateOnly MessageDay(DateTimeOffset now, string timeZoneId)
+    {
+        var latestToday = DemoData.ChannelMessages.Where(m => m.DaysAgo == 0).Select(m => m.At)
+            .Concat(DemoData.DirectMessages.Where(m => m.DaysAgo == 0).Select(m => m.At))
+            .Max();
+        var local = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId)).DateTime;
+        var today = DateOnly.FromDateTime(local);
+
+        return TimeOnly.FromDateTime(local) >= latestToday ? today : today.AddDays(-1);
     }
 
     /// <summary>

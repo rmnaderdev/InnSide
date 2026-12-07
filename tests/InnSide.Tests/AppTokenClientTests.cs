@@ -11,28 +11,30 @@ namespace InnSide.Tests;
 /// </summary>
 public sealed class AppTokenClientTests(InnSideAppFactory factory)
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task Signing_in_keeps_a_token_that_every_request_then_carries()
     {
         var storage = new MemoryTokenStorage();
         var api = CreateAppClient(storage);
 
-        Assert.True(await api.LoginAsync(new LoginRequest { UserName = "maria", Password = DemoData.Password }));
+        Assert.True(await api.LoginAsync(new LoginRequest { UserName = "maria", Password = DemoData.Password }, CancellationToken));
 
         Assert.NotNull(storage.Token);
-        var me = await api.GetCurrentUserAsync();
+        var me = await api.GetCurrentUserAsync(CancellationToken);
         Assert.Equal("maria", me?.UserName);
-        Assert.Contains(await api.GetConversationsAsync(), c => c.Name == "Housekeeping");
+        Assert.Contains(await api.GetConversationsAsync(CancellationToken), c => c.Name == "Housekeeping");
     }
 
     [Fact]
     public async Task A_new_launch_signs_in_with_the_stored_token()
     {
         var storage = new MemoryTokenStorage();
-        Assert.True(await CreateAppClient(storage).DemoLoginAsync("alex"));
+        Assert.True(await CreateAppClient(storage).DemoLoginAsync("alex", CancellationToken));
 
         // A fresh client, as after the app restarts, reads the token from storage.
-        var me = await CreateAppClient(storage).GetCurrentUserAsync();
+        var me = await CreateAppClient(storage).GetCurrentUserAsync(CancellationToken);
 
         Assert.Equal("alex", me?.UserName);
     }
@@ -42,15 +44,15 @@ public sealed class AppTokenClientTests(InnSideAppFactory factory)
     {
         var storage = new MemoryTokenStorage();
         var api = CreateAppClient(storage);
-        Assert.True(await api.DemoLoginAsync("dave"));
+        Assert.True(await api.DemoLoginAsync("dave", CancellationToken));
 
-        await api.LogoutAsync();
+        await api.LogoutAsync(CancellationToken);
         Assert.Null(storage.Token);
-        Assert.Null(await api.GetCurrentUserAsync());
+        Assert.Null(await api.GetCurrentUserAsync(CancellationToken));
 
         // A token the server no longer accepts is dropped, so the app shows the sign-in page.
         await storage.SetAsync("expired-or-forged");
-        Assert.Null(await CreateAppClient(storage).GetCurrentUserAsync());
+        Assert.Null(await CreateAppClient(storage).GetCurrentUserAsync(CancellationToken));
         Assert.Null(storage.Token);
     }
 
@@ -59,7 +61,7 @@ public sealed class AppTokenClientTests(InnSideAppFactory factory)
     {
         var storage = new MemoryTokenStorage();
 
-        Assert.False(await CreateAppClient(storage).LoginAsync(new LoginRequest { UserName = "maria", Password = "wrong" }));
+        Assert.False(await CreateAppClient(storage).LoginAsync(new LoginRequest { UserName = "maria", Password = "wrong" }, CancellationToken));
         Assert.Null(storage.Token);
     }
 

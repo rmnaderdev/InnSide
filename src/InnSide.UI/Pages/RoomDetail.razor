@@ -13,7 +13,7 @@
    with an optional note, the "Also send to Maintenance" shortcut on Needs maintenance, and the
    room's history. Posting updates every open board; updates from others show up live. *@
 <div class="detail-page">
-    <DetailHeader Title="@($"Room {Number}")" Subtitle="@Subtitle" BackHref="@BackHref" BackLabel="Back to room board">
+    <DetailHeader Title="@($"Room {Number}")" Subtitle="@Subtitle" BackHref="@BackHref" BackLabel="@BackLabel">
         <Actions>
             @if (_detail is not null)
             {
@@ -158,12 +158,19 @@
 
     [Parameter] public string Number { get; set; } = "";
 
+    /// <summary>The request the user came from ("Update room 305" or "View room"), so Back returns to it.</summary>
+    [SupplyParameterFromQuery(Name = "request")] private int? FromRequest { get; set; }
+
     private CurrentUserDto Me => Auth.CurrentUser!;
 
     private string? Subtitle => _detail is null ? null : $"Floor {_detail.Room.Floor}";
 
-    /// <summary>The board, on this room's floor (phones show one floor at a time).</summary>
-    private string BackHref => _detail is null ? "rooms" : $"rooms?floor={_detail.Room.Floor}";
+    /// <summary>The request the user came from, or else the board on this room's floor (phones show one floor at a time).</summary>
+    private string BackHref => FromRequest is { } number ? $"requests/{number}"
+        : _detail is null ? "rooms"
+        : $"rooms?floor={_detail.Room.Floor}";
+
+    private string BackLabel => FromRequest is { } number ? $"Back to {RequestSummaryDto.FormatNumber(number)}" : "Back to room board";
 
     private bool SendsToMaintenance => _update.Status == RoomStatus.NeedsMaintenance && _alsoSendToMaintenance;
 

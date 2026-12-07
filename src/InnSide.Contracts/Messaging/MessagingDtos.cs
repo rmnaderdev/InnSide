@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using InnSide.Contracts.Properties;
 
@@ -39,3 +40,20 @@ public sealed record MessageDto(Guid Id, Guid ConversationId, UserSummaryDto Sen
 /// <summary>A page of a conversation's messages, oldest first.</summary>
 /// <param name="HasMore">Whether there are older messages before this page.</param>
 public sealed record MessagePageDto(IReadOnlyList<MessageDto> Messages, bool HasMore);
+
+/// <summary>Pushed when someone sends a message: to the whole property for a channel, and only to its two people for a direct message.</summary>
+public sealed record MessageCreatedEvent(MessageDto Message);
+
+public sealed class SendMessageDto
+{
+    [Required(ErrorMessage = "Write a message.")]
+    [StringLength(MessageLimits.TextMaxLength, ErrorMessage = "Keep messages under 1,000 characters.")]
+    public string Text { get; set; } = "";
+}
+
+/// <summary>Opens the direct message with someone, starting it if there isn't one yet.</summary>
+public sealed class StartDirectMessageDto
+{
+    [Required(ErrorMessage = "Choose who to message.")]
+    public Guid? UserId { get; set; }
+}

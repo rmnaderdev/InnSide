@@ -1,3 +1,4 @@
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
 using InnSide.Contracts.ShiftLog;
@@ -25,4 +26,10 @@ public interface IInnSideClient
     /// whether it's in the note's audience and still has to acknowledge it.
     /// </summary>
     Task ShiftNoteChanged(ShiftNoteChangedEvent change);
+
+    /// <summary>
+    /// Someone sent a message. A channel message goes to the whole property; a direct message goes
+    /// only to its two people. Each client works out whether it's unread.
+    /// </summary>
+    Task MessageCreated(MessageCreatedEvent created);
 }

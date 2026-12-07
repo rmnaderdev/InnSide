@@ -78,12 +78,18 @@ public static class ApiRoutes
         /// </summary>
         public const string Prefix = ApiPrefix + "/conversations";
 
+        /// <summary>POST: open the direct message with someone, starting it if there isn't one yet.</summary>
+        public const string Direct = Prefix + "/direct";
+
         public static string ById(Guid id) => $"{Prefix}/{id}";
 
         /// <summary>
         /// GET: the latest page of messages, oldest first. With the query parameter <c>before</c>
-        /// (a UTC time), the page of messages sent before then.
+        /// (a UTC time), the page of messages sent before then. POST: send a message.
         /// </summary>
         public static string Messages(Guid id) => $"{ById(id)}/messages";
+
+        /// <summary>POST: the signed-in user has read everything in the conversation so far.</summary>
+        public static string Read(Guid id) => $"{ById(id)}/read";
     }
 }

@@ -50,6 +50,7 @@ Notes:
 - The web app applies migrations on startup. Stop the AppHost before building or testing, or the running app locks `InnSide.Web/bin`.
 - Tests run on Microsoft.Testing.Platform (set in `global.json`) and need Docker running. All tests share one app and database (`InnSideAppFactory`), which starts once before any test, so tests that add data use unique names (see `OtherProperty`).
 - Demo users (password `Demo123!`) are seeded in Development and Demo; `Demo:Enabled` turns on the sign-in page's quick-login list.
+- CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`: it builds the AppHost and the test project one by one (not `InnSide.slnx`, which includes the MAUI app), checks for missing migrations with `dotnet ef migrations has-pending-model-changes`, and runs the tests on Testcontainers.
 
 Keep this section accurate if the scaffold ends up different.
 

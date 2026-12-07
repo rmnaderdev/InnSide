@@ -98,7 +98,8 @@ public sealed class ConversationService(
 
     /// <summary>
     /// Sends a message, and tells whoever can see the conversation. Sending also marks the
-    /// conversation read for the sender, up to their own message.
+    /// conversation read for the sender, up to their own message. The read position is saved first:
+    /// if that fails, nothing was sent and the user can simply try again, without a duplicate.
     /// </summary>
     public async Task<ServiceResult<MessageDto>> SendAsync(
         ClaimsPrincipal user, Guid id, SendMessageDto input, CancellationToken cancellationToken)
@@ -113,6 +114,9 @@ public sealed class ConversationService(
             return ConversationNotFound;
         }
 
+        var sentAt = Now();
+        await MoveReadPositionAsync(id, userId, conversation.OrganizationId, conversation.PropertyId, sentAt, cancellationToken);
+
         // The validation attributes have already checked the text is there and not too long.
         var message = new Message
         {
@@ -121,12 +125,10 @@ public sealed class ConversationService(
             ConversationId = id,
             SenderId = userId,
             Text = input.Text.Trim(),
-            CreatedAt = Now(),
+            CreatedAt = sentAt,
         };
         db.Messages.Add(message);
         await db.SaveChangesAsync(cancellationToken);
-
-        await MoveReadPositionAsync(id, userId, conversation.OrganizationId, conversation.PropertyId, message.CreatedAt, cancellationToken);
 
         var sender = await db.Users.AsNoTracking()
             .Include(u => u.Department)

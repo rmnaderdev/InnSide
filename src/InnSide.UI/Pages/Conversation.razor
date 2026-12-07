@@ -75,6 +75,7 @@
                             <div class="divider new">New</div>
                             break;
 
+                        @* As in the mockup: your own group shows its last time underneath, someone else's its first time on top. *@
                         case MessageGroup { IsMine: true } mine:
                             <div class="group mine">
                                 @foreach (var message in mine.Messages)
@@ -109,7 +110,7 @@
             <label for="composer-input" class="innside-visually-hidden">Message @_conversation.Name</label>
             <input id="composer-input" class="composer-input" type="text" autocomplete="off"
                    placeholder="@Placeholder" maxlength="@MessageLimits.TextMaxLength"
-                   @bind="_draft" @bind:event="oninput" disabled="@_sending" />
+                   @bind="_draft" @bind:event="oninput" />
             <button type="submit" class="send" aria-label="Send message" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))">
                 <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
             </button>
@@ -170,22 +171,33 @@
     /// </summary>
     private async Task OpenAsync()
     {
+        var id = Id;
         try
         {
-            var conversation = Api.GetConversationAsync(Id);
-            var page = Api.GetMessagesAsync(Id);
+            var conversation = Api.GetConversationAsync(id);
+            var page = Api.GetMessagesAsync(id);
+            var (loaded, messages) = (await conversation, await page);
 
-            _conversation = await conversation;
-            var messages = await page;
+            // Another conversation was opened while this one loaded.
+            if (id != Id)
+            {
+                return;
+            }
+
+            _conversation = loaded;
             _messages = messages is null ? [] : [.. messages.Messages];
             _hasMore = messages?.HasMore ?? false;
-            _lastReadAt = _conversation?.LastReadAt;
-            _loadedId = Id;
+            _lastReadAt = loaded?.LastReadAt;
+            _loadedId = id;
             _loadError = null;
         }
         catch (HttpRequestException)
         {
-            _loadError = "Couldn't load this conversation.";
+            if (id == Id)
+            {
+                _loadError = "Couldn't load this conversation.";
+            }
+
             return;
         }
 
@@ -195,12 +207,57 @@
         }
     }
 
+    /// <summary>
+    /// Catches up after the connection comes back: adds the messages sent meanwhile, and keeps the
+    /// "New" divider and any earlier pages the user loaded. If more than a page was missed, it starts
+    /// again from the latest page. If it can't reach the server, the screen stays as it was.
+    /// </summary>
+    private async Task CatchUpAsync()
+    {
+        var id = Id;
+        if (_loadedId != id || _conversation is null)
+        {
+            await OpenAsync();
+            return;
+        }
+
+        MessagePageDto? latest;
+        try
+        {
+            latest = await Api.GetMessagesAsync(id);
+        }
+        catch (HttpRequestException)
+        {
+            return;
+        }
+
+        if (id != Id || latest is null)
+        {
+            return;
+        }
+
+        var known = _messages.Select(m => m.Id).ToHashSet();
+        var missedSome = latest.HasMore && latest.Messages.Count > 0 && !latest.Messages.Any(m => known.Contains(m.Id));
+        if (missedSome)
+        {
+            _messages = [.. latest.Messages];
+            _hasMore = true;
+        }
+        else
+        {
+            _messages.AddRange(latest.Messages.Where(m => !known.Contains(m.Id)));
+            _messages.Sort((a, b) => a.CreatedAt.CompareTo(b.CreatedAt));
+        }
+
+        await MarkReadAsync();
+    }
+
     /// <summary>Everything on screen is read: clears this conversation's unread count, here and on the badge.</summary>
     private async Task MarkReadAsync()
     {
         try
         {
-            Alerts.MarkedRead(await Api.MarkConversationReadAsync(Id));
+            Alerts.MarkedRead(await Api.MarkConversationReadAsync(_loadedId ?? Id));
         }
         catch (Exception ex) when (ex is HttpRequestException or ApiProblemException)
         {
@@ -233,10 +290,18 @@
             return;
         }
 
+        var id = Id;
         _sending = true;
         try
         {
-            var sent = await Api.SendMessageAsync(Id, new SendMessageDto { Text = _draft });
+            var sent = await Api.SendMessageAsync(id, new SendMessageDto { Text = _draft });
+
+            // Another conversation may be open by now; this message belongs to the one it was sent in.
+            if (id != Id)
+            {
+                return;
+            }
+
             _draft = "";
 
             // The live event may have added it already.
@@ -259,10 +324,10 @@
         }
     }
 
-    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    /// <summary>For the reconnect callback, which doesn't re-render on its own.</summary>
     private async Task ReloadAsync()
     {
-        await OpenAsync();
+        await CatchUpAsync();
         StateHasChanged();
     }
 
@@ -273,10 +338,11 @@
             return;
         }
 
+        var id = Id;
         _loadingEarlier = true;
         try
         {
-            if (await Api.GetMessagesAsync(Id, before: _messages[0].CreatedAt) is { } earlier)
+            if (await Api.GetMessagesAsync(id, before: _messages[0].CreatedAt) is { } earlier && id == Id)
             {
                 _messages.InsertRange(0, earlier.Messages);
                 _hasMore = earlier.HasMore;

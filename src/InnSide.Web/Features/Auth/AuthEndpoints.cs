@@ -24,21 +24,39 @@ public static class AuthEndpoints
         return app;
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> LoginAsync(
+    /// <summary>
+    /// Signs in with a cookie, or with <c>?useTokens=true</c> (the MAUI app) returns a bearer token
+    /// as JSON (<see cref="BearerTokenDto"/>) instead.
+    /// </summary>
+    private static async Task<Results<NoContent, EmptyHttpResult, ProblemHttpResult>> LoginAsync(
         LoginRequest request,
+        bool? useTokens,
         SignInManager<AppUser> signInManager)
     {
+        UseScheme(signInManager, useTokens);
+
         // Demo accounts must not be locked out mid-pitch, so failed attempts don't count toward lockout.
         var result = await signInManager.PasswordSignInAsync(
             request.UserName, request.Password, isPersistent: true, lockoutOnFailure: false);
 
-        return result.Succeeded
-            ? TypedResults.NoContent()
-            : TypedResults.Problem("Wrong username or password.", statusCode: StatusCodes.Status401Unauthorized);
+        if (!result.Succeeded)
+        {
+            return TypedResults.Problem("Wrong username or password.", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        // With a token, signing in has already written it to the response.
+        if (useTokens == true)
+        {
+            return TypedResults.Empty;
+        }
+
+        return TypedResults.NoContent();
     }
 
-    private static async Task<Results<NoContent, NotFound>> DemoLoginAsync(
+    /// <summary>Signs in as a demo user, with a cookie or (<c>?useTokens=true</c>) a bearer token, like <see cref="LoginAsync"/>.</summary>
+    private static async Task<Results<NoContent, EmptyHttpResult, NotFound>> DemoLoginAsync(
         DemoLoginRequest request,
+        bool? useTokens,
         SignInManager<AppUser> signInManager,
         IOptions<DemoOptions> demo)
     {
@@ -53,9 +71,19 @@ public static class AuthEndpoints
             return TypedResults.NotFound();
         }
 
+        UseScheme(signInManager, useTokens);
         await signInManager.SignInAsync(user, isPersistent: true);
+        // With a token, signing in has already written it to the response.
+        if (useTokens == true)
+        {
+            return TypedResults.Empty;
+        }
+
         return TypedResults.NoContent();
     }
+
+    private static void UseScheme(SignInManager<AppUser> signInManager, bool? useTokens) =>
+        signInManager.AuthenticationScheme = useTokens == true ? IdentityConstants.BearerScheme : IdentityConstants.ApplicationScheme;
 
     private static async Task<Results<Ok<DemoAccountsDto>, NotFound>> GetDemoAccountsAsync(
         InnSideDbContext db,

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using InnSide.Contracts;
 using InnSide.Contracts.Auth;
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Contracts.Rooms;
@@ -154,6 +155,13 @@ public sealed class InnSideApiClient(HttpClient http)
     /// <summary>Acknowledges a must-read note, and returns it with the new acknowledgment.</summary>
     public Task<ShiftNoteDto> AcknowledgeShiftNoteAsync(Guid id, CancellationToken cancellationToken = default) =>
         PostAsync<ShiftNoteDto>(ApiRoutes.ShiftNotes.Acknowledge(id), body: null, cancellationToken);
+
+    /// <summary>
+    /// The signed-in user's conversations: All staff, their department's channel, the other
+    /// channels, then their direct messages, latest first.
+    /// </summary>
+    public async Task<List<ConversationSummaryDto>> GetConversationsAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<ConversationSummaryDto>>(ApiRoutes.Conversations.Prefix, cancellationToken) ?? [];
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

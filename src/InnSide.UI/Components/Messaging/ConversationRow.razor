@@ -1,0 +1,36 @@
+@inject PropertyClock Clock
+
+@* One row of the Messages list (docs/DESIGN.md "Messages"): icon or avatar, the name (with the
+   department for a direct message), the time, a preview of the latest message and the unread
+   count. Unread rows are bold. Place inside a card; rows divide themselves. *@
+<a class="row @(Unread ? "unread" : null)" href="@MessageText.Href(Conversation)">
+    <ConversationIcon Conversation="Conversation" />
+    <span class="body">
+        <span class="top">
+            <span class="name">@Conversation.Name</span>
+            @if (Conversation.OtherPerson is { } person)
+            {
+                <span class="department">@person.Department.Name</span>
+            }
+            @if (Conversation.LastMessage is { } last)
+            {
+                <span class="time">@MessageText.ListTime(Clock, last.CreatedAt)</span>
+            }
+        </span>
+        <span class="bottom">
+            <span class="preview">@MessageText.Preview(Conversation, ViewerId)</span>
+            @if (Unread)
+            {
+                <span class="count" aria-label="@($"{Conversation.UnreadCount} unread")">@NavItems.BadgeText(Conversation.UnreadCount)</span>
+            }
+        </span>
+    </span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public ConversationSummaryDto Conversation { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+
+    private bool Unread => Conversation.UnreadCount > 0;
+}

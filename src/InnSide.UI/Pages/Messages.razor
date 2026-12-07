@@ -1,6 +1,92 @@
 @page "/messages"
+@implements IDisposable
+@inject MessageAlerts Alerts
+@inject AuthSession Auth
+@inject PropertyClock Clock
 
 <PageTitle>Messages · InnSide</PageTitle>
 
-<PageHeader Title="Messages" />
-<ComingSoon>Channels and direct messages will show up here.</ComingSoon>
+@* The Messages list (docs/DESIGN.md "Messages"): channels, then direct messages, each with its
+   latest message and unread count. MessageAlerts keeps the list live for the whole session. *@
+<div class="messages-page">
+    <PageHeader Title="Messages" />
+
+    @if (!Alerts.IsLoaded)
+    {
+        @if (_loadFailed)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">
+                Couldn't load your messages.
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="LoadAsync">Try again</MudButton>
+            </MudAlert>
+        }
+        else
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+    }
+    else
+    {
+        var conversations = Alerts.Conversations;
+        var directMessages = conversations.Where(c => c.Kind == ConversationKind.Direct).ToList();
+
+        <div class="lists">
+            <h2 class="group-heading">Channels</h2>
+            <div class="group">
+                @foreach (var channel in conversations.Where(c => c.Kind != ConversationKind.Direct))
+                {
+                    <ConversationRow @key="channel.Id" Conversation="channel" ViewerId="Me.Id" />
+                }
+            </div>
+
+            <h2 class="group-heading">Direct messages</h2>
+            @if (directMessages.Count == 0)
+            {
+                <div class="empty">No direct messages yet.</div>
+            }
+            else
+            {
+                <div class="group">
+                    @foreach (var direct in directMessages)
+                    {
+                        <ConversationRow @key="direct.Id" Conversation="direct" ViewerId="Me.Id" />
+                    }
+                </div>
+            }
+
+            <p class="footer">Direct messages are private between the two of you.</p>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _loadFailed;
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Alerts.Changed += Refresh;
+        Clock.MinuteElapsed += Refresh;
+
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// Loads the list fresh. MessageAlerts keeps it live, but a reload on opening the page also
+    /// picks up anything a missed event left out.
+    /// </summary>
+    private async Task LoadAsync()
+    {
+        await Alerts.ReloadAsync();
+        _loadFailed = !Alerts.IsLoaded;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Alerts.Changed -= Refresh;
+        Clock.MinuteElapsed -= Refresh;
+    }
+}

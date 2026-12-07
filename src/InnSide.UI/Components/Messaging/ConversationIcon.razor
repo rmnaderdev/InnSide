@@ -1,0 +1,23 @@
+@* A conversation's picture (docs/DESIGN.md "Messages"): a channel's icon on its department's tint,
+   in a rounded square (people for All staff, a hash for a department), or the other person's avatar. *@
+@if (Conversation.OtherPerson is { } person)
+{
+    <UserAvatar Name="@person.DisplayName" Department="person.Department.Kind" Size="Size" />
+}
+else
+{
+    <span class="channel-icon @DepartmentClass" style="--icon-size: @(Size)px" aria-hidden="true">
+        <MudIcon Icon="@(Conversation.Kind == ConversationKind.AllStaff ? Icons.Material.Outlined.Groups : Icons.Material.Filled.Tag)" Class="glyph" />
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public ConversationSummaryDto Conversation { get; set; } = null!;
+
+    /// <summary>Width and height in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 40;
+
+    private string DepartmentClass => Conversation.Department is { } department
+        ? DepartmentStyles.CssClass(department.Kind)
+        : DepartmentStyles.AllStaff;
+}

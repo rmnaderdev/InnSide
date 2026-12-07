@@ -131,6 +131,32 @@ public static class DemoData
             "Lobby restroom ran out of paper towels. Restocked from laundry, so the cart needs refilling."),
     ];
 
+    /// <summary>
+    /// The channel messages from docs/DESIGN.md. "Today" is this morning, or yesterday morning if
+    /// the seed runs before the latest of them (see <c>DemoSeeder</c>). Everyone has read them all.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoChannelMessage> ChannelMessages =
+    [
+        new(Channel: null, "jordan", DaysAgo: 1, new TimeOnly(21, 35), "Fire alarm test Monday at 10 AM"),
+        new(DepartmentKind.Housekeeping, "jordan", DaysAgo: 0, new TimeOnly(6, 55), "Inspection walk at 10, floors 2 and 3."),
+        new(DepartmentKind.Housekeeping, "jordan", DaysAgo: 0, new TimeOnly(6, 55, 40), "Maria, can you start with 3?"),
+        new(DepartmentKind.Housekeeping, "maria", DaysAgo: 0, new TimeOnly(7, 2), "On it. Starting on 3 now."),
+        new(DepartmentKind.FrontDesk, "alex", DaysAgo: 0, new TimeOnly(7, 20), "312 late checkout approved for 1 PM"),
+        new(DepartmentKind.Maintenance, "dave", DaysAgo: 1, new TimeOnly(14, 20), "Ice machine part arrives Tuesday"),
+        new(DepartmentKind.Management, "jordan", DaysAgo: 2, new TimeOnly(11, 0), "Holiday schedule draft is posted"),
+    ];
+
+    /// <summary>
+    /// The direct messages from docs/DESIGN.md, one for each pair of people. Alex's question is the
+    /// only seeded message anyone hasn't read: Maria starts with one unread.
+    /// </summary>
+    public static readonly IReadOnlyList<DemoDirectMessage> DirectMessages =
+    [
+        new("alex", "maria", DaysAgo: 0, new TimeOnly(7, 52), "Is 210 likely ready by noon?", IsUnread: true),
+        new("maria", "dave", DaysAgo: 0, new TimeOnly(7, 35), "Thanks, towels are down in 211"),
+        new("jordan", "maria", DaysAgo: 1, new TimeOnly(13, 45), "Great work on the inspection."),
+    ];
+
     private static TimeSpan Ago(int hours, int minutes) => new(hours, minutes, 0);
 }
 
@@ -184,3 +210,16 @@ public sealed record DemoShiftNote(
 /// <param name="User">The username of whoever acknowledged it.</param>
 /// <param name="After">How long after the note was written.</param>
 public sealed record DemoAcknowledgment(string User, TimeSpan After);
+
+/// <param name="Channel">The department whose channel it's in, or null for All staff.</param>
+/// <param name="From">The sender's username.</param>
+/// <param name="DaysAgo">0 for the seed's "today", 1 for the day before, and so on.</param>
+/// <param name="At">The property-local clock time it was sent.</param>
+public sealed record DemoChannelMessage(DepartmentKind? Channel, string From, int DaysAgo, TimeOnly At, string Text);
+
+/// <param name="From">The sender's username.</param>
+/// <param name="To">The other person's username.</param>
+/// <param name="DaysAgo">0 for the seed's "today", 1 for the day before, and so on.</param>
+/// <param name="At">The property-local clock time it was sent.</param>
+/// <param name="IsUnread">Whether <paramref name="To"/> hasn't read it yet.</param>
+public sealed record DemoDirectMessage(string From, string To, int DaysAgo, TimeOnly At, string Text, bool IsUnread = false);

@@ -139,7 +139,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [ ] Screens: conversation list with unread badges, conversation view with paging, and a "new direct message" picker (DESIGN.md "Messages", "Conversation").
 - [ ] Home: the unread messages section.
 - [ ] Live delivery, and unread counts that update as messages arrive and are read.
-- [ ] Seed the channel and direct messages from DESIGN.md.
+- [x] Seed the channel and direct messages from DESIGN.md.
 - **Done when:** messages appear live for both people, and unread badges are correct after switching between conversations.
 
 ### Phase 6: MAUI app (stretch)

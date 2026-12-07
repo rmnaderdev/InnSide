@@ -69,4 +69,21 @@ public static class ApiRoutes
 
         public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
     }
+
+    public static class Conversations
+    {
+        /// <summary>
+        /// The signed-in user's conversations: All staff, their department's channel, the other
+        /// channels, then their direct messages, latest first.
+        /// </summary>
+        public const string Prefix = ApiPrefix + "/conversations";
+
+        public static string ById(Guid id) => $"{Prefix}/{id}";
+
+        /// <summary>
+        /// GET: the latest page of messages, oldest first. With the query parameter <c>before</c>
+        /// (a UTC time), the page of messages sent before then.
+        /// </summary>
+        public static string Messages(Guid id) => $"{ById(id)}/messages";
+    }
 }

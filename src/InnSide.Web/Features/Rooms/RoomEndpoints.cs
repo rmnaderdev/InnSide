@@ -28,21 +28,6 @@ public static class RoomEndpoints
             : TypedResults.NotFound();
 
     private static async Task<Results<Ok<RoomUpdatePostedDto>, ProblemHttpResult>> PostUpdateAsync(
-        string number, PostRoomUpdateDto input, ClaimsPrincipal user, RoomService service, CancellationToken cancellationToken)
-    {
-        var result = await service.PostUpdateAsync(user, number, input, cancellationToken);
-        return result.Posted is { } posted ? TypedResults.Ok(posted) : ToProblem(result.Failure!);
-    }
-
-    /// <summary>Every failure carries a human-readable <c>detail</c> that the app shows as is.</summary>
-    private static ProblemHttpResult ToProblem(RoomUpdateFailure failure) => failure.Kind switch
-    {
-        RoomUpdateFailureKind.NotFound => TypedResults.Problem(failure.Message, statusCode: StatusCodes.Status404NotFound),
-        _ => TypedResults.Problem(
-            new HttpValidationProblemDetails(new Dictionary<string, string[]> { [failure.Field ?? ""] = [failure.Message] })
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Detail = failure.Message,
-            }),
-    };
+        string number, PostRoomUpdateDto input, ClaimsPrincipal user, RoomService service, CancellationToken cancellationToken) =>
+        (await service.PostUpdateAsync(user, number, input, cancellationToken)).ToOk();
 }

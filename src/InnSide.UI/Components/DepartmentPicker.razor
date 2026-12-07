@@ -1,0 +1,40 @@
+@* Who a request or note is for: one button per department in its colors (docs/DESIGN.md
+   "Departments"), two to a row. With IncludeEveryone, "Everyone" comes first and is null. *@
+<div class="departments" role="group" aria-labelledby="@LabelledBy">
+    @if (IncludeEveryone)
+    {
+        <button type="button" disabled="@Disabled" class="department @DepartmentStyles.AllStaff @(Value is null ? "selected" : null)"
+                aria-pressed="@(Value is null ? "true" : "false")" @onclick="() => SelectAsync(null)">
+            <span class="dot" aria-hidden="true"></span>
+            Everyone
+        </button>
+    }
+    @foreach (var department in Departments)
+    {
+        var selected = Value == department.Id;
+        <button type="button" disabled="@Disabled"
+                class="department @DepartmentStyles.CssClass(department.Kind) @(selected ? "selected" : null)"
+                aria-pressed="@(selected ? "true" : "false")" @onclick="() => SelectAsync(department.Id)">
+            <span class="dot" aria-hidden="true"></span>
+            @department.Name
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DepartmentDto> Departments { get; set; } = [];
+
+    /// <summary>The chosen department. Null means none yet, or Everyone with <see cref="IncludeEveryone"/>.</summary>
+    [Parameter] public Guid? Value { get; set; }
+
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+    [Parameter] public bool IncludeEveryone { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The id of the label that names the group.</summary>
+    [Parameter] public string? LabelledBy { get; set; }
+
+    private Task SelectAsync(Guid? value) => ValueChanged.InvokeAsync(value);
+}

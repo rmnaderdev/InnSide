@@ -43,19 +43,19 @@ public sealed class RoomService(
     /// Posts a status, a note, or both. With Needs maintenance, it can also send Maintenance a
     /// Normal request for the room, titled with the note.
     /// </summary>
-    public async Task<RoomUpdateResult> PostUpdateAsync(
+    public async Task<ServiceResult<RoomUpdatePostedDto>> PostUpdateAsync(
         ClaimsPrincipal user, string number, PostRoomUpdateDto input, CancellationToken cancellationToken)
     {
         var room = await db.Locations.SingleOrDefaultAsync(l => l.Kind == LocationKind.Room && l.Name == number, cancellationToken);
         if (room is null)
         {
-            return RoomUpdateResult.NotFound();
+            return ServiceFailure.NotFound("That room doesn't exist.");
         }
 
         var note = input.TrimmedNote;
         if (input.Status is null && note is null)
         {
-            return RoomUpdateResult.Invalid(nameof(PostRoomUpdateDto.Status), "Choose a status or write a note.");
+            return ServiceFailure.Invalid(nameof(PostRoomUpdateDto.Status), "Choose a status or write a note.");
         }
 
         Department? maintenance = null;
@@ -63,14 +63,14 @@ public sealed class RoomService(
         {
             if (input.Status != RoomStatus.NeedsMaintenance)
             {
-                return RoomUpdateResult.Invalid(
+                return ServiceFailure.Invalid(
                     nameof(PostRoomUpdateDto.SendToMaintenance), "Only Needs maintenance can send a request to Maintenance.");
             }
 
             maintenance = await db.Departments.FirstOrDefaultAsync(d => d.Kind == DepartmentKind.Maintenance, cancellationToken);
             if (maintenance is null)
             {
-                return RoomUpdateResult.Invalid(
+                return ServiceFailure.Invalid(
                     nameof(PostRoomUpdateDto.SendToMaintenance), "There's no Maintenance department to send this to.");
             }
         }
@@ -105,10 +105,10 @@ public sealed class RoomService(
 
             if (created.Failure is { } failure)
             {
-                return RoomUpdateResult.Invalid(failure.Field ?? "", failure.Message);
+                return ServiceFailure.Invalid(failure.Field ?? "", failure.Message);
             }
 
-            maintenanceRequest = created.Request!.Request;
+            maintenanceRequest = created.Value!.Request;
         }
 
         return await PublishAsync(room, maintenanceRequest, cancellationToken);
@@ -169,7 +169,7 @@ public sealed class RoomService(
     }
 
     /// <summary>Tells the property about the room's new state, and returns it with its history.</summary>
-    private async Task<RoomUpdateResult> PublishAsync(
+    private async Task<ServiceResult<RoomUpdatePostedDto>> PublishAsync(
         Location room, RequestSummaryDto? maintenanceRequest, CancellationToken cancellationToken)
     {
         var summary = (await GetRoomsAsync(l => l.Id == room.Id, cancellationToken)).Single();
@@ -185,27 +185,6 @@ public sealed class RoomService(
         }
 
         var detail = new RoomDetailDto(summary, await GetHistoryAsync(room.Id, cancellationToken));
-        return RoomUpdateResult.Success(new RoomUpdatePostedDto(detail, maintenanceRequest));
+        return new RoomUpdatePostedDto(detail, maintenanceRequest);
     }
-}
-
-public enum RoomUpdateFailureKind
-{
-    NotFound,
-    Invalid,
-}
-
-/// <param name="Field">For <see cref="RoomUpdateFailureKind.Invalid"/>: the input field at fault.</param>
-public sealed record RoomUpdateFailure(RoomUpdateFailureKind Kind, string Message, string? Field = null);
-
-/// <summary>Either the room after the update, or why the update wasn't posted.</summary>
-public sealed record RoomUpdateResult(RoomUpdatePostedDto? Posted, RoomUpdateFailure? Failure)
-{
-    public static RoomUpdateResult Success(RoomUpdatePostedDto posted) => new(posted, null);
-
-    public static RoomUpdateResult NotFound() =>
-        new(null, new RoomUpdateFailure(RoomUpdateFailureKind.NotFound, "That room doesn't exist."));
-
-    public static RoomUpdateResult Invalid(string field, string message) =>
-        new(null, new RoomUpdateFailure(RoomUpdateFailureKind.Invalid, message, field));
 }

@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206164734_RoomUpdates";
+    public override string LastMigrationId => "20261206232531_ShiftNotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -444,6 +444,86 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RoomUpdates");
             });
 
+        modelBuilder.Entity("InnSide.Web.Features.ShiftLog.ShiftNote", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("AudienceDepartmentId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsMustRead")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("ShiftDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("ShiftDefinitionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AudienceDepartmentId");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("ShiftDefinitionId");
+
+                b.HasIndex("PropertyId", "CreatedAt");
+
+                b.HasIndex("PropertyId", "ShiftDate");
+
+                b.ToTable("ShiftNotes");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.ShiftLog.ShiftNoteAcknowledgment", b =>
+            {
+                b.Property<Guid>("ShiftNoteId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("AcknowledgedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("ShiftNoteId", "UserId");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("ShiftNoteAcknowledgments");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 var id = b.Property<int>("Id")
@@ -697,6 +777,73 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Author");
             });
 
+        modelBuilder.Entity("InnSide.Web.Features.ShiftLog.ShiftNote", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Department", "AudienceDepartment")
+                    .WithMany()
+                    .HasForeignKey("AudienceDepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("InnSide.Web.Data.AppUser", "Author")
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.ShiftDefinition", "ShiftDefinition")
+                    .WithMany()
+                    .HasForeignKey("ShiftDefinitionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("AudienceDepartment");
+
+                b.Navigation("Author");
+
+                b.Navigation("ShiftDefinition");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.ShiftLog.ShiftNoteAcknowledgment", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Features.ShiftLog.ShiftNote", null)
+                    .WithMany("Acknowledgments")
+                    .HasForeignKey("ShiftNoteId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 b.HasOne("InnSide.Web.Data.AppUser", null)
@@ -727,6 +874,11 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>
             {
                 b.Navigation("Comments");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.ShiftLog.ShiftNote", b =>
+            {
+                b.Navigation("Acknowledgments");
             });
 #pragma warning restore 612, 618
     }

@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<NavBadges>();
         services.AddScoped<ToastService>();
         services.AddScoped<RequestAlerts>();
+        services.AddScoped<ShiftLogAlerts>();
         services.AddScoped<NewRequestLauncher>();
 
         return services;

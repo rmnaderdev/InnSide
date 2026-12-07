@@ -1,0 +1,37 @@
+@typeparam TValue
+
+@* A filter on the Shift log: a rounded chip showing the current choice, which opens a menu of the
+   others (docs/DESIGN.md "Shift log"). It's tinted when it isn't on its first (default) option.
+   The menu's own button is the chip; custom activator content would nest a button in MudMenu's
+   role="button" wrapper. *@
+<span class="filter-chip @(IsDefault ? null : "active")">
+    <MudMenu Label="@CurrentLabel" EndIcon="@Icons.Material.Filled.ExpandMore" Variant="Variant.Outlined"
+             AriaLabel="@($"{AriaLabel}: {CurrentLabel}")" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft"
+             Dense="true" Ripple="false">
+        @foreach (var item in Items)
+        {
+            var selected = EqualityComparer<TValue>.Default.Equals(item.Value, Value);
+            <MudMenuItem Icon="@(selected ? Icons.Material.Filled.Check : null)" IconColor="Color.Primary"
+                         OnClick="() => ValueChanged.InvokeAsync(item.Value)">
+                @item.Label
+            </MudMenuItem>
+        }
+    </MudMenu>
+</span>
+
+@code {
+    /// <summary>The choices, with the default (no filter) first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<SegmentedItem<TValue>> Items { get; set; } = [];
+
+    [Parameter] public TValue Value { get; set; } = default!;
+
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+
+    /// <summary>What the filter is, for screen readers, e.g. "Shift".</summary>
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = "";
+
+    private bool IsDefault => Items.Count == 0 || EqualityComparer<TValue>.Default.Equals(Items[0].Value, Value);
+
+    private string CurrentLabel =>
+        Items.FirstOrDefault(i => EqualityComparer<TValue>.Default.Equals(i.Value, Value))?.Label ?? Items.FirstOrDefault()?.Label ?? "";
+}

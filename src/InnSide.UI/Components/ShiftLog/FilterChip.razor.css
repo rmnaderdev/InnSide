@@ -1,0 +1,44 @@
+.filter-chip {
+    flex-shrink: 0;
+}
+
+/* MudMenu's outlined button, reshaped into a 36px pill (the Shift log mockup's filter chips). */
+.filter-chip ::deep .mud-button-root {
+    height: 36px;
+    min-width: 0;
+    padding: 0 10px 0 12px;
+    border-radius: 18px;
+    border: 1px solid var(--innside-input-border);
+    background: var(--innside-surface);
+    color: var(--innside-text);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+.filter-chip ::deep .mud-button-root:hover {
+    border-color: var(--innside-icon-muted);
+    background: var(--innside-surface);
+}
+
+.filter-chip ::deep .mud-button-root:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+.filter-chip.active ::deep .mud-button-root {
+    background: var(--innside-primary-tint);
+    border-color: var(--innside-primary);
+    color: var(--innside-primary-dark);
+}
+
+.filter-chip ::deep .mud-button-icon-end {
+    margin-left: 4px;
+    margin-right: 0;
+}
+
+.filter-chip ::deep .mud-button-icon-end .mud-icon-root {
+    font-size: 16px;
+}

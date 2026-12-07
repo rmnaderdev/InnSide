@@ -1,7 +1,9 @@
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
+using InnSide.Web.Features.ShiftLog;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +38,7 @@ public sealed class DemoSeeder(
             await EnsureUsersAsync(property, departments);
             await EnsureRequestsAsync(property, departments, cancellationToken);
             await EnsureRoomUpdatesAsync(property, cancellationToken);
+            await EnsureShiftNotesAsync(property, departments, cancellationToken);
         }
     }
 
@@ -268,6 +271,75 @@ public sealed class DemoSeeder(
 
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Seeded {Count} demo room updates", DemoData.RoomUpdates.Count);
+    }
+
+    /// <summary>
+    /// Shift notes have no natural key either, so they're seeded only into a property that has none
+    /// yet. Their times are relative to last night, and each one is filed under the shift running
+    /// when it was written, the same way the app files new notes.
+    /// </summary>
+    private async Task EnsureShiftNotesAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        if (await db.ShiftNotes.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var users = await GetDemoUserIdsAsync(cancellationToken);
+        var shifts = await db.ShiftDefinitions
+            .Select(s => new { s.Id, Shift = new ShiftDto(s.Name, s.StartTime, s.EndTime) })
+            .ToListAsync(cancellationToken);
+        var lastNight = LastNightDate(time.GetUtcNow(), property.TimeZoneId);
+
+        foreach (var seed in DemoData.ShiftNotes)
+        {
+            var createdAt = PropertyTime.ToUtc(lastNight.AddDays(seed.Day).ToDateTime(seed.At), property.TimeZoneId);
+            var shift = PropertyTime.CurrentShift(createdAt, property.TimeZoneId, shifts.Select(s => s.Shift))
+                ?? throw new InvalidOperationException($"No demo shift covers {seed.At} for the note by {seed.Author}.");
+
+            var note = new ShiftNote
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                ShiftDefinitionId = shifts.Single(s => s.Shift == shift.Shift).Id,
+                ShiftDate = shift.ShiftDate,
+                AudienceDepartmentId = seed.To is { } to ? departments[to].Id : null,
+                Text = seed.Text,
+                IsMustRead = seed.IsMustRead,
+                AuthorId = users[seed.Author],
+                CreatedAt = createdAt,
+            };
+
+            foreach (var acknowledgment in seed.Acknowledgments ?? [])
+            {
+                note.Acknowledgments.Add(new ShiftNoteAcknowledgment
+                {
+                    OrganizationId = property.OrganizationId,
+                    PropertyId = property.Id,
+                    UserId = users[acknowledgment.User],
+                    AcknowledgedAt = createdAt + acknowledgment.After,
+                });
+            }
+
+            db.ShiftNotes.Add(note);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded {Count} demo shift notes", DemoData.ShiftNotes.Count);
+    }
+
+    /// <summary>
+    /// The date the latest Night shift that has ended started on. During the day that's yesterday;
+    /// while a Night shift is still running it's the night before, so seeded notes are never in the future.
+    /// </summary>
+    private static DateOnly LastNightDate(DateTimeOffset now, string timeZoneId)
+    {
+        var nightEnd = DemoData.Shifts.Single(s => s.Name == "Night").End;
+        var local = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId)).DateTime;
+        var today = DateOnly.FromDateTime(local);
+
+        return TimeOnly.FromDateTime(local) >= nightEnd ? today.AddDays(-1) : today.AddDays(-2);
     }
 
     /// <summary>The demo users' ids, by username.</summary>

@@ -1,0 +1,22 @@
+@* Who has acknowledged a must-read note: overlapping avatars, then "Dave and Jordan · 2 of 4
+   acknowledged" (docs/DESIGN.md "Shift log"). The author sees this too. *@
+<div class="acknowledged-by">
+    @if (Note.Acknowledgments.Count > 0)
+    {
+        <span class="avatars" aria-hidden="true">
+            @foreach (var acknowledgment in Note.Acknowledgments.OrderBy(a => a.User.Id == ViewerId).Take(MaxAvatars))
+            {
+                <UserAvatar Name="@acknowledgment.User.DisplayName" Department="acknowledgment.User.Department.Kind" Size="26" />
+            }
+        </span>
+    }
+    <span class="summary">@ShiftNoteText.Acknowledged(Note, ViewerId)</span>
+</div>
+
+@code {
+    private const int MaxAvatars = 4;
+
+    [Parameter, EditorRequired] public ShiftNoteDto Note { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Guid ViewerId { get; set; }
+}

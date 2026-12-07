@@ -1,0 +1,18 @@
+@* The top of a form sheet (docs/DESIGN.md "New request"): a drag handle on phones, the title and a
+   close button. It stays put while the form scrolls. Open the sheet with ShowSheetAsync. *@
+<div class="sheet-header">
+    <span class="handle innside-phone-only" aria-hidden="true"></span>
+    <div class="title-row">
+        <h2 id="@TitleId" class="title">@Title</h2>
+        <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Close" OnClick="OnClose" Class="close" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The heading's id, for the dialog's <c>AriaLabelledBy</c>.</summary>
+    [Parameter, EditorRequired] public string TitleId { get; set; } = "";
+
+    [Parameter] public EventCallback OnClose { get; set; }
+}

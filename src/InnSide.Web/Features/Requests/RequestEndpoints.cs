@@ -41,41 +41,24 @@ public static class RequestEndpoints
         CreateRequestDto input, ClaimsPrincipal user, RequestService service, CancellationToken cancellationToken)
     {
         var result = await service.CreateAsync(user, input, cancellationToken);
-        return result.Request is { } request
+        return result.Value is { } request
             ? TypedResults.Created(ApiRoutes.Requests.ByNumber(request.Request.Number), request)
-            : ToProblem(result.Failure!);
+            : result.Failure!.ToProblem();
     }
 
     private static async Task<Results<Ok<RequestDetailDto>, ProblemHttpResult>> ClaimAsync(
         int number, ClaimsPrincipal user, RequestService service, CancellationToken cancellationToken) =>
-        ToResult(await service.ClaimAsync(user, number, cancellationToken));
+        (await service.ClaimAsync(user, number, cancellationToken)).ToOk();
 
     private static async Task<Results<Ok<RequestDetailDto>, ProblemHttpResult>> CompleteAsync(
         int number, ClaimsPrincipal user, RequestService service, CancellationToken cancellationToken) =>
-        ToResult(await service.CompleteAsync(user, number, cancellationToken));
+        (await service.CompleteAsync(user, number, cancellationToken)).ToOk();
 
     private static async Task<Results<Ok<RequestDetailDto>, ProblemHttpResult>> CancelAsync(
         int number, ClaimsPrincipal user, RequestService service, CancellationToken cancellationToken) =>
-        ToResult(await service.CancelAsync(user, number, cancellationToken));
+        (await service.CancelAsync(user, number, cancellationToken)).ToOk();
 
     private static async Task<Results<Ok<RequestDetailDto>, ProblemHttpResult>> AddCommentAsync(
         int number, AddRequestCommentDto input, ClaimsPrincipal user, RequestService service, CancellationToken cancellationToken) =>
-        ToResult(await service.AddCommentAsync(user, number, input, cancellationToken));
-
-    private static Results<Ok<RequestDetailDto>, ProblemHttpResult> ToResult(RequestResult result) =>
-        result.Request is { } request ? TypedResults.Ok(request) : ToProblem(result.Failure!);
-
-    /// <summary>Every failure carries a human-readable <c>detail</c> that the app shows as is.</summary>
-    private static ProblemHttpResult ToProblem(RequestFailure failure) => failure.Kind switch
-    {
-        RequestFailureKind.Invalid => TypedResults.Problem(
-            new HttpValidationProblemDetails(new Dictionary<string, string[]> { [failure.Field ?? ""] = [failure.Message] })
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Detail = failure.Message,
-            }),
-        RequestFailureKind.NotFound => TypedResults.Problem(failure.Message, statusCode: StatusCodes.Status404NotFound),
-        RequestFailureKind.Forbidden => TypedResults.Problem(failure.Message, statusCode: StatusCodes.Status403Forbidden),
-        _ => TypedResults.Problem(failure.Message, statusCode: StatusCodes.Status409Conflict),
-    };
+        (await service.AddCommentAsync(user, number, input, cancellationToken)).ToOk();
 }

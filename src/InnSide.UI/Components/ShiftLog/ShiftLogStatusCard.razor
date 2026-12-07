@@ -1,0 +1,30 @@
+@implements IDisposable
+@inject ShiftLogAlerts Alerts
+
+@* The desktop room board's shift log card (docs/DESIGN.md "App shell", Desktop.dc.html): whether
+   the user has must-read notes to acknowledge. It links to the Shift log either way. *@
+@if (Alerts.IsLoaded)
+{
+    var count = Alerts.Pending.Count;
+    <a class="status-card" href="shift-log">
+        @if (count > 0)
+        {
+            <span class="badge pending" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.PushPin" Class="icon" /></span>
+            <span class="text"><strong>Shift log:</strong> @count must-read @(count == 1 ? "note" : "notes") to review</span>
+        }
+        else
+        {
+            <span class="badge done" aria-hidden="true"><MudIcon Icon="@Icons.Material.Filled.DoneAll" Class="icon" /></span>
+            <span class="text"><strong>Shift log:</strong> you've read every must-read note</span>
+        }
+        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="chevron" />
+    </a>
+}
+
+@code {
+    protected override void OnInitialized() => Alerts.PendingChanged += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Alerts.PendingChanged -= Refresh;
+}

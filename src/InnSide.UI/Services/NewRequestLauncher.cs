@@ -17,18 +17,7 @@ public sealed class NewRequestLauncher(
 {
     public async Task OpenAsync()
     {
-        var desktop = await viewport.IsMediaQueryMatchAsync("(min-width: 960px)");
-        var options = new DialogOptions
-        {
-            Position = desktop ? DialogPosition.Center : DialogPosition.BottomCenter,
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true,
-            NoHeader = true,
-            CloseOnEscapeKey = true,
-            BackdropClick = true,
-        };
-
-        var dialog = await dialogs.ShowAsync<NewRequestDialog>("New request", options);
+        var dialog = await dialogs.ShowSheetAsync<NewRequestDialog>(viewport, "New request");
         if (await dialog.Result is { Canceled: false, Data: RequestDetailDto created })
         {
             var request = created.Request;

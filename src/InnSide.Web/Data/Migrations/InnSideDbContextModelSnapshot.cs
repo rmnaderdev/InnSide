@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206232531_ShiftNotes";
+    public override string LastMigrationId => "20261207022625_Messaging";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -271,6 +271,111 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ShiftDefinitions");
             });
 
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.Conversation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("DepartmentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DepartmentId");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId", "Key")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Conversations_PropertyId_Key");
+
+                b.ToTable("Conversations");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.ConversationMember", b =>
+            {
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("LastReadAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("ConversationId", "UserId");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("ConversationMembers");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.Message", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SenderId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("SenderId");
+
+                b.HasIndex("ConversationId", "CreatedAt");
+
+                b.ToTable("Messages");
+            });
+
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>
             {
                 b.Property<Guid>("Id")
@@ -513,7 +618,8 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("PropertyId")
                     .HasColumnType("uuid");
 
-                b.HasKey("ShiftNoteId", "UserId");
+                b.HasKey("ShiftNoteId", "UserId")
+                    .HasName("PK_ShiftNoteAcknowledgments");
 
                 b.HasIndex("OrganizationId");
 
@@ -665,6 +771,86 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PropertyId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.Conversation", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Department", "Department")
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Department");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.ConversationMember", b =>
+            {
+                b.HasOne("InnSide.Web.Features.Messaging.Conversation", null)
+                    .WithMany("Members")
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.Message", b =>
+            {
+                b.HasOne("InnSide.Web.Features.Messaging.Conversation", null)
+                    .WithMany("Messages")
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.AppUser", "Sender")
+                    .WithMany()
+                    .HasForeignKey("SenderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Sender");
             });
 
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>
@@ -869,6 +1055,13 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Messaging.Conversation", b =>
+            {
+                b.Navigation("Members");
+
+                b.Navigation("Messages");
             });
 
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>

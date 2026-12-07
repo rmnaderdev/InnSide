@@ -1,5 +1,7 @@
+using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
@@ -31,6 +33,7 @@ public sealed class DemoSeeder(
         var departments = await EnsureDepartmentsAsync(property, cancellationToken);
         await EnsureLocationsAsync(property, cancellationToken);
         await EnsureShiftsAsync(property, cancellationToken);
+        await EnsureChannelsAsync(property, departments, cancellationToken);
 
         // History needs the demo users, so it's seeded only where they are.
         if (environment.IsDevelopment() || environment.IsEnvironment("Demo"))
@@ -157,6 +160,41 @@ public sealed class DemoSeeder(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The channels every property has: All staff, and one for each department. Everyone at the
+    /// property can read and post in them, so they start with no members.
+    /// </summary>
+    private async Task EnsureChannelsAsync(
+        Property property, Dictionary<DepartmentKind, Department> departments, CancellationToken cancellationToken)
+    {
+        var existing = await db.Conversations.Select(c => c.Key).ToHashSetAsync(cancellationToken);
+
+        AddIfMissing(ConversationKeys.AllStaff, ConversationKind.AllStaff, departmentId: null);
+        foreach (var department in departments.Values)
+        {
+            AddIfMissing(ConversationKeys.Department(department.Id), ConversationKind.Department, department.Id);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        void AddIfMissing(string key, ConversationKind kind, Guid? departmentId)
+        {
+            if (existing.Contains(key))
+            {
+                return;
+            }
+
+            db.Conversations.Add(new Conversation
+            {
+                OrganizationId = property.OrganizationId,
+                PropertyId = property.Id,
+                Kind = kind,
+                Key = key,
+                DepartmentId = departmentId,
+            });
+        }
     }
 
     private async Task EnsureUsersAsync(Property property, Dictionary<DepartmentKind, Department> departments)

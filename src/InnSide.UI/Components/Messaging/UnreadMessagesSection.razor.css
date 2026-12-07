@@ -1,0 +1,6 @@
+.card {
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: var(--innside-radius-card);
+    overflow: hidden;
+}

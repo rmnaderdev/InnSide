@@ -68,6 +68,10 @@ public sealed class InnSideApiClient(HttpClient http)
     public async Task<IReadOnlyList<LocationDto>> GetLocationsAsync(CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync<List<LocationDto>>(ApiRoutes.Locations, cancellationToken) ?? [];
 
+    /// <summary>Everyone at the signed-in user's property, by department, then name.</summary>
+    public async Task<IReadOnlyList<UserSummaryDto>> GetUsersAsync(CancellationToken cancellationToken = default) =>
+        await http.GetFromJsonAsync<List<UserSummaryDto>>(ApiRoutes.Users, cancellationToken) ?? [];
+
     /// <summary>The signed-in user's department queue: open, in progress, and done today.</summary>
     public async Task<List<RequestSummaryDto>> GetDepartmentRequestsAsync(CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync<List<RequestSummaryDto>>(ApiRoutes.Requests.Department, cancellationToken) ?? [];
@@ -187,6 +191,10 @@ public sealed class InnSideApiClient(HttpClient http)
     /// <summary>Marks everything in the conversation read, and returns it with no unread messages.</summary>
     public Task<ConversationSummaryDto> MarkConversationReadAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Read(conversationId), body: null, cancellationToken);
+
+    /// <summary>Opens the direct message with someone, starting it if there isn't one yet.</summary>
+    public Task<ConversationSummaryDto> StartDirectMessageAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, cancellationToken);
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

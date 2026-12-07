@@ -22,6 +22,9 @@ public static class ApiRoutes
     public const string Departments = ApiPrefix + "/departments";
     public const string Locations = ApiPrefix + "/locations";
 
+    /// <summary>Everyone at the signed-in user's property, by department, then name.</summary>
+    public const string Users = ApiPrefix + "/users";
+
     public static class Requests
     {
         public const string Prefix = ApiPrefix + "/requests";

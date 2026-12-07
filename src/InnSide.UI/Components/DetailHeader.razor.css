@@ -46,6 +46,12 @@
     min-width: 0;
 }
 
+.leading {
+    display: flex;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
 .title {
     font-size: 17px;
     font-weight: 600;

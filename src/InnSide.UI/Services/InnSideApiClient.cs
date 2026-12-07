@@ -163,6 +163,23 @@ public sealed class InnSideApiClient(HttpClient http)
     public async Task<List<ConversationSummaryDto>> GetConversationsAsync(CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync<List<ConversationSummaryDto>>(ApiRoutes.Conversations.Prefix, cancellationToken) ?? [];
 
+    /// <summary>A conversation, or null if there's no such conversation the user can see.</summary>
+    public Task<ConversationSummaryDto?> GetConversationAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetOrDefaultAsync<ConversationSummaryDto>(ApiRoutes.Conversations.ById(id), HttpStatusCode.NotFound, cancellationToken);
+
+    /// <summary>
+    /// A page of a conversation's messages, oldest first: the latest, or the ones sent before
+    /// <paramref name="before"/>. Null if there's no such conversation the user can see.
+    /// </summary>
+    public Task<MessagePageDto?> GetMessagesAsync(Guid id, DateTimeOffset? before = null, CancellationToken cancellationToken = default)
+    {
+        var uri = before is { } value
+            ? $"{ApiRoutes.Conversations.Messages(id)}?before={Uri.EscapeDataString(value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture))}"
+            : ApiRoutes.Conversations.Messages(id);
+
+        return GetOrDefaultAsync<MessagePageDto>(uri, HttpStatusCode.NotFound, cancellationToken);
+    }
+
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class
     {

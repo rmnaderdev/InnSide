@@ -1,0 +1,71 @@
+name: Infrastructure
+
+# Deploys infra/main.bicep to the resource group. Pull requests only validate the template.
+# Setup (Azure identity, GitHub variables and secret): docs/DEPLOY.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+
+# Never cancel a deployment halfway; queue the next one instead.
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and lint the template
+        run: |
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep lint --file infra/main.bicep
+
+      - name: Check the parameters file
+        env:
+          POSTGRES_ADMIN_PASSWORD: placeholder-for-validation
+        run: az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write   # Sign in to Azure with OIDC: no stored Azure credentials.
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infra/main.bicep
+        env:
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+        run: |
+          # The deployment is always named "innside", so the app deploy job can read its outputs.
+          az deployment group create \
+            --name innside \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --parameters infra/main.bicepparam \
+            --query "properties.outputs" --output json

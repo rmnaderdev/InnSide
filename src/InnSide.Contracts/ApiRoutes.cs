@@ -73,6 +73,12 @@ public static class ApiRoutes
         public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
     }
 
+    public static class Demo
+    {
+        /// <summary>POST, managers only, with demo mode on: puts the demo hotel back to its seeded state.</summary>
+        public const string Reset = ApiPrefix + "/demo/reset";
+    }
+
     public static class Conversations
     {
         /// <summary>

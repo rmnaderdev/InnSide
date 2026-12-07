@@ -223,6 +223,14 @@ public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials
         }
     }
 
+    /// <summary>Puts the demo hotel back to its seeded state (a manager, with demo mode on). Every open client then reloads.</summary>
+    public async Task ResetDemoDataAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsync(ApiRoutes.Demo.Reset, content: null, cancellationToken);
+        await ThrowIfProblemAsync(response, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class
     {

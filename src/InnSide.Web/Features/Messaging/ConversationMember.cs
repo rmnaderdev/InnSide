@@ -29,10 +29,13 @@ public sealed class ConversationMember : ITenantOwned
 
 internal sealed class ConversationMemberConfiguration : IEntityTypeConfiguration<ConversationMember>
 {
+    /// <summary>Violated when two requests add someone's first read position in a channel at the same moment.</summary>
+    public const string KeyName = "PK_ConversationMembers";
+
     public void Configure(EntityTypeBuilder<ConversationMember> builder)
     {
         // One row per person per conversation. The key also answers "how far has this person read it?".
-        builder.HasKey(m => new { m.ConversationId, m.UserId });
+        builder.HasKey(m => new { m.ConversationId, m.UserId }).HasName(KeyName);
 
         builder.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
     }

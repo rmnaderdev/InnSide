@@ -14,6 +14,9 @@ public static class ConversationEndpoints
         conversations.MapGet("/", GetConversationsAsync);
         conversations.MapGet("/{id:guid}", GetConversationAsync);
         conversations.MapGet("/{id:guid}/messages", GetMessagesAsync);
+        conversations.MapPost("/{id:guid}/messages", SendAsync);
+        conversations.MapPost("/{id:guid}/read", MarkReadAsync);
+        conversations.MapPost("/direct", StartDirectAsync);
 
         return app;
     }
@@ -33,4 +36,16 @@ public static class ConversationEndpoints
         await service.GetMessagesAsync(user, id, before, cancellationToken) is { } page
             ? TypedResults.Ok(page)
             : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<MessageDto>, ProblemHttpResult>> SendAsync(
+        Guid id, SendMessageDto input, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>
+        (await service.SendAsync(user, id, input, cancellationToken)).ToOk();
+
+    private static async Task<Results<Ok<ConversationSummaryDto>, ProblemHttpResult>> MarkReadAsync(
+        Guid id, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>
+        (await service.MarkReadAsync(user, id, cancellationToken)).ToOk();
+
+    private static async Task<Results<Ok<ConversationSummaryDto>, ProblemHttpResult>> StartDirectAsync(
+        StartDirectMessageDto input, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>
+        (await service.StartDirectAsync(user, input, cancellationToken)).ToOk();
 }

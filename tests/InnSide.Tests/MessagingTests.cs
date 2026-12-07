@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using InnSide.Contracts;
+using InnSide.Contracts.Auth;
 using InnSide.Contracts.Messaging;
 using InnSide.Tests.Infrastructure;
 using InnSide.Web.Data;
 using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Messaging;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -241,10 +243,143 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         using var list = await anonymous.GetAsync(ApiRoutes.Conversations.Prefix, CancellationToken);
         using var conversation = await anonymous.GetAsync(ApiRoutes.Conversations.ById(id), CancellationToken);
         using var messages = await anonymous.GetAsync(ApiRoutes.Conversations.Messages(id), CancellationToken);
+        using var send = await PostMessageAsync(anonymous, id, "Hello");
+        using var read = await anonymous.PostAsync(ApiRoutes.Conversations.Read(id), null, CancellationToken);
+        using var start = await PostStartDirectAsync(anonymous, Guid.NewGuid());
 
         Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, conversation.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, messages.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, send.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, read.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, start.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_message_is_unread_for_everyone_but_its_sender_until_they_read_it()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var oscarsClient = await factory.CreateSignedInClientAsync(oscar.UserName);
+
+        var sent = await SendOkAsync(olivia, channelId, "  Pool opens at 9 today  ");
+        Assert.Equal(("Olivia", "Pool opens at 9 today"), (sent.Sender.DisplayName, sent.Text));
+
+        // Not unread for Olivia: sending marked the channel read for her, up to her message.
+        var oliviaSees = await GetConversationAsync(olivia, channelId);
+        Assert.Equal((0, sent.CreatedAt), (oliviaSees.UnreadCount, oliviaSees.LastReadAt));
+
+        // Unread for Oscar, and it's the channel's latest message.
+        var oscarSees = await GetConversationAsync(oscarsClient, channelId);
+        Assert.Equal((1, sent.Id), (oscarSees.UnreadCount, oscarSees.LastMessage?.Id));
+
+        // Reading it clears the count, until the next message.
+        Assert.Equal(0, (await MarkReadOkAsync(oscarsClient, channelId)).UnreadCount);
+        await SendOkAsync(olivia, channelId, "Towels are by the door");
+        Assert.Equal(1, (await GetConversationAsync(oscarsClient, channelId)).UnreadCount);
+    }
+
+    [Fact]
+    public async Task Starting_a_direct_message_opens_the_same_one_from_either_side()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var oscarsClient = await factory.CreateSignedInClientAsync(oscar.UserName);
+
+        var started = await StartDirectOkAsync(olivia, oscar.Id);
+        var fromOscar = await StartDirectOkAsync(oscarsClient, await GetMyIdAsync(olivia));
+
+        Assert.Equal((ConversationKind.Direct, "Oscar"), (started.Kind, started.Name));
+        Assert.Equal((started.Id, "Olivia"), (fromOscar.Id, fromOscar.Name));
+
+        // With no messages, it isn't in either list yet.
+        Assert.DoesNotContain(await GetConversationsAsync(olivia), c => c.Id == started.Id);
+        Assert.DoesNotContain(await GetConversationsAsync(oscarsClient), c => c.Id == started.Id);
+
+        await SendOkAsync(olivia, started.Id, "Can you cover the desk at 3?");
+
+        Assert.Contains(await GetConversationsAsync(olivia), c => c.Id == started.Id && c.UnreadCount == 0);
+        Assert.Contains(await GetConversationsAsync(oscarsClient), c => c.Id == started.Id && c.UnreadCount == 1);
+    }
+
+    [Fact]
+    public async Task You_cant_start_a_direct_message_with_yourself_or_someone_at_another_hotel()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var alex = await factory.CreateSignedInClientAsync("alex");
+
+        await (await PostStartDirectAsync(olivia, await GetMyIdAsync(olivia)))
+            .AssertProblemAsync(HttpStatusCode.BadRequest, "yourself");
+        await (await PostStartDirectAsync(olivia, await GetMyIdAsync(alex)))
+            .AssertProblemAsync(HttpStatusCode.BadRequest, "Choose someone from the list");
+    }
+
+    [Fact]
+    public async Task Only_its_two_people_can_post_in_or_read_a_direct_message()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var pat = await AddPersonAsync(other, "Pat");
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var patsClient = await factory.CreateSignedInClientAsync(pat.UserName);
+        var direct = await StartDirectOkAsync(olivia, oscar.Id);
+
+        await (await PostMessageAsync(patsClient, direct.Id, "Hi both"))
+            .AssertProblemAsync(HttpStatusCode.NotFound, "doesn't exist");
+        await (await patsClient.PostAsync(ApiRoutes.Conversations.Read(direct.Id), null, CancellationToken))
+            .AssertProblemAsync(HttpStatusCode.NotFound, "doesn't exist");
+
+        Assert.Empty((await GetMessagesAsync(olivia, direct.Id)).Messages);
+    }
+
+    [Fact]
+    public async Task A_message_needs_text_that_fits()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+
+        using var blank = await PostMessageAsync(olivia, channelId, "   ");
+        using var tooLong = await PostMessageAsync(olivia, channelId, new string('x', MessageLimits.TextMaxLength + 1));
+
+        Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Empty((await GetMessagesAsync(olivia, channelId)).Messages);
+    }
+
+    [Fact]
+    public async Task A_direct_message_reaches_its_two_people_live_and_nobody_else()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var pat = await AddPersonAsync(other, "Pat");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        await using var oliviaLive = await factory.ListenForMessageEventsAsync(other.UserName);
+        await using var oscarLive = await factory.ListenForMessageEventsAsync(oscar.UserName);
+        await using var patLive = await factory.ListenForMessageEventsAsync(pat.UserName);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        var direct = await StartDirectOkAsync(olivia, oscar.Id);
+
+        var sent = await SendOkAsync(olivia, direct.Id, "Meet at the loading dock?");
+
+        // Both people get it, the sender too, for her other devices.
+        Assert.Equal(sent, (await oscarLive.WaitForAsync(e => e.Message.Id == sent.Id)).Message);
+        await oliviaLive.WaitForAsync(e => e.Message.Id == sent.Id);
+
+        // A channel message reaches everyone, Pat included. Events arrive in the order they're sent,
+        // so if the direct message had gone to Pat, it would show up before this one.
+        var announcement = await SendOkAsync(olivia, channelId, "Fire drill at noon");
+        var patSawDirect = false;
+        await patLive.WaitForAsync(e =>
+        {
+            patSawDirect |= e.Message.Id == sent.Id;
+            return e.Message.Id == announcement.Id;
+        });
+        Assert.False(patSawDirect);
     }
 
     private static async Task<List<ConversationSummaryDto>> GetConversationsAsync(HttpClient client) =>
@@ -263,6 +398,25 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         return await client.GetFromJsonAsync<MessagePageDto>(uri, CancellationToken)
             ?? throw new InvalidOperationException("The response had no page.");
     }
+
+    private static Task<HttpResponseMessage> PostMessageAsync(HttpClient client, Guid conversationId, string text) =>
+        client.PostAsJsonAsync(ApiRoutes.Conversations.Messages(conversationId), new SendMessageDto { Text = text }, CancellationToken);
+
+    private static async Task<MessageDto> SendOkAsync(HttpClient client, Guid conversationId, string text) =>
+        await (await PostMessageAsync(client, conversationId, text)).ReadOkAsync<MessageDto>();
+
+    private static async Task<ConversationSummaryDto> MarkReadOkAsync(HttpClient client, Guid conversationId) =>
+        await (await client.PostAsync(ApiRoutes.Conversations.Read(conversationId), null, CancellationToken))
+            .ReadOkAsync<ConversationSummaryDto>();
+
+    private static Task<HttpResponseMessage> PostStartDirectAsync(HttpClient client, Guid userId) =>
+        client.PostAsJsonAsync(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, CancellationToken);
+
+    private static async Task<ConversationSummaryDto> StartDirectOkAsync(HttpClient client, Guid userId) =>
+        await (await PostStartDirectAsync(client, userId)).ReadOkAsync<ConversationSummaryDto>();
+
+    private static async Task<Guid> GetMyIdAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<CurrentUserDto>(ApiRoutes.Auth.Me, CancellationToken))!.Id;
 
     private static async Task AssertNotFoundAsync(HttpClient client, Guid conversationId)
     {
@@ -307,5 +461,30 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         db.Conversations.Add(channel);
         await db.SaveChangesAsync(CancellationToken);
         return channel.Id;
+    }
+
+    /// <summary>Adds someone else to the other hotel's department, with the demo password.</summary>
+    private async Task<(Guid Id, string UserName)> AddPersonAsync(OtherProperty other, string name)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var organizationId = await db.Properties
+            .Where(p => p.Id == other.PropertyId)
+            .Select(p => p.OrganizationId)
+            .SingleAsync(CancellationToken);
+
+        var user = new AppUser
+        {
+            UserName = $"{name.ToLowerInvariant()}-{Guid.NewGuid().ToString("N")[..8]}",
+            DisplayName = name,
+            OrganizationId = organizationId,
+            PropertyId = other.PropertyId,
+            DepartmentId = other.DepartmentId,
+        };
+        var result = await userManager.CreateAsync(user, DemoData.Password);
+        Assert.True(result.Succeeded, string.Join(" ", result.Errors.Select(e => e.Description)));
+
+        return (user.Id, user.UserName);
     }
 }

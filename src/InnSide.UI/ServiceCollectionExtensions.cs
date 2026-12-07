@@ -23,7 +23,15 @@ public static class ServiceCollectionExtensions
             config.SnackbarConfiguration.ShowCloseIcon = true;
         });
 
-        services.AddScoped(_ => new HttpClient { BaseAddress = apiBaseAddress });
+        // The MAUI host registers an ITokenStorage and signs in for bearer tokens; the browser uses its cookie.
+        services.AddScoped(sp => new ApiCredentials(sp.GetService<ITokenStorage>()));
+        services.AddScoped(sp =>
+        {
+            var credentials = sp.GetRequiredService<ApiCredentials>();
+            return credentials.UsesTokens
+                ? new HttpClient(new BearerTokenHandler(credentials) { InnerHandler = new HttpClientHandler() }) { BaseAddress = apiBaseAddress }
+                : new HttpClient { BaseAddress = apiBaseAddress };
+        });
         services.AddScoped<InnSideApiClient>();
 
         services.AddAuthorizationCore();

@@ -19,18 +19,21 @@ namespace InnSide.UI.Services;
 /// Actions the server can refuse (a request someone else already claimed, say) throw
 /// <see cref="ApiProblemException"/> with a message the app can show as is.
 /// </remarks>
-public sealed class InnSideApiClient(HttpClient http)
+public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials)
 {
-    /// <summary>Signs in with a username and password. Returns false for a wrong username or password.</summary>
+    /// <summary>
+    /// Signs in with a username and password. Returns false for a wrong username or password. The
+    /// browser gets the sign-in cookie; the MAUI app gets a bearer token and keeps it.
+    /// </summary>
     public async Task<bool> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        using var response = await http.PostAsJsonAsync(ApiRoutes.Auth.Login, request, cancellationToken);
+        using var response = await http.PostAsJsonAsync(SignInUri(ApiRoutes.Auth.Login), request, cancellationToken);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             return false;
         }
 
-        response.EnsureSuccessStatusCode();
+        await KeepTokenAsync(response, cancellationToken);
         return true;
     }
 
@@ -38,25 +41,35 @@ public sealed class InnSideApiClient(HttpClient http)
     public async Task<bool> DemoLoginAsync(string userName, CancellationToken cancellationToken = default)
     {
         using var response = await http.PostAsJsonAsync(
-            ApiRoutes.Auth.DemoLogin, new DemoLoginRequest { UserName = userName }, cancellationToken);
+            SignInUri(ApiRoutes.Auth.DemoLogin), new DemoLoginRequest { UserName = userName }, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return false;
         }
 
-        response.EnsureSuccessStatusCode();
+        await KeepTokenAsync(response, cancellationToken);
         return true;
     }
 
+    /// <summary>Signs out: ends the cookie session in the browser, and forgets the token in the MAUI app.</summary>
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         using var response = await http.PostAsync(ApiRoutes.Auth.Logout, content: null, cancellationToken);
+        credentials.Clear();
         response.EnsureSuccessStatusCode();
     }
 
-    /// <summary>The signed-in user, or null when nobody is signed in.</summary>
-    public Task<CurrentUserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
-        GetOrDefaultAsync<CurrentUserDto>(ApiRoutes.Auth.Me, HttpStatusCode.Unauthorized, cancellationToken);
+    /// <summary>The signed-in user, or null when nobody is signed in (or the MAUI app's token has expired).</summary>
+    public async Task<CurrentUserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default)
+    {
+        var user = await GetOrDefaultAsync<CurrentUserDto>(ApiRoutes.Auth.Me, HttpStatusCode.Unauthorized, cancellationToken);
+        if (user is null)
+        {
+            credentials.Clear();
+        }
+
+        return user;
+    }
 
     /// <summary>The demo accounts for the sign-in page, or null when demo mode is off.</summary>
     public Task<DemoAccountsDto?> GetDemoAccountsAsync(CancellationToken cancellationToken = default) =>
@@ -195,6 +208,20 @@ public sealed class InnSideApiClient(HttpClient http)
     /// <summary>Opens the direct message with someone, starting it if there isn't one yet.</summary>
     public Task<ConversationSummaryDto> StartDirectMessageAsync(Guid userId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, cancellationToken);
+
+    /// <summary>The MAUI app asks the sign-in endpoints for a bearer token instead of a cookie.</summary>
+    private string SignInUri(string route) => credentials.UsesTokens ? $"{route}?useTokens=true" : route;
+
+    private async Task KeepTokenAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        response.EnsureSuccessStatusCode();
+        if (credentials.UsesTokens)
+        {
+            var token = await response.Content.ReadFromJsonAsync<BearerTokenDto>(cancellationToken)
+                ?? throw new InvalidOperationException("Signing in returned no token.");
+            await credentials.SetAsync(token.AccessToken);
+        }
+    }
 
     private async Task<T?> GetOrDefaultAsync<T>(string uri, HttpStatusCode missingStatus, CancellationToken cancellationToken)
         where T : class

@@ -120,7 +120,7 @@ Open the web app on a laptop as `alex` and on a phone as `maria`. Send an urgent
 
 ## Development notes
 
-`docs/MVP-PLAN.md` holds the phased build plan and the demo script. `CLAUDE.md` describes the coding conventions.
+`docs/MVP-PLAN.md` holds the phased build plan and the demo script. `docs/DEPLOY.md` covers deploying to Azure (Bicep and GitHub Actions). `CLAUDE.md` describes the coding conventions.
 
 ## License
 

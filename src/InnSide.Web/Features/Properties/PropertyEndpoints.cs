@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace InnSide.Web.Features.Properties;
 
 /// <summary>
-/// Read-only lists of the signed-in user's property: departments (the request "Send to" picker)
-/// and locations (the room or area picker, and the room board).
+/// Read-only lists of the signed-in user's property: departments (the request "Send to" picker),
+/// locations (the room or area picker, and the room board) and people (the new direct message picker).
 /// </summary>
 public static class PropertyEndpoints
 {
@@ -15,6 +15,7 @@ public static class PropertyEndpoints
     {
         app.MapGet(ApiRoutes.Departments, GetDepartmentsAsync).RequireAuthorization().WithTags("Property");
         app.MapGet(ApiRoutes.Locations, GetLocationsAsync).RequireAuthorization().WithTags("Property");
+        app.MapGet(ApiRoutes.Users, GetUsersAsync).RequireAuthorization().WithTags("Property");
 
         return app;
     }
@@ -29,5 +30,12 @@ public static class PropertyEndpoints
         await db.Locations
             .OrderBy(l => l.SortOrder)
             .Select(l => new LocationDto(l.Id, l.Name, l.Kind, l.Floor))
+            .ToListAsync(cancellationToken);
+
+    private static async Task<List<UserSummaryDto>> GetUsersAsync(InnSideDbContext db, CancellationToken cancellationToken) =>
+        await db.Users
+            .OrderBy(u => u.Department.SortOrder)
+            .ThenBy(u => u.DisplayName)
+            .Select(u => new UserSummaryDto(u.Id, u.DisplayName, new DepartmentDto(u.Department.Id, u.Department.Name, u.Department.Kind)))
             .ToListAsync(cancellationToken);
 }

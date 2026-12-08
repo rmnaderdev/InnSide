@@ -48,3 +48,10 @@
     color: var(--innside-text-muted);
     text-align: center;
 }
+
+/* The compose button: 44px, filled primary (docs/DESIGN.md "Messages"). */
+.messages-page ::deep .compose {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}

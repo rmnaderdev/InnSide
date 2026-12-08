@@ -54,6 +54,24 @@ public sealed class TenantIsolationTests(InnSideAppFactory factory)
     }
 
     [Fact]
+    public async Task Users_only_see_people_from_their_own_property()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        using var alex = await factory.CreateSignedInClientAsync("alex");
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+
+        var alexSees = await alex.GetFromJsonAsync<List<UserSummaryDto>>(ApiRoutes.Users, CancellationToken);
+        var oliviaSees = await olivia.GetFromJsonAsync<List<UserSummaryDto>>(ApiRoutes.Users, CancellationToken);
+
+        // The demo staff by department (Front desk, Housekeeping, Maintenance, Management), then name.
+        Assert.NotNull(alexSees);
+        Assert.Equal(["Alex", "Sam", "Maria", "Dave", "Jordan"], alexSees.Select(u => u.DisplayName));
+
+        Assert.NotNull(oliviaSees);
+        Assert.Equal("Olivia", Assert.Single(oliviaSees).DisplayName);
+    }
+
+    [Fact]
     public async Task Current_user_comes_with_their_own_property_and_shifts()
     {
         var other = await OtherProperty.CreateAsync(factory);

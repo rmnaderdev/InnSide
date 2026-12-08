@@ -3,13 +3,21 @@
 @inject MessageAlerts Alerts
 @inject AuthSession Auth
 @inject PropertyClock Clock
+@inject IDialogService Dialogs
+@inject IBrowserViewportService Viewport
+@inject NavigationManager Navigation
 
 <PageTitle>Messages · InnSide</PageTitle>
 
 @* The Messages list (docs/DESIGN.md "Messages"): channels, then direct messages, each with its
    latest message and unread count. MessageAlerts keeps the list live for the whole session. *@
 <div class="messages-page">
-    <PageHeader Title="Messages" />
+    <PageHeader Title="Messages">
+        <Actions>
+            <MudIconButton Icon="@Icons.Material.Outlined.Edit" aria-label="New direct message"
+                           Variant="Variant.Filled" Color="Color.Primary" OnClick="NewMessageAsync" Class="compose" />
+        </Actions>
+    </PageHeader>
 
     @if (!Alerts.IsLoaded)
     {
@@ -80,6 +88,16 @@
     {
         await Alerts.ReloadAsync();
         _loadFailed = !Alerts.IsLoaded;
+    }
+
+    /// <summary>Picks someone and opens the direct message with them.</summary>
+    private async Task NewMessageAsync()
+    {
+        var dialog = await Dialogs.ShowSheetAsync<NewDirectMessageDialog>(Viewport, "New message");
+        if (await dialog.Result is { Canceled: false, Data: ConversationSummaryDto conversation })
+        {
+            Navigation.NavigateTo(MessageText.Href(conversation));
+        }
     }
 
     private void Refresh() => InvokeAsync(StateHasChanged);

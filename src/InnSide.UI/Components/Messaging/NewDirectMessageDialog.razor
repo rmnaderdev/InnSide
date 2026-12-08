@@ -1,0 +1,92 @@
+@inject InnSideApiClient Api
+@inject PropertyCatalog Catalog
+@inject AuthSession Auth
+
+@* New direct message: everyone at the property but the user, grouped by department. Picking someone
+   opens the direct message with them, starting it if there isn't one yet. Open it with
+   ShowSheetAsync; it closes with the conversation as its result. *@
+<MudDialog Class="innside-sheet" ContentClass="sheet-content" AriaLabelledBy="new-message-title">
+    <DialogContent>
+        <SheetHeader Title="New message" TitleId="new-message-title" OnClose="Cancel" />
+
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">@_loadError</MudAlert>
+        }
+        else if (_people is null)
+        {
+            <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+        }
+        else
+        {
+            @foreach (var department in _people.GroupBy(p => p.Department.Id))
+            {
+                <h3 class="group-heading">@department.First().Department.Name</h3>
+                <div class="group">
+                    @foreach (var person in department)
+                    {
+                        <button type="button" class="person" disabled="@(_starting is not null)" @onclick="() => StartAsync(person)">
+                            <UserAvatar Name="@person.DisplayName" Department="person.Department.Kind" Size="36" />
+                            <span class="name">@person.DisplayName</span>
+                            @if (_starting == person.Id)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" />
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" role="alert" Class="error">@_error</MudAlert>
+            }
+        }
+    </DialogContent>
+</MudDialog>
+
+@code {
+    private List<UserSummaryDto>? _people;
+    private Guid? _starting;
+    private string? _loadError;
+    private string? _error;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var me = Auth.CurrentUser?.Id;
+            _people = (await Catalog.GetPeopleAsync()).Where(p => p.Id != me).ToList();
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load the people at your hotel.";
+        }
+    }
+
+    private async Task StartAsync(UserSummaryDto person)
+    {
+        _starting = person.Id;
+        _error = null;
+        try
+        {
+            MudDialog.Close(DialogResult.Ok(await Api.StartDirectMessageAsync(person.Id)));
+        }
+        catch (ApiProblemException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Couldn't reach InnSide. Check your connection and try again.";
+        }
+        finally
+        {
+            _starting = null;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

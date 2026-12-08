@@ -152,3 +152,67 @@
     color: #FFFFFF;
     border-radius: 16px 4px 16px 16px;
 }
+
+/* A rounded input and a round send button on a white bar along the bottom, full width past the gutter. */
+.composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 calc(-1 * var(--innside-gutter));
+    padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+    background: var(--innside-surface);
+    border-top: 1px solid var(--innside-border);
+}
+
+.composer-input {
+    flex: 1;
+    min-width: 0;
+    max-width: 720px;
+    height: 46px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border-radius: 23px;
+    border: 1px solid var(--innside-input-border);
+    background: var(--innside-background);
+    color: var(--innside-text);
+    font: inherit;
+    font-size: 15px;
+}
+
+.composer-input:focus {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 0;
+    border-color: transparent;
+}
+
+.send {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 23px;
+    border: none;
+    background: var(--innside-primary);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.send:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.send ::deep .send-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+}
+
+@media (min-width: 960px) {
+    .composer {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+}

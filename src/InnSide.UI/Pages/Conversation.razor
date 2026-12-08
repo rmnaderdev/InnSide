@@ -5,12 +5,15 @@
 @inject AuthSession Auth
 @inject PropertyClock Clock
 @inject RealtimeClient Realtime
+@inject MessageAlerts Alerts
+@inject ISnackbar Snackbar
 
 <PageTitle>@(_conversation?.Name ?? "Messages") · InnSide</PageTitle>
 
 @* A conversation (docs/DESIGN.md "Conversation"): the latest messages with day dividers, a "New"
    divider before the first unread one, and consecutive messages from one person grouped. Other
-   people's messages sit on the left, the user's own on the right. "Load earlier messages" pages back. *@
+   people's messages sit on the left, the user's own on the right. "Load earlier messages" pages back.
+   New messages arrive live, and the conversation counts as read while it's open. *@
 <div class="conversation-page">
     <DetailHeader Title="@(_conversation?.Name ?? "Messages")"
                   Subtitle="@(_conversation is { } c ? MessageText.Subtitle(c, Me.Property.Name) : null)"
@@ -101,6 +104,16 @@
                 }
             </div>
         </div>
+
+        <form class="composer" @onsubmit="SendAsync">
+            <label for="composer-input" class="innside-visually-hidden">Message @_conversation.Name</label>
+            <input id="composer-input" class="composer-input" type="text" autocomplete="off"
+                   placeholder="@Placeholder" maxlength="@MessageLimits.TextMaxLength"
+                   @bind="_draft" @bind:event="oninput" disabled="@_sending" />
+            <button type="submit" class="send" aria-label="Send message" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))">
+                <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
+            </button>
+        </form>
     }
 </div>
 
@@ -113,15 +126,23 @@
     private bool _loading = true;
     private bool _loadingEarlier;
     private string? _loadError;
+    private string _draft = "";
+    private bool _sending;
     private IDisposable? _reconnected;
 
     [Parameter] public Guid Id { get; set; }
 
     private CurrentUserDto Me => Auth.CurrentUser!;
 
+    /// <summary>"Message #Housekeeping" in a channel, "Message Alex" in a direct message.</summary>
+    private string Placeholder => _conversation?.Kind == ConversationKind.Direct
+        ? $"Message {_conversation.Name}"
+        : $"Message #{_conversation?.Name}";
+
     protected override void OnInitialized()
     {
         Clock.MinuteElapsed += Refresh;
+        Alerts.MessageReceived += OnMessageReceived;
         _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
     }
 
@@ -129,7 +150,15 @@
     {
         if (_loadedId != Id)
         {
+            // A toast or link can open another conversation while this page is showing.
+            if (_loadedId is { } previous)
+            {
+                Alerts.Closed(previous);
+            }
+
+            Alerts.Opened(Id);
             _loading = true;
+            _draft = "";
             await OpenAsync();
             _loading = false;
         }
@@ -157,6 +186,76 @@
         catch (HttpRequestException)
         {
             _loadError = "Couldn't load this conversation.";
+            return;
+        }
+
+        if (_conversation is not null)
+        {
+            await MarkReadAsync();
+        }
+    }
+
+    /// <summary>Everything on screen is read: clears this conversation's unread count, here and on the badge.</summary>
+    private async Task MarkReadAsync()
+    {
+        try
+        {
+            Alerts.MarkedRead(await Api.MarkConversationReadAsync(Id));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ApiProblemException)
+        {
+            // It stays unread until the next time it's opened; nothing on this screen depends on it.
+        }
+    }
+
+    /// <summary>A message arrived live. If it's for this conversation, show it, and since it's on screen, it's read.</summary>
+    private void OnMessageReceived(MessageDto message) => InvokeAsync(async () =>
+    {
+        // While the first page loads, the load will include it.
+        if (message.ConversationId != Id || _loadedId != Id || _messages.Any(m => m.Id == message.Id))
+        {
+            return;
+        }
+
+        _messages.Add(message);
+        StateHasChanged();
+
+        if (message.Sender.Id != Me.Id)
+        {
+            await MarkReadAsync();
+        }
+    });
+
+    private async Task SendAsync()
+    {
+        if (_sending || string.IsNullOrWhiteSpace(_draft))
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var sent = await Api.SendMessageAsync(Id, new SendMessageDto { Text = _draft });
+            _draft = "";
+
+            // The live event may have added it already.
+            if (!_messages.Any(m => m.Id == sent.Id))
+            {
+                _messages.Add(sent);
+            }
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't send your message. Check your connection and try again.", Severity.Error);
+        }
+        finally
+        {
+            _sending = false;
         }
     }
 
@@ -202,6 +301,8 @@
     public void Dispose()
     {
         Clock.MinuteElapsed -= Refresh;
+        Alerts.MessageReceived -= OnMessageReceived;
+        Alerts.Closed(Id);
         _reconnected?.Dispose();
     }
 }

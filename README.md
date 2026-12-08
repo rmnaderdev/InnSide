@@ -70,13 +70,28 @@ These are seeded in Development and Demo environments only.
 | `maria` | Housekeeping | `Demo123!` |
 | `dave` | Maintenance | `Demo123!` |
 | `jordan` | General manager | `Demo123!` |
+| `sam` | Front desk, nights | `Demo123!` |
 
 With `Demo:Enabled` set to `true`, the login page shows a one-tap login button for each account.
 
 ### Run the mobile app
 
+The Android app uses the same pages as the web app and signs in with a bearer token instead of a cookie. It's told the server's address when it's built.
+
+**Android emulator, against the web app on this machine:**
+
 ```bash
+dotnet run --project src/InnSide.Web --launch-profile http     # serves http://localhost:5215
 dotnet build src/InnSide.Maui -t:Run -f net11.0-android
+```
+
+The emulator reaches your machine's `localhost` at `10.0.2.2`, which is the app's default. Start the web app with its `http` profile, as above: under the AppHost it may redirect to an HTTPS port the emulator can't reach.
+
+**A real phone:** point the app at a URL the phone can reach. That's the deployed site, or a [dev tunnel](https://learn.microsoft.com/azure/developer/dev-tunnels/) to the web app on your machine:
+
+```bash
+devtunnel host -p 5215 --allow-anonymous                       # prints https://<id>-5215.<region>.devtunnels.ms
+dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=https://<id>-5215.<region>.devtunnels.ms/
 ```
 
 ### Run the tests

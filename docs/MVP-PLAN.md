@@ -144,9 +144,9 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 ### Phase 6: MAUI app (stretch)
 
-- [ ] The MAUI host uses the same `InnSide.UI` pages and API client.
-- [ ] Bearer-token auth from the same login endpoint, with the token stored in `SecureStorage`. For SignalR, send the token through `AccessTokenProvider` and have the server read it from the query string on `/hubs` paths.
-- [ ] Point the app at the deployed URL, or at a dev tunnel during development.
+- [x] The MAUI host uses the same `InnSide.UI` pages and API client.
+- [x] Bearer-token auth from the same login endpoint, with the token stored in `SecureStorage`. For SignalR, send the token through `AccessTokenProvider` and have the server read it from the query string on `/hubs` paths.
+- [x] Point the app at the deployed URL, or at a dev tunnel during development.
 - **Done when:** `maria`, signed in on the Android app, receives a request the moment `alex` creates it in a browser.
 
 ### Phase 7: Deploy and demo polish

@@ -24,13 +24,20 @@ public sealed class RealtimeClient : IAsyncDisposable
     private CancellationTokenSource? _running;
     private bool _hasConnected;
 
-    public RealtimeClient(HttpClient http, ILogger<RealtimeClient> logger)
+    public RealtimeClient(HttpClient http, ApiCredentials credentials, ILogger<RealtimeClient> logger)
     {
         _logger = logger;
         var baseAddress = http.BaseAddress ?? throw new InvalidOperationException("The API HttpClient has no BaseAddress.");
 
         _connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(baseAddress, ApiRoutes.Hub.TrimStart('/')))
+            .WithUrl(new Uri(baseAddress, ApiRoutes.Hub.TrimStart('/')), options =>
+            {
+                // The browser's connection carries the sign-in cookie; the MAUI app sends its token.
+                if (credentials.UsesTokens)
+                {
+                    options.AccessTokenProvider = async () => await credentials.GetAccessTokenAsync();
+                }
+            })
             .WithAutomaticReconnect(new RetryForeverPolicy())
             .Build();
 

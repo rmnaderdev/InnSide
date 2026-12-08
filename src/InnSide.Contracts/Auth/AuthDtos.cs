@@ -19,6 +19,14 @@ public sealed class DemoLoginRequest
     public string UserName { get; set; } = "";
 }
 
+/// <summary>
+/// What the login endpoints return with <c>?useTokens=true</c> (the MAUI app): send
+/// <see cref="AccessToken"/> as <c>Authorization: Bearer</c> until it expires.
+/// </summary>
+/// <param name="ExpiresIn">Seconds until the access token expires.</param>
+/// <param name="RefreshToken">Not used yet: the app signs in again when the token runs out.</param>
+public sealed record BearerTokenDto(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken);
+
 /// <summary>The signed-in user, with what the shell needs: department, property and shifts.</summary>
 public sealed record CurrentUserDto(
     Guid Id,

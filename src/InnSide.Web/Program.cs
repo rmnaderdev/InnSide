@@ -29,8 +29,38 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<ShiftNoteService>();
 builder.Services.AddScoped<ConversationService>();
 
-builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
-    .AddIdentityCookies();
+// The browser signs in with a cookie; the MAUI app asks the same login endpoints for a bearer token.
+// Each request is checked with one of the two: the token if it carries one, otherwise the cookie,
+// so pages still redirect signed-out visitors to the sign-in page.
+const string CookieOrBearer = "CookieOrBearer";
+var authentication = builder.Services.AddAuthentication(CookieOrBearer);
+authentication.AddPolicyScheme(CookieOrBearer, "Cookie or bearer token", options =>
+{
+    options.ForwardDefaultSelector = context =>
+        context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+        || (context.Request.Path.StartsWithSegments(ApiRoutes.HubsPrefix) && context.Request.Query.ContainsKey("access_token"))
+            ? IdentityConstants.BearerScheme
+            : IdentityConstants.ApplicationScheme;
+});
+authentication.AddIdentityCookies();
+authentication.AddBearerToken(IdentityConstants.BearerScheme, options =>
+{
+    // Long enough for a shift. When it runs out, the app asks the user to sign in again.
+    options.BearerTokenExpiration = TimeSpan.FromHours(12);
+
+    // A WebSocket can't always carry an Authorization header, so SignalR clients may send the
+    // token in the query string instead. Only the hub accepts it there.
+    options.Events.OnMessageReceived = context =>
+    {
+        var token = context.Request.Query["access_token"].ToString();
+        if (token.Length > 0 && context.Request.Path.StartsWithSegments(ApiRoutes.HubsPrefix))
+        {
+            context.Token = token;
+        }
+
+        return Task.CompletedTask;
+    };
+});
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/login";

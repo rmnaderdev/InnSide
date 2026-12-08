@@ -1,0 +1,207 @@
+@page "/messages/{Id:guid}"
+@layout DetailLayout
+@implements IDisposable
+@inject InnSideApiClient Api
+@inject AuthSession Auth
+@inject PropertyClock Clock
+@inject RealtimeClient Realtime
+
+<PageTitle>@(_conversation?.Name ?? "Messages") · InnSide</PageTitle>
+
+@* A conversation (docs/DESIGN.md "Conversation"): the latest messages with day dividers, a "New"
+   divider before the first unread one, and consecutive messages from one person grouped. Other
+   people's messages sit on the left, the user's own on the right. "Load earlier messages" pages back. *@
+<div class="conversation-page">
+    <DetailHeader Title="@(_conversation?.Name ?? "Messages")"
+                  Subtitle="@(_conversation is { } c ? MessageText.Subtitle(c, Me.Property.Name) : null)"
+                  BackHref="messages" BackLabel="Back to messages">
+        <Leading>
+            @if (_conversation is { } conversation)
+            {
+                <ConversationIcon Conversation="conversation" Size="36" />
+            }
+        </Leading>
+    </DetailHeader>
+
+    @if (_loading)
+    {
+        <div class="loading"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /></div>
+    }
+    else if (_loadError is not null)
+    {
+        <div class="notice">
+            <MudAlert Severity="Severity.Error" Dense="true">
+                @_loadError
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="OpenAsync">Try again</MudButton>
+            </MudAlert>
+        </div>
+    }
+    else if (_conversation is null)
+    {
+        <div class="notice">
+            <MudText Typo="Typo.h5" HtmlTag="h1">Conversation not found</MudText>
+            <p class="muted">It doesn't exist, or it's a direct message between two other people.</p>
+        </div>
+    }
+    else
+    {
+        @* column-reverse keeps the view pinned to the newest message, and keeps it in place when older ones load above. *@
+        <div class="scroller">
+            <div class="timeline">
+                @if (_hasMore)
+                {
+                    <button type="button" class="load-earlier" disabled="@_loadingEarlier" @onclick="LoadEarlierAsync">
+                        Load earlier messages
+                    </button>
+                }
+
+                @if (_messages.Count == 0)
+                {
+                    <p class="empty">No messages yet.</p>
+                }
+
+                @foreach (var item in ChatTimeline.Build(_messages, Me.Id, _lastReadAt, at => DateOnly.FromDateTime(Clock.ToPropertyTime(at))))
+                {
+                    switch (item)
+                    {
+                        case DayDivider day:
+                            <div class="divider">@MessageText.Day(Clock, day.Date)</div>
+                            break;
+
+                        case NewDivider:
+                            <div class="divider new">New</div>
+                            break;
+
+                        case MessageGroup { IsMine: true } mine:
+                            <div class="group mine">
+                                @foreach (var message in mine.Messages)
+                                {
+                                    <div @key="message.Id" class="bubble">@message.Text</div>
+                                }
+                                <div class="meta">@Time(mine.Messages[^1].CreatedAt)</div>
+                            </div>
+                            break;
+
+                        case MessageGroup theirs:
+                            <div class="group theirs">
+                                <UserAvatar Name="@theirs.Sender.DisplayName" Department="theirs.Sender.Department.Kind" Size="30" />
+                                <div class="stack">
+                                    <div class="meta">
+                                        <strong class="@DepartmentStyles.CssClass(theirs.Sender.Department.Kind)">@theirs.Sender.DisplayName</strong>
+                                        · @Time(theirs.Messages[0].CreatedAt)
+                                    </div>
+                                    @foreach (var message in theirs.Messages)
+                                    {
+                                        <div @key="message.Id" class="bubble">@message.Text</div>
+                                    }
+                                </div>
+                            </div>
+                            break;
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private ConversationSummaryDto? _conversation;
+    private List<MessageDto> _messages = [];
+    private bool _hasMore;
+    private DateTimeOffset? _lastReadAt;
+    private Guid? _loadedId;
+    private bool _loading = true;
+    private bool _loadingEarlier;
+    private string? _loadError;
+    private IDisposable? _reconnected;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private CurrentUserDto Me => Auth.CurrentUser!;
+
+    protected override void OnInitialized()
+    {
+        Clock.MinuteElapsed += Refresh;
+        _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId != Id)
+        {
+            _loading = true;
+            await OpenAsync();
+            _loading = false;
+        }
+    }
+
+    /// <summary>
+    /// Loads the conversation and its latest messages. Where the "New" divider goes is decided now,
+    /// from how far the user had read, and stays put while the page is open.
+    /// </summary>
+    private async Task OpenAsync()
+    {
+        try
+        {
+            var conversation = Api.GetConversationAsync(Id);
+            var page = Api.GetMessagesAsync(Id);
+
+            _conversation = await conversation;
+            var messages = await page;
+            _messages = messages is null ? [] : [.. messages.Messages];
+            _hasMore = messages?.HasMore ?? false;
+            _lastReadAt = _conversation?.LastReadAt;
+            _loadedId = Id;
+            _loadError = null;
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = "Couldn't load this conversation.";
+        }
+    }
+
+    /// <summary>For realtime callbacks, which don't re-render on their own.</summary>
+    private async Task ReloadAsync()
+    {
+        await OpenAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadEarlierAsync()
+    {
+        if (_messages.Count == 0 || _loadingEarlier)
+        {
+            return;
+        }
+
+        _loadingEarlier = true;
+        try
+        {
+            if (await Api.GetMessagesAsync(Id, before: _messages[0].CreatedAt) is { } earlier)
+            {
+                _messages.InsertRange(0, earlier.Messages);
+                _hasMore = earlier.HasMore;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            // The button stays, so they can try again.
+        }
+        finally
+        {
+            _loadingEarlier = false;
+        }
+    }
+
+    /// <summary>The clock time at the property, e.g. "6:55 AM". Chat always shows clock times.</summary>
+    private string Time(DateTimeOffset value) =>
+        Clock.ToPropertyTime(value).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Clock.MinuteElapsed -= Refresh;
+        _reconnected?.Dispose();
+    }
+}

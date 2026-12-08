@@ -20,6 +20,25 @@ public static class MessageText
         var message => $"{message.Sender.DisplayName}: {message.Text}",
     };
 
+    /// <summary>The line under a conversation's name: what kind it is and who can post.</summary>
+    public static string Subtitle(ConversationSummaryDto conversation, string propertyName) => conversation.Kind switch
+    {
+        ConversationKind.AllStaff => $"All-staff channel · everyone at {propertyName}",
+        ConversationKind.Department => "Department channel · anyone can post",
+        _ => $"{conversation.OtherPerson?.Department.Name} · direct message",
+    };
+
+    /// <summary>A day divider in a conversation: "Today · Sat, Dec 5", "Yesterday · Fri, Dec 4", then "Thu, Dec 3".</summary>
+    public static string Day(PropertyClock clock, DateOnly date)
+    {
+        var today = DateOnly.FromDateTime(clock.Now);
+        var label = date.ToString("ddd, MMM d", CultureInfo.InvariantCulture);
+
+        return date == today ? $"Today · {label}"
+            : date == today.AddDays(-1) ? $"Yesterday · {label}"
+            : label;
+    }
+
     /// <summary>When the latest message was sent: the clock time today, the weekday this week ("Fri"), then the date.</summary>
     public static string ListTime(PropertyClock clock, DateTimeOffset value)
     {

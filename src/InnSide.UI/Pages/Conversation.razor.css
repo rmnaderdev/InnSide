@@ -1,0 +1,154 @@
+/* A full-height column: the header, then the messages, which scroll on their own. */
+.conversation-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.notice {
+    max-width: 720px;
+    padding: 16px 0;
+}
+
+.muted {
+    color: var(--innside-text-muted);
+}
+
+.scroller {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column-reverse;
+    margin: 0 calc(-1 * var(--innside-gutter));
+    padding: 12px var(--innside-gutter) 16px;
+}
+
+.timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 720px;
+    width: 100%;
+}
+
+.load-earlier {
+    align-self: center;
+    height: 36px;
+    margin-bottom: 6px;
+    padding: 0 14px;
+    border-radius: 18px;
+    border: 1px solid var(--innside-border);
+    background: var(--innside-surface);
+    color: var(--innside-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.load-earlier:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.empty {
+    margin: 24px 0;
+    text-align: center;
+    font-size: 15px;
+    color: var(--innside-text-muted);
+}
+
+/* "Today · Sat, Dec 5", with a rule on each side. The "New" one is red. */
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--innside-text-muted);
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--innside-border);
+}
+
+.divider.new {
+    margin: 10px 0 6px;
+    font-weight: 700;
+    color: var(--innside-urgent-text);
+}
+
+.divider.new::before,
+.divider.new::after {
+    background: #E7A596;
+}
+
+.group {
+    display: flex;
+    gap: 8px;
+}
+
+.group + .group {
+    margin-top: 8px;
+}
+
+.group.theirs {
+    align-items: flex-start;
+}
+
+.group.mine {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 78%;
+}
+
+.meta {
+    font-size: 12px;
+    color: var(--innside-text-muted);
+}
+
+.meta strong {
+    font-weight: 600;
+    color: var(--innside-dept-text);
+}
+
+.bubble {
+    padding: 9px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.theirs .bubble {
+    background: var(--innside-surface);
+    border: 1px solid var(--innside-border);
+    border-radius: 4px 16px 16px 16px;
+}
+
+.mine .bubble {
+    max-width: 78%;
+    background: var(--innside-primary);
+    color: #FFFFFF;
+    border-radius: 16px 4px 16px 16px;
+}

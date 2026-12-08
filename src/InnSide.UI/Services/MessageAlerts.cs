@@ -25,6 +25,9 @@ public sealed class MessageAlerts(
     private IDisposable? _reconnected;
     private Guid? _openConversationId;
 
+    // Counts live changes to the list, so a reload that started before one doesn't overwrite it.
+    private int _version;
+
     /// <summary>Every new message, after the list is updated. Raised off the UI thread in the MAUI app.</summary>
     public event Action<MessageDto>? MessageReceived;
 
@@ -68,27 +71,47 @@ public sealed class MessageAlerts(
         _ = ReloadAsync();
     }
 
-    /// <summary>Loads the conversations from the server. If that fails, the list stays as it was.</summary>
+    /// <summary>
+    /// Loads the conversations from the server. If a live change lands while the request is out,
+    /// the response is already stale, so it asks again. If loading fails, the list stays as it was.
+    /// </summary>
     public async Task ReloadAsync()
     {
-        List<ConversationSummaryDto> conversations;
-        try
+        const int MaxAttempts = 3;
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
-            conversations = await api.GetConversationsAsync();
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogWarning(ex, "Couldn't load the conversations.");
+            int version;
+            lock (_lock)
+            {
+                version = _version;
+            }
+
+            List<ConversationSummaryDto> conversations;
+            try
+            {
+                conversations = await api.GetConversationsAsync();
+            }
+            catch (HttpRequestException ex)
+            {
+                logger.LogWarning(ex, "Couldn't load the conversations.");
+                return;
+            }
+
+            lock (_lock)
+            {
+                // After the last attempt, take it anyway: the next event or reload corrects it.
+                if (version != _version && attempt < MaxAttempts)
+                {
+                    continue;
+                }
+
+                _conversations = conversations;
+                IsLoaded = true;
+            }
+
+            Publish();
             return;
         }
-
-        lock (_lock)
-        {
-            _conversations = conversations;
-        }
-
-        IsLoaded = true;
-        Publish();
     }
 
     /// <summary>
@@ -127,6 +150,7 @@ public sealed class MessageAlerts(
             }
 
             _conversations[index] = conversation;
+            _version++;
         }
 
         Publish();
@@ -166,6 +190,8 @@ public sealed class MessageAlerts(
                 };
                 _conversations = InListOrder(_conversations);
             }
+
+            _version++;
         }
 
         MessageReceived?.Invoke(message);

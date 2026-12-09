@@ -1,0 +1,82 @@
+name: Deploy
+
+# Publishes InnSide.Web to the App Service that the Infrastructure workflow created: after CI passes
+# on a push to main, or by hand (e.g. after rebuilding the infrastructure).
+# Setup (Azure identity, GitHub variables): docs/DEPLOY.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a deployment halfway; queue the next one instead.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  deploy:
+    # By hand only from main; after CI only when it passed on a push (never a pull request run).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ steps.app.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write   # Sign in to Azure with OIDC: no stored Azure credentials.
+
+    steps:
+      # After CI, deploy the commit CI tested, not whatever main points to now.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Publish InnSide.Web
+        run: dotnet publish src/InnSide.Web -c Release -o publish
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The Infrastructure workflow's deployment ("innside") says which App Service to use.
+      - name: Find the App Service
+        id: app
+        run: |
+          outputs=$(az deployment group show -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n innside --query properties.outputs -o json)
+          echo "name=$(jq -r .webAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r .webAppUrl.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.app.outputs.name }}
+          package: publish
+
+      # The app applies migrations and seeds on startup, so the first request can take a while.
+      - name: Check the site is up
+        run: curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "${{ steps.app.outputs.url }}api/auth/demo-accounts" > /dev/null

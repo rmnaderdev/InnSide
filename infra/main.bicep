@@ -1,5 +1,6 @@
-// InnSide's Azure resources (docs/MVP-PLAN.md, Phase 7): one App Service running InnSide.Web, and
-// a PostgreSQL Flexible Server holding its database. Deploy into an existing resource group:
+// InnSide's Azure resources (docs/MVP-PLAN.md, Phase 7): one App Service running InnSide.Web,
+// a PostgreSQL Flexible Server holding its database, and Application Insights with a Log Analytics
+// workspace for telemetry and logs. Deploy into an existing resource group:
 //   az deployment group create -g <group> --name innside --parameters infra/main.bicepparam
 // See docs/DEPLOY.md.
 
@@ -88,6 +89,35 @@ resource allowAzureServices 'Microsoft.DBforPostgreSQL/flexibleServers/firewallR
   }
 }
 
+// Where Application Insights and the App Service logs are stored. The daily cap keeps a demo cheap:
+// past it, ingestion stops until the next day.
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: '${namePrefix}-logs-${suffix}'
+  location: location
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+    workspaceCapping: {
+      dailyQuotaGb: 1
+    }
+  }
+}
+
+// The app's traces, metrics and logs, exported by OpenTelemetry (InnSide.ServiceDefaults) when
+// APPLICATIONINSIGHTS_CONNECTION_STRING is set.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: '${namePrefix}-ai-${suffix}'
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+    IngestionMode: 'LogAnalytics'
+  }
+}
+
 // One B1 instance: SignalR keeps its connections in memory, so the app must not scale out.
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: '${namePrefix}-plan-${suffix}'
@@ -134,6 +164,10 @@ resource web 'Microsoft.Web/sites@2024-04-01' = {
           name: 'ConnectionStrings__innsidedb'
           value: 'Host=${postgres.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${postgresAdminLogin};Password=${postgresAdminPassword};SSL Mode=Require'
         }
+        {
+          name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          value: appInsights.properties.ConnectionString
+        }
       ]
     }
   }
@@ -143,6 +177,30 @@ resource web 'Microsoft.Web/sites@2024-04-01' = {
   ]
 }
 
+// App Service's own logs, in the same workspace. The console log (stdout/stderr) shows startup
+// failures that happen before OpenTelemetry is running.
+resource webDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: web
+  name: 'logs'
+  properties: {
+    workspaceId: logs.id
+    logs: [
+      {
+        category: 'AppServiceHTTPLogs'
+        enabled: true
+      }
+      {
+        category: 'AppServiceConsoleLogs'
+        enabled: true
+      }
+      {
+        category: 'AppServicePlatformLogs'
+        enabled: true
+      }
+    ]
+  }
+}
+
 @description('The App Service the CD job deploys InnSide.Web to.')
 output webAppName string = web.name
 
@@ -150,3 +208,6 @@ output webAppName string = web.name
 output webAppUrl string = 'https://${web.properties.defaultHostName}/'
 
 output postgresServerName string = postgres.name
+
+@description('Application Insights for the app: traces, metrics and logs.')
+output appInsightsName string = appInsights.name

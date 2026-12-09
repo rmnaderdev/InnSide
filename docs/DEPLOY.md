@@ -1,9 +1,9 @@
 # Deploying InnSide
 
-InnSide runs on Azure as one App Service (`InnSide.Web`, which also serves the web app) and one PostgreSQL Flexible Server. The AppHost is for local development only; it isn't deployed.
+InnSide runs on Azure as one App Service (`InnSide.Web`, which also serves the web app) and one PostgreSQL Flexible Server, with Application Insights for telemetry and logs. The AppHost is for local development only; it isn't deployed.
 
 - **Infrastructure:** `infra/main.bicep`, deployed by the **Infrastructure** workflow (`.github/workflows/infra.yml`).
-- **App:** the **deploy** job in **CI** (`.github/workflows/ci.yml`) publishes `InnSide.Web` after the tests pass on every push to `main`.
+- **App:** the **Deploy** workflow (`.github/workflows/deploy.yml`) publishes `InnSide.Web` after **CI** (`.github/workflows/ci.yml`) passes on a push to `main`, or when run by hand.
 - Both sign in to Azure with **OIDC** through the GitHub environment `production`, so there are no stored Azure credentials.
 
 ## What gets created
@@ -14,6 +14,8 @@ InnSide runs on Azure as one App Service (`InnSide.Web`, which also serves the w
 | Web app `innside-<suffix>` | .NET 11, WebSockets on, HTTPS only | |
 | PostgreSQL Flexible Server `innside-db-<suffix>` | Burstable B1ms, 32 GB | ~$15/month with storage |
 | Database `innsidedb` | | |
+| Log Analytics workspace `innside-logs-<suffix>` | Pay per GB, 30-day retention, 1 GB/day cap | Usually $0 at demo volume (first 5 GB a month free) |
+| Application Insights `innside-ai-<suffix>` | Stores its data in the workspace | |
 
 Roughly $30/month while it exists. Prices are approximate, so check the [pricing calculator](https://azure.microsoft.com/pricing/calculator/) for your region. Delete the resource group after the pitch to stop paying. The deploy identity sits in a separate group, `rg-innside-identity`, and costs nothing; delete that too when you're done for good.
 
@@ -30,6 +32,8 @@ az login
 az account set --subscription "<subscription name or id>"
 az provider register --namespace Microsoft.Web
 az provider register --namespace Microsoft.DBforPostgreSQL
+az provider register --namespace Microsoft.OperationalInsights
+az provider register --namespace Microsoft.Insights
 az group create --name rg-innside --location eastus2
 ```
 
@@ -83,7 +87,7 @@ Run **Actions → Infrastructure → Run workflow** on `main`. It takes about 10
 
 ### 5. Deploy the app
 
-Push to `main`, or re-run the latest **CI** run on `main`. After the tests pass, the **deploy** job publishes `InnSide.Web` and waits for the site to answer. The first start applies the migrations and seeds the demo. The `production` environment page links to the site.
+Push to `main`, or run **Actions → Deploy → Run workflow** on `main`. Once CI passes (or right away, when run by hand), the **Deploy** workflow publishes `InnSide.Web` and waits for the site to answer. The first start applies the migrations and seeds the demo. The `production` environment page links to the site.
 
 ## After that
 
@@ -99,9 +103,15 @@ Push to `main`, or re-run the latest **CI** run on `main`. After the tests pass,
   dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=https://innside-<suffix>.azurewebsites.net/
   ```
 
+## Telemetry and logs
+
+- **Application Insights** (`innside-ai-<suffix>` in the portal) gets the app's OpenTelemetry traces, metrics and logs: incoming requests, database queries, outgoing HTTP calls, exceptions and `ILogger` output. The app sends them only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, which the Bicep does on the App Service. Locally, the Aspire dashboard shows the same data.
+- **App Service's own logs** (HTTP requests, the console's stdout/stderr, and platform events such as restarts) go to the same workspace. Query them under **Logs** in the workspace or in Application Insights, for example `AppServiceConsoleLogs | order by TimeGenerated desc`. They can show up a few minutes late.
+- Past the 1 GB daily cap, the workspace stops collecting until the next day.
+
 ## Troubleshooting
 
-- **The site doesn't start, or the deploy's last step times out.** Watch the log with `az webapp log tail -g rg-innside -n innside-<suffix>`.
+- **The site doesn't start, or the deploy's last step times out.** Watch the log with `az webapp log tail -g rg-innside -n innside-<suffix>`, or query `AppServiceConsoleLogs` in the workspace (see above).
   - If App Service doesn't offer `DOTNETCORE|11.0` in your region yet, publish self-contained instead: add `--self-contained -r linux-x64` to the deploy job's `dotnet publish`.
   - A database connection error usually means the server is still being created, or the `AllowAzureServices` firewall rule is missing.
 - **`azure/login` fails with "no matching federated identity".** The credential's `subject` must match the repository and the environment name, `production`, exactly. Check it with `az identity federated-credential list --identity-name id-innside-deploy -g rg-innside-identity`.
@@ -112,5 +122,4 @@ Push to `main`, or re-run the latest **CI** run on `main`. After the tests pass,
 
 - The connection string, including its password, is an app setting. Move it to Key Vault, or use Entra authentication with the app's managed identity.
 - The database accepts connections from any Azure service. Use a private endpoint with VNet integration (S1 or higher).
-- There's no Application Insights. The app exports OpenTelemetry when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 - The app runs on one instance, because SignalR keeps its connections in memory. Scaling out needs Azure SignalR Service or a Redis backplane.

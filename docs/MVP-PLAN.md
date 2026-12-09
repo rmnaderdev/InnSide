@@ -154,6 +154,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [ ] Deploy `InnSide.Web` to Azure App Service (single instance, WebSockets enabled). Use Azure Database for PostgreSQL Flexible Server (smallest Burstable tier) and pass its connection string as the App Service setting `ConnectionStrings__innsidedb`. The AppHost is for local development only; deploy `InnSide.Web` on its own. Apply migrations and seed on startup; use "Reset demo data" to get back to a clean state before the pitch.
 - [x] Add a "Reset demo data" action for the manager, available only when `Demo:Enabled` is true.
 - [x] Add a deploy job to CI: on push to `main`, publish `InnSide.Web` to App Service through a GitHub `production` environment, signing in to Azure with OIDC.
+- [x] Add Application Insights (workspace-based, with a Log Analytics workspace that also gets App Service's logs) to `infra/main.bicep`, and export the app's OpenTelemetry to it with the Azure Monitor exporter when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set.
 - [ ] Run the demo script below on a laptop plus a phone, and fix anything that's slow, confusing or broken.
 
 ## Demo script (about 2 minutes)

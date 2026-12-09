@@ -15,13 +15,13 @@ InnSide runs on Azure as one App Service (`InnSide.Web`, which also serves the w
 | PostgreSQL Flexible Server `innside-db-<suffix>` | Burstable B1ms, 32 GB | ~$15/month with storage |
 | Database `innsidedb` | | |
 
-Roughly $30/month while it exists. Prices are approximate, so check the [pricing calculator](https://azure.microsoft.com/pricing/calculator/) for your region. Delete the resource group after the pitch to stop paying.
+Roughly $30/month while it exists. Prices are approximate, so check the [pricing calculator](https://azure.microsoft.com/pricing/calculator/) for your region. Delete the resource group after the pitch to stop paying. The deploy identity sits in a separate group, `rg-innside-identity`, and costs nothing; delete that too when you're done for good.
 
 The app runs with `ASPNETCORE_ENVIRONMENT=Demo` and `Demo__Enabled=true`. On first start it applies the migrations and seeds the demo hotel and its staff (password `Demo123!`).
 
 ## One-time setup
 
-You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), the [GitHub CLI](https://cli.github.com/), and rights to create resources and app registrations in your Azure subscription.
+You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), the [GitHub CLI](https://cli.github.com/), and rights to create resources and role assignments in your Azure subscription (Owner, or Contributor plus User Access Administrator).
 
 ### 1. Resource group
 
@@ -37,32 +37,36 @@ Pick a region that offers App Service with .NET 11 on Linux and PostgreSQL Flexi
 
 ### 2. An identity GitHub Actions can sign in as
 
-The identity is an app registration with a federated credential, so GitHub gets short-lived tokens, and only for jobs running in the `production` environment.
+The identity is a user-assigned managed identity with a federated credential, so GitHub gets short-lived tokens, and only for jobs running in the `production` environment. It needs no app registration in Entra ID.
+
+It lives in its own resource group. That way its Contributor role on `rg-innside` can't be used to add credentials to itself, and deleting `rg-innside` after the pitch leaves it in place.
 
 ```bash
-appId=$(az ad app create --display-name "github-innside-deploy" --query appId -o tsv)
-az ad sp create --id "$appId"
+az group create --name rg-innside-identity --location eastus2
+az identity create --name id-innside-deploy --resource-group rg-innside-identity
 
-az ad app federated-credential create --id "$appId" --parameters '{
-  "name": "github-production",
-  "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:rmnaderdev/InnSide:environment:production",
-  "audiences": ["api://AzureADTokenExchange"]
-}'
+az identity federated-credential create --name github-production \
+  --identity-name id-innside-deploy --resource-group rg-innside-identity \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject repo:rmnaderdev/InnSide:environment:production \
+  --audiences api://AzureADTokenExchange
 
-# Contributor on the resource group only: enough to deploy the Bicep and the app.
-az role assignment create --assignee "$appId" --role Contributor \
-  --scope "$(az group show --name rg-innside --query id -o tsv)"
+clientId=$(az identity show --name id-innside-deploy --resource-group rg-innside-identity --query clientId -o tsv)
+principalId=$(az identity show --name id-innside-deploy --resource-group rg-innside-identity --query principalId -o tsv)
+
+# Contributor on the app's resource group only: enough to deploy the Bicep and the app.
+az role assignment create --assignee-object-id "$principalId" --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope "$(az group show --name rg-innside --query id -o tsv)"
 ```
 
-If the repository moves or is renamed, update `subject`.
+If the repository moves or is renamed, update `subject`. A new role assignment can take a minute or two to apply, so if the first Infrastructure run fails with an authorization error, run it again.
 
 ### 3. GitHub environment, variables and secret
 
 ```bash
 gh api -X PUT repos/rmnaderdev/InnSide/environments/production
 
-gh variable set AZURE_CLIENT_ID       --env production --body "$appId"
+gh variable set AZURE_CLIENT_ID       --env production --body "$clientId"
 gh variable set AZURE_TENANT_ID       --env production --body "$(az account show --query tenantId -o tsv)"
 gh variable set AZURE_SUBSCRIPTION_ID --env production --body "$(az account show --query id -o tsv)"
 gh variable set AZURE_RESOURCE_GROUP  --env production --body "rg-innside"
@@ -100,7 +104,8 @@ Push to `main`, or re-run the latest **CI** run on `main`. After the tests pass,
 - **The site doesn't start, or the deploy's last step times out.** Watch the log with `az webapp log tail -g rg-innside -n innside-<suffix>`.
   - If App Service doesn't offer `DOTNETCORE|11.0` in your region yet, publish self-contained instead: add `--self-contained -r linux-x64` to the deploy job's `dotnet publish`.
   - A database connection error usually means the server is still being created, or the `AllowAzureServices` firewall rule is missing.
-- **`azure/login` fails with "no matching federated identity".** The credential's `subject` must match the repository and the environment name, `production`, exactly.
+- **`azure/login` fails with "no matching federated identity".** The credential's `subject` must match the repository and the environment name, `production`, exactly. Check it with `az identity federated-credential list --identity-name id-innside-deploy -g rg-innside-identity`.
+- **A deploy fails with "AuthorizationFailed".** The identity's role assignment hasn't applied yet (wait a minute and re-run), or it's missing: list it with `az role assignment list --scope "$(az group show -n rg-innside --query id -o tsv)"`.
 - **Changing the database password.** Update the `POSTGRES_ADMIN_PASSWORD` secret and run the Infrastructure workflow. It updates both the server and the app's connection string.
 
 ## Not set up (worth doing before real use)

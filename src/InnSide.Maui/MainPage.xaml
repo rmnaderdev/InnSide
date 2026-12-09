@@ -1,7 +1,8 @@
 ﻿<ContentPage xmlns:local="clr-namespace:InnSide.Maui"
              xmlns:ui="clr-namespace:InnSide.UI;assembly=InnSide.UI"
              x:Class="InnSide.Maui.MainPage"
-             BackgroundColor="{DynamicResource PageBackgroundColor}">
+             BackgroundColor="{DynamicResource PageBackgroundColor}"
+             SafeAreaEdges="All">
 
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
         <BlazorWebView.RootComponents>

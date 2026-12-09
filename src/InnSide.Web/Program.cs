@@ -11,6 +11,7 @@ using InnSide.Web.Features.Rooms;
 using InnSide.Web.Features.ShiftLog;
 using InnSide.Web.Realtime;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -80,6 +81,13 @@ builder.Services.AddIdentityCore<AppUser>()
 
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddSignalR();
@@ -95,6 +103,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();
     app.UseHsts();
+    app.UseForwardedHeaders();
 }
 
 // Unknown page URLs get the app's Not found page; API and hub paths keep plain status codes.
@@ -108,8 +117,6 @@ app.Use((context, next) =>
 
     return next(context);
 });
-
-app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();

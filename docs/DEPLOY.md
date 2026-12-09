@@ -86,6 +86,10 @@ Push to `main`, or re-run the latest **CI** run on `main`. After the tests pass,
 - **Every push to `main`** that touches code deploys the app after the tests pass. Pushes that only touch docs or Markdown skip CI, and so skip the deploy.
 - **Changes under `infra/`** redeploy the infrastructure when they reach `main`. Pull requests that touch `infra/` only validate the template.
 - **Before the pitch:** sign in as `jordan`, open the account menu (your avatar on Home), and choose **Reset demo data**. Every request, room update, shift note and message goes back to the seeded demo with fresh times, and every open screen reloads.
+- **Presenter notes from a dry run of the demo script:**
+  - Before step 6, have Maria's phone open on **Messages → Housekeeping**. Messages don't show a toast, and detail screens (a request, a room) have no nav badge, so "Thanks Maria!" only lands live if she's on Messages or in the channel.
+  - In step 5, type a note such as "Leaking faucet" before tapping **Post update + send to Maintenance**. The note becomes the request's title on Dave's queue; without one, it's just "Needs maintenance".
+  - After claiming R-1047, "Update room 305" opens the room, and Back returns to the request, so Maria can mark it done.
 - **The Android app:** build it against the site:
   ```bash
   dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=https://innside-<suffix>.azurewebsites.net/

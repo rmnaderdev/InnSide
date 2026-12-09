@@ -113,6 +113,7 @@ resource web 'Microsoft.Web/sites@2024-04-01' = {
     clientAffinityEnabled: true
     siteConfig: {
       linuxFxVersion: 'DOTNETCORE|11.0'
+      appCommandLine: 'dotnet InnSide.Web.dll'
       webSocketsEnabled: true
       alwaysOn: true
       http20Enabled: true

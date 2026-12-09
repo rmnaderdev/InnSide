@@ -28,6 +28,7 @@ public sealed class DemoLoginRequest
 public sealed record BearerTokenDto(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken);
 
 /// <summary>The signed-in user, with what the shell needs: department, property and shifts.</summary>
+/// <param name="CanResetDemoData">A manager, with demo mode on: the account menu offers "Reset demo data".</param>
 public sealed record CurrentUserDto(
     Guid Id,
     string UserName,
@@ -35,7 +36,8 @@ public sealed record CurrentUserDto(
     string? JobTitle,
     bool IsManager,
     DepartmentDto Department,
-    PropertyDto Property)
+    PropertyDto Property,
+    bool CanResetDemoData = false)
 {
     [JsonIgnore]
     public string FirstName => DisplayName.Split(' ', 2)[0];

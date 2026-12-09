@@ -92,6 +92,9 @@ public sealed class RealtimeClient : IAsyncDisposable
     /// <summary>Runs <paramref name="handler"/> when the server sends <paramref name="methodName"/>. Dispose the result to stop.</summary>
     public IDisposable On<T>(string methodName, Func<T, Task> handler) => _connection.On(methodName, handler);
 
+    /// <summary>Runs <paramref name="handler"/> when the server sends <paramref name="methodName"/>, which has no arguments. Dispose the result to stop.</summary>
+    public IDisposable On(string methodName, Func<Task> handler) => _connection.On(methodName, handler);
+
     /// <summary>Runs <paramref name="handler"/> after the connection comes back from a drop. Dispose the result to stop.</summary>
     public IDisposable OnReconnected(Func<Task> handler)
     {

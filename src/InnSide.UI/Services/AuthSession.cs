@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using InnSide.Contracts.Auth;
+using InnSide.Contracts.Realtime;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
@@ -11,9 +12,16 @@ namespace InnSide.UI.Services;
 /// the user's name, department and property.
 /// </summary>
 public sealed class AuthSession(InnSideApiClient api, RealtimeClient realtime, NavigationManager navigation)
-    : AuthenticationStateProvider
+    : AuthenticationStateProvider, IDisposable
 {
     private static readonly AuthenticationState Anonymous = new(new ClaimsPrincipal(new ClaimsIdentity()));
+
+    // After a demo reset, everything this client holds is stale: start over from Home.
+    private readonly IDisposable _demoReset = realtime.On(nameof(IInnSideClient.DemoDataReset), () =>
+    {
+        navigation.NavigateTo("", forceLoad: true);
+        return Task.CompletedTask;
+    });
 
     private Task<AuthenticationState>? _state;
 
@@ -58,6 +66,8 @@ public sealed class AuthSession(InnSideApiClient api, RealtimeClient realtime, N
         await api.LogoutAsync();
         navigation.NavigateTo("login", forceLoad: true);
     }
+
+    public void Dispose() => _demoReset.Dispose();
 
     private async Task<bool> ReloadAsync()
     {

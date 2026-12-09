@@ -129,6 +129,7 @@ public static class AuthEndpoints
     private static async Task<Results<Ok<CurrentUserDto>, UnauthorizedHttpResult>> GetCurrentUserAsync(
         ClaimsPrincipal principal,
         InnSideDbContext db,
+        IOptions<DemoOptions> demo,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
@@ -166,6 +167,7 @@ public static class AuthEndpoints
             user.JobTitle,
             user.IsManager,
             user.Department,
-            new PropertyDto(property.Id, property.Name, property.TimeZoneId, shifts)));
+            new PropertyDto(property.Id, property.Name, property.TimeZoneId, shifts),
+            CanResetDemoData: user.IsManager && demo.Value.Enabled && property.Name == DemoData.PropertyName));
     }
 }

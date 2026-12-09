@@ -32,4 +32,7 @@ public interface IInnSideClient
     /// only to its two people. Each client works out whether it's unread.
     /// </summary>
     Task MessageCreated(MessageCreatedEvent created);
+
+    /// <summary>A manager reset the demo data. Sent to the whole property: every client reloads.</summary>
+    Task DemoDataReset();
 }

@@ -1,5 +1,9 @@
-@* The signed-in user's avatar, which opens a menu with who they are and Sign out. *@
+@* The signed-in user's avatar, which opens a menu with who they are and Sign out. With demo mode
+   on, a manager also gets "Reset demo data". *@
 @inject AuthSession Auth
+@inject InnSideApiClient Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
 
 @if (Auth.CurrentUser is { } user)
 {
@@ -18,6 +22,10 @@
                     <div class="meta">@(user.JobTitle ?? user.Department.Name) · @user.Property.Name</div>
                 </div>
                 <MudDivider />
+                @if (user.CanResetDemoData)
+                {
+                    <MudMenuItem Icon="@Icons.Material.Outlined.RestartAlt" OnClick="ResetDemoDataAsync">Reset demo data</MudMenuItem>
+                }
                 <MudMenuItem Icon="@Icons.Material.Outlined.Logout" OnClick="Auth.SignOutAsync">Sign out</MudMenuItem>
             </ChildContent>
         </MudMenu>
@@ -26,4 +34,31 @@
 
 @code {
     [Parameter] public int Size { get; set; } = 44;
+
+    /// <summary>After confirming, resets the demo hotel. The server then tells every open screen, this one included, to reload.</summary>
+    private async Task ResetDemoDataAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Reset the demo data?",
+            "Requests, room updates, shift notes and messages go back to the seeded demo, and every open screen reloads.",
+            yesText: "Reset",
+            cancelText: "Keep it");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.ResetDemoDataAsync();
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't reach InnSide. Check your connection and try again.", Severity.Error);
+        }
+    }
 }

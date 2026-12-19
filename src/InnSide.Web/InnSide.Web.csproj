@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- "dotnet publish -t:PublishContainer -p:LocalRegistry=Docker" builds this image into the local Docker.
+       Use -p:ContainerRegistry=<host> instead to push it to a registry. -->
+  <PropertyGroup>
+    <ContainerRepository>innside-web</ContainerRepository>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />

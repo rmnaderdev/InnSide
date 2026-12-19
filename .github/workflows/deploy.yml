@@ -1,8 +1,9 @@
 name: Deploy
 
-# Publishes InnSide.Web to the App Service that the Infrastructure workflow created: after CI passes
-# on a push to main, or by hand (e.g. after rebuilding the infrastructure).
-# Setup (Azure identity, GitHub variables): docs/DEPLOY.md.
+# Builds the InnSide.Web image, pushes it to registry.rmnad.net, and has Portainer redeploy the
+# innside_web service: after CI passes on a push to main, or by hand. Changes to deploy/stack.yml
+# aren't applied here; update the stack in Portainer for those.
+# Secrets (production environment): REGISTRY_USERNAME, REGISTRY_PASSWORD, PORTAINER_WEBHOOK_URL.
 on:
   workflow_run:
     workflows: [CI]
@@ -32,16 +33,15 @@ jobs:
     timeout-minutes: 20
     environment:
       name: production
-      url: ${{ steps.app.outputs.url }}
-    permissions:
-      contents: read
-      id-token: write   # Sign in to Azure with OIDC: no stored Azure credentials.
+      url: https://innside.rmnad.net
+    env:
+      # After CI, deploy the commit CI tested, not whatever main points to now.
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
 
     steps:
-      # After CI, deploy the commit CI tested, not whatever main points to now.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.COMMIT }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -53,45 +53,39 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      - name: Publish InnSide.Web
-        run: dotnet publish src/InnSide.Web -c Release -o publish
+      - name: Sign in to the registry
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: docker login registry.rmnad.net --username "$REGISTRY_USERNAME" --password-stdin <<< "$REGISTRY_PASSWORD"
 
-      - name: Sign in to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # The stack runs the "main" tag. The short SHA tag is for rolling back.
+      - name: Build and push the image
+        run: >-
+          dotnet publish src/InnSide.Web -c Release -t:PublishContainer
+          -p:ContainerRegistry=registry.rmnad.net
+          -p:ContainerImageTags="\"main;${COMMIT::7}\""
 
-      # The Infrastructure workflow's deployment ("innside") says which App Service to use.
-      - name: Find the App Service
-        id: app
-        run: |
-          outputs=$(az deployment group show -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n innside --query properties.outputs -o json)
-          echo "name=$(jq -r .webAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
-          echo "url=$(jq -r .webAppUrl.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy to App Service
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: ${{ steps.app.outputs.name }}
-          package: publish
+      # Pulls the "main" tag again and restarts the service. Returns before that finishes.
+      - name: Redeploy the service in Portainer
+        env:
+          PORTAINER_WEBHOOK_URL: ${{ secrets.PORTAINER_WEBHOOK_URL }}
+        run: curl --fail --silent --show-error --request POST "$PORTAINER_WEBHOOK_URL"
 
       # Wait until the site runs the commit just deployed. The app applies migrations and seeds on
       # startup, and the old version can answer until the restart, so this can take a while.
       - name: Check the new version is live
         env:
-          URL: ${{ steps.app.outputs.url }}api/version
-          EXPECTED: ${{ github.event.workflow_run.head_sha || github.sha }}
+          URL: https://innside.rmnad.net/api/version
         run: |
           commit=""
           for _ in $(seq 18); do
             commit=$(curl --fail --silent --show-error "$URL" | jq -r .commit) || commit=""
-            if [ "$commit" = "$EXPECTED" ]; then
+            if [ "$commit" = "$COMMIT" ]; then
               echo "Live: $commit"
               exit 0
             fi
             sleep 10
           done
-          echo "::error::Expected commit $EXPECTED, but the site reports '$commit'."
+          echo "::error::Expected commit $COMMIT, but the site reports '$commit'."
           exit 1

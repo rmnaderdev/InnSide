@@ -18,10 +18,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Docker Swarm mounts secrets as files: ConnectionStrings__innsidedb sets ConnectionStrings:innsidedb.
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+
 builder.AddServiceDefaults();
 
 // "innsidedb" comes from the AppHost locally, and from ConnectionStrings:innsidedb
-// in tests and on Azure.
+// in tests, on Azure and on Docker Swarm.
 builder.AddNpgsqlDbContext<InnSideDbContext>("innsidedb");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<TenantContext>();

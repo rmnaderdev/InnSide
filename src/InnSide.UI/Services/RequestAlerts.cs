@@ -8,6 +8,7 @@ namespace InnSide.UI.Services;
 /// Listens for request events for the whole session and turns them into what the user notices:
 /// <list type="bullet">
 /// <item>a toast when a request arrives for their department, or when someone claims or finishes one of theirs;</item>
+/// <item>a toast when an urgent request has waited too long, for the people who should step in;</item>
 /// <item>the Requests badge: arrivals for their department since they last opened Requests;</item>
 /// <item>the "NEW" marker on queue rows, until they open the request or someone claims it.</item>
 /// </list>
@@ -20,6 +21,7 @@ public sealed class RequestAlerts(RealtimeClient realtime, AuthSession auth, Nav
     private readonly Lock _lock = new();
     private readonly HashSet<Guid> _unseen = [];
     private IDisposable? _subscription;
+    private IDisposable? _overdueSubscription;
     private bool _queueOpen;
     private int _arrivedSinceQueueOpened;
 
@@ -32,6 +34,7 @@ public sealed class RequestAlerts(RealtimeClient realtime, AuthSession auth, Nav
         lock (_lock)
         {
             _subscription ??= realtime.On<RequestChangedEvent>(nameof(IInnSideClient.RequestChanged), OnRequestChangedAsync);
+            _overdueSubscription ??= realtime.On<RequestSummaryDto>(nameof(IInnSideClient.RequestOverdue), OnRequestOverdueAsync);
         }
     }
 
@@ -75,7 +78,11 @@ public sealed class RequestAlerts(RealtimeClient realtime, AuthSession auth, Nav
         }
     }
 
-    public void Dispose() => _subscription?.Dispose();
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _overdueSubscription?.Dispose();
+    }
 
     private Task OnRequestChangedAsync(RequestChangedEvent change)
     {
@@ -86,6 +93,29 @@ public sealed class RequestAlerts(RealtimeClient realtime, AuthSession auth, Nav
 
         Changed?.Invoke(change);
         return Task.CompletedTask;
+    }
+
+    private Task OnRequestOverdueAsync(RequestSummaryDto request)
+    {
+        if (auth.CurrentUser is { } me && ShouldAlertOverdue(request, me))
+        {
+            toasts.Show(new Toast(
+                ToastKind.Urgent,
+                "Urgent request unclaimed",
+                Join(request.Department.Name, request.Location?.Name, request.Title),
+                RequestText.Href(request)) { SubjectId = request.Id });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Whether this user should hear that an urgent request is still unclaimed.</summary>
+    private static bool ShouldAlertOverdue(RequestSummaryDto request, CurrentUserDto me)
+    {
+        // Want to show the alert if me is a manager,
+        // or if me is in the department and nobody has claimed it yet,
+        // or if me is the one who created it.
+        return me.IsManager || request.Department.Id == me.Department.Id || request.CreatedBy.Id == me.Id;
     }
 
     private void Alert(RequestChangedEvent change, CurrentUserDto me)

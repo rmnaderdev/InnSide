@@ -50,6 +50,53 @@ public sealed class JobQueueTests(InnSideAppFactory factory)
         Assert.Empty(await GetEventsAsync(request.Id));
     }
 
+    [Fact]
+    public async Task An_urgent_request_nobody_claimed_is_announced_when_its_job_comes_due()
+    {
+        await using var jordan = await factory.ListenForOverdueRequestsAsync("jordan");
+        var request = await CreateRequestAsync(RequestPriority.Urgent);
+
+        await RunJobNowAsync(request.Id);
+
+        var overdue = await jordan.WaitForAsync(r => r.Id == request.Id);
+        Assert.Equal(RequestStatus.Open, overdue.Status);
+        Assert.Equal("Housekeeping", overdue.Department.Name);
+    }
+
+    [Fact]
+    public async Task A_claimed_request_is_not_announced()
+    {
+        await using var jordan = await factory.ListenForOverdueRequestsAsync("jordan");
+        using var maria = await factory.CreateSignedInClientAsync("maria");
+        var claimed = await CreateRequestAsync(RequestPriority.Urgent);
+        using var response = await maria.PostAsync(ApiRoutes.Requests.Claim(claimed.Number), null, CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"Claiming the request returned {response.StatusCode}.");
+
+        await RunJobNowAsync(claimed.Id);
+
+        // Events arrive in order. Once a later request is announced, the claimed one would have been too.
+        var unclaimed = await CreateRequestAsync(RequestPriority.Urgent);
+        await RunJobNowAsync(unclaimed.Id);
+        var first = await jordan.WaitForAsync(r => r.Id == claimed.Id || r.Id == unclaimed.Id);
+        Assert.Equal(unclaimed.Id, first.Id);
+    }
+
+    /// <summary>Skips the rest of the job's delay and waits for the worker to finish it.</summary>
+    private async Task RunJobNowAsync(Guid requestId)
+    {
+        var sent = await WaitUntilSentAsync(requestId);
+        await using var queue = CreateQueue();
+        var job = await queue.GetJobAsync(sent.Id.ToString());
+        await job!.PromoteAsync();
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (await queue.GetJobStateAsync(job.Id!) != JobState.Completed)
+        {
+            await Task.Delay(100, timeout.Token);
+        }
+    }
+
     private static async Task AssertSingleDelayedJobAsync(Queue queue, OutboxEvent outboxEvent, Guid requestId)
     {
         var jobs = (await queue.GetDelayedAsync(0, -1))

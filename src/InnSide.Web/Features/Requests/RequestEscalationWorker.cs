@@ -1,5 +1,11 @@
 using System.Text.Json;
 using BullMQ;
+using InnSide.Contracts.Realtime;
+using InnSide.Contracts.Requests;
+using InnSide.Web.Data;
+using InnSide.Web.Realtime;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 namespace InnSide.Web.Features.Requests;
@@ -15,10 +21,16 @@ public sealed class RequestEscalationOptions
 
 public sealed record RequestEscalationJob(Guid PropertyId, Guid RequestId);
 
-/// <summary>Runs the job that comes due when an urgent request has waited too long. For now it only logs.</summary>
+/// <summary>
+/// Runs the job that comes due when an urgent request has waited too long: if nobody has claimed it
+/// yet, tells the property over the hub.
+/// </summary>
 public sealed class RequestEscalationWorker(
     IConnectionMultiplexer redis,
     IConfiguration configuration,
+    IServiceScopeFactory scopes,
+    TenantContext tenant,
+    IHubContext<InnSideHub, IInnSideClient> hub,
     ILogger<RequestEscalationWorker> logger) : BackgroundService
 {
     public const string QueueName = "request-escalations";
@@ -58,10 +70,28 @@ public sealed class RequestEscalationWorker(
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    private Task<object?> HandleAsync(Job job, CancellationToken cancellationToken)
+    /// <summary>Lets errors escape, so BullMQ retries the job.</summary>
+    private async Task<object?> HandleAsync(Job job, CancellationToken cancellationToken)
     {
         var data = ((JsonElement)job.Data!).Deserialize<RequestEscalationJob>(JsonSerializerOptions.Web)!;
-        logger.LogInformation("Request {RequestId} at property {PropertyId} is due for escalation.", data.RequestId, data.PropertyId);
-        return Task.FromResult<object?>(null);
+
+        // Nobody is signed in here, so say which property the query filters should use.
+        using var tenantScope = tenant.BeginScope(data.PropertyId);
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
+
+        var request = await db.Requests.AsNoTracking()
+            .WithSummaryData()
+            .SingleOrDefaultAsync(r => r.Id == data.RequestId && r.Status == RequestStatus.Open, cancellationToken);
+        if (request is null)
+        {
+            // Claimed, cancelled, or deleted by a demo reset.
+            logger.LogInformation("Request {RequestId} no longer needs escalating.", data.RequestId);
+            return null;
+        }
+
+        await hub.Clients.Group(HubGroups.Property(data.PropertyId)).RequestOverdue(request.ToSummaryDto());
+        logger.LogInformation("Escalated request {Number}: nobody has claimed it.", request.Number);
+        return null;
     }
 }

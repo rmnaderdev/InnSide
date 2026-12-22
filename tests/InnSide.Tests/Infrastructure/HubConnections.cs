@@ -33,6 +33,10 @@ public static class HubConnections
     public static Task<HubEventListener<RequestChangedEvent>> ListenForRequestEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<RequestChangedEvent>(userName, nameof(IInnSideClient.RequestChanged));
 
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every overdue request it's told about.</summary>
+    public static Task<HubEventListener<RequestSummaryDto>> ListenForOverdueRequestsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<RequestSummaryDto>(userName, nameof(IInnSideClient.RequestOverdue));
+
     /// <summary>Signs in as <paramref name="userName"/>, connects, and records every room update it receives.</summary>
     public static Task<HubEventListener<RoomUpdatedEvent>> ListenForRoomEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<RoomUpdatedEvent>(userName, nameof(IInnSideClient.RoomUpdated));

@@ -50,7 +50,7 @@ Notes:
 - The AppHost uses Aspire 17's `AddDotnetProject(name, path)`; there's no generated `Projects.*` class or project reference.
 - The web app applies migrations on startup. Stop the AppHost before building or testing, or the running app locks `InnSide.Web/bin`.
 - Tests run on Microsoft.Testing.Platform (set in `global.json`) and need Docker running. All tests share one app and database (`InnSideAppFactory`), which starts once before any test, so tests that add data use unique names (see `OtherProperty`).
-- Demo users (password `Demo123!`) are seeded in Development and Demo; `Demo:Enabled` turns on the sign-in page's quick-login list.
+- Demo users (password `Demo123!`) are seeded in Development and Demo; `Demo:Enabled` turns on the sign-in page's quick-login list and turns off lockout. `Demo:Password` replaces the password, for existing demo users too.
 - CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`: it builds the AppHost and the test project one by one (not `InnSide.slnx`, which includes the MAUI app), checks for missing migrations with `dotnet ef migrations has-pending-model-changes`, and runs the tests on Testcontainers. When it passes on a push to `main`, the Deploy workflow (`.github/workflows/deploy.yml`) publishes `InnSide.Web` to Azure App Service. The Android workflow (`.github/workflows/android.yml`) then publishes a signed release APK as the `android-latest` prerelease. The Infrastructure workflow (`.github/workflows/infra.yml`) deploys `infra/main.bicep`. Both sign in with OIDC through the `production` environment; see `docs/DEPLOY.md`.
 
 Keep this section accurate if the scaffold ends up different.

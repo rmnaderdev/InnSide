@@ -33,6 +33,8 @@ public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials
             return false;
         }
 
+        // Too many wrong passwords.
+        await ThrowIfProblemAsync(response, cancellationToken);
         await KeepTokenAsync(response, cancellationToken);
         return true;
     }

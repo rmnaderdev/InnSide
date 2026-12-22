@@ -59,7 +59,7 @@ The AppHost starts PostgreSQL and Redis in Docker, then the web app, and opens t
 
 ### Demo accounts
 
-Seeded in Development and Demo only. The password for all of them is `Demo123!`.
+Seeded in Development and Demo only. The password for all of them is `Demo123!`, unless `Demo:Password` sets another. Set it on any site others can reach.
 
 | Username | Department |
 |---|---|
@@ -69,7 +69,7 @@ Seeded in Development and Demo only. The password for all of them is `Demo123!`.
 | `jordan` | General manager |
 | `sam` | Front desk, nights |
 
-With `Demo:Enabled` set to `true`, the login page shows a one-tap login button for each account.
+With `Demo:Enabled` set to `true`, the login page shows a one-tap login button for each account. With it off, five wrong passwords lock an account for five minutes.
 
 ### Run the mobile app
 

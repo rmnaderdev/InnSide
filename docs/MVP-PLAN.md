@@ -174,6 +174,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 
 Presenter notes:
 
+- One-tap sign-in and **Reset demo data** need `Demo:Enabled`, which is off on the live site.
 - Beforehand, sign in as `jordan` and choose **Reset demo data** in the account menu (avatar on Home). All data goes back to the seed with fresh times, and open screens reload.
 - In step 4, have Maria claim R-1047 within 30 seconds, or "Urgent request unclaimed" pops up on both screens. To show that off, wait for it before claiming.
 - In step 4, after claiming R-1047, "Update room 305" opens the room, and Back returns to the request so Maria can mark it done.

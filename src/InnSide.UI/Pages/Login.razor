@@ -153,6 +153,10 @@
 
             _error = failureMessage;
         }
+        catch (ApiProblemException ex)
+        {
+            _error = ex.Message;
+        }
         catch (HttpRequestException)
         {
             _error = "Couldn't reach InnSide. Check your connection and try again.";

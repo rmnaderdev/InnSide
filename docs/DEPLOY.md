@@ -100,6 +100,21 @@ Push to `main`, or run **Actions → Deploy → Run workflow** on `main`. Once C
   dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=https://innside-<suffix>.azurewebsites.net/
   ```
 
+## Android APK
+
+The **Android** workflow (`.github/workflows/android.yml`) builds a signed APK after CI passes on `main`, or when run by hand, and publishes it as the [android-latest](https://github.com/rmnaderdev/InnSide/releases/tag/android-latest) prerelease.
+
+It needs a signing key, created once. Run this in PowerShell; `keytool` comes with any JDK:
+
+```powershell
+keytool -genkeypair -keystore "$HOME\innside-release.keystore" -alias innside -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=InnSide"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\innside-release.keystore")) | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+- Back up the keystore and its password outside the repo. With a different key, phones have to uninstall the app before they can update.
+- The app can't answer a proxy's Basic auth prompt, so `/api` and `/hubs` must be reachable without one.
+
 ## Telemetry and logs
 
 - **Application Insights** (`innside-ai-<suffix>` in the portal) gets the app's OpenTelemetry traces, metrics and logs: incoming requests, database queries, outgoing HTTP calls, exceptions and `ILogger` output. The app sends them only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, which the Bicep does on the App Service. Locally, the Aspire dashboard shows the same data.

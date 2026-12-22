@@ -1,0 +1,93 @@
+name: Android
+
+# Builds a signed release APK that talks to the live site and publishes it as the "android-latest"
+# prerelease, replacing the previous one: after CI passes on a push to main, or by hand.
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD (see docs/DEPLOY.md).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  apk:
+    # By hand only from main; after CI only when it passed on a push (never a pull request run).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: 21
+
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install the Android SDK packages the app needs
+        run: >-
+          dotnet build src/InnSide.Maui -f net11.0-android -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+
+      # Every build must use the same key: Android won't update an app signed with a different one.
+      - name: Get the signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets (see docs/DEPLOY.md)."
+            exit 1
+          fi
+          base64 --decode <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/release.keystore"
+
+      # The run number is the version code, so each build installs over the last one.
+      - name: Build the APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          dotnet publish src/InnSide.Maui -f net11.0-android -c Release -o "$RUNNER_TEMP/apk" \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:AndroidPackageFormat=apk \
+            -p:InnSideApiBaseUrl=https://innside.rmnad.net/ \
+            -p:ApplicationVersion=${{ github.run_number }} \
+            -p:ApplicationDisplayVersion=1.0.${{ github.run_number }} \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
+            -p:AndroidSigningKeyAlias=innside \
+            -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD \
+            -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD
+          mv "$RUNNER_TEMP/apk/com.innside.app-Signed.apk" "$RUNNER_TEMP/innside.apk"
+
+      - name: Publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest "$RUNNER_TEMP/innside.apk" --prerelease --target "$COMMIT" \
+            --title "Android 1.0.${{ github.run_number }}" \
+            --notes "Built from $COMMIT for https://innside.rmnad.net."

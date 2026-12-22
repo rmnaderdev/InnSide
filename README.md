@@ -75,6 +75,8 @@ With `Demo:Enabled` set to `true`, the login page shows a one-tap login button f
 
 The Android app uses the same pages as the web app and signs in with a bearer token instead of a cookie. It's told the server's address when it's built.
 
+**Install the latest build:** on the phone, download [innside.apk](https://github.com/rmnaderdev/InnSide/releases/download/android-latest/innside.apk) and allow the browser to install apps when asked. It uses the live site, and each push to `main` replaces it.
+
 **Android emulator, against the web app on this machine:**
 
 ```bash

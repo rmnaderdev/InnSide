@@ -8,7 +8,7 @@ InnSide gives front desk, housekeeping and maintenance teams one place to send r
 
 ## What InnSide does
 
-- **Requests between departments.** Anyone can send a request to housekeeping, maintenance or the front desk, tied to a room or area. Each department works from a live queue: Open → In progress → Done.
+- **Requests between departments.** Anyone can send a request to housekeeping, maintenance or the front desk, tied to a room or area. Each department works from a live queue: Open → In progress → Done. If nobody claims an urgent one within 5 minutes, managers, the department and the sender are alerted.
 - **Room updates.** Housekeeping taps an update on a room (Started, Ready, Needs maintenance), and the front desk sees it the moment it's posted. Needs maintenance turns into a maintenance request in one tap.
 - **Shift log.** Notes are handed from one shift to the next. Notes marked "Must read" stay at the top until the incoming shift acknowledges them.
 - **Messaging.** A channel per department, an all-staff channel and direct messages.
@@ -20,14 +20,15 @@ Everything updates live across browsers and phones.
 - [.NET 11](https://dotnet.microsoft.com/) with Blazor and .NET MAUI Blazor Hybrid. The web app and the mobile app share one Razor UI library.
 - ASP.NET Core minimal APIs, SignalR and ASP.NET Core Identity
 - Entity Framework Core with PostgreSQL
-- [.NET Aspire](https://aspire.dev/) for local development: one command starts the database and the app, with a dashboard for logs and traces
+- [BullMQ](https://bullmq.io/) on Redis for background jobs
+- [.NET Aspire](https://aspire.dev/) for local development: one command starts the database, Redis and the app, with a dashboard for logs and traces
 - [MudBlazor](https://mudblazor.com/) components
 
 ## Project structure
 
 ```
 src/
-  InnSide.AppHost/      Aspire AppHost: starts PostgreSQL and the web app for local development
+  InnSide.AppHost/      Aspire AppHost: starts PostgreSQL, Redis and the web app for local development
   InnSide.ServiceDefaults/  Shared Aspire setup: telemetry, health checks, resilience
   InnSide.Web/          ASP.NET Core host: API, SignalR hub, data, auth; serves the web app
   InnSide.Web.Client/   Blazor WebAssembly entry point
@@ -43,7 +44,7 @@ tests/
 ### Prerequisites
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download)
-- [Docker](https://www.docker.com/) for the local PostgreSQL database and the integration tests
+- [Docker](https://www.docker.com/) for local PostgreSQL and Redis, and the integration tests
 - Optional, for the mobile app: the MAUI workload (`dotnet workload install maui`) plus an Android emulator or device
 
 ### Run the web app
@@ -54,7 +55,7 @@ cd InnSide
 dotnet run --project src/InnSide.AppHost
 ```
 
-The AppHost starts PostgreSQL in Docker, then the web app, and opens the Aspire dashboard. Open the web app from the dashboard's resource list. The first run applies migrations and seeds a demo hotel, "Lakeside Inn".
+The AppHost starts PostgreSQL and Redis in Docker, then the web app, and opens the Aspire dashboard. Open the web app from the dashboard's resource list. The first run applies migrations and seeds a demo hotel, "Lakeside Inn".
 
 ### Demo accounts
 
@@ -96,7 +97,7 @@ dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=htt
 dotnet test tests/InnSide.Tests
 ```
 
-The tests start their own throwaway PostgreSQL container, so Docker must be running.
+The tests start their own throwaway PostgreSQL and Redis containers, so Docker must be running.
 
 ### Change the database schema
 

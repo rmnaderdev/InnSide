@@ -39,6 +39,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - Requests have comments.
 - Each request gets a number per property, e.g. `R-1042`.
 - When a new request arrives, the target department gets a toast and a badge. The requester sees status changes as they happen.
+- If nobody claims an urgent request in time (5 minutes by default), managers, the target department and the sender get a toast.
 
 ### 2. Room updates
 
@@ -155,6 +156,13 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [x] Add Application Insights (workspace-based, with a Log Analytics workspace that also gets App Service's logs) to `infra/main.bicep`, and export the app's OpenTelemetry to it with the Azure Monitor exporter when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set.
 - [ ] Run the demo script below on a laptop plus a phone, and fix anything that's slow, confusing or broken.
 
+### Phase 8: Unclaimed urgent requests
+
+- [x] Save an outbox event with each urgent request, and relay it to BullMQ on Redis as a delayed job.
+- [x] When the job comes due, alert managers, the target department and the sender if the request is still open.
+- [x] Run Redis in the AppHost, the tests and the Swarm stack.
+- **Done when:** `jordan` gets a toast about an urgent request nobody has claimed, and none about a claimed one.
+
 ## Demo script (about 2 minutes)
 
 1. A laptop signed in as Alex (front desk) and a phone signed in as Maria (housekeeping), side by side.
@@ -167,6 +175,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 Presenter notes:
 
 - Beforehand, sign in as `jordan` and choose **Reset demo data** in the account menu (avatar on Home). All data goes back to the seed with fresh times, and open screens reload.
+- In step 4, have Maria claim R-1047 within 30 seconds, or "Urgent request unclaimed" pops up on both screens. To show that off, wait for it before claiming.
 - In step 4, after claiming R-1047, "Update room 305" opens the room, and Back returns to the request so Maria can mark it done.
 - In step 5, type a note such as "Leaking faucet" before tapping **Post update + send to Maintenance**. It becomes the request's title; without one, it's just "Needs maintenance".
 - Before step 6, have Maria's phone on **Messages → Housekeeping**. Messages don't toast, and detail screens have no nav badge.

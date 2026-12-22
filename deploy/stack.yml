@@ -7,6 +7,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Demo
       Demo__Enabled: "true"
+      # The full service name: "redis" alone could be another stack's service on traefik-public.
+      ConnectionStrings__redis: innside_redis:6379
+      # Short enough to show in a demo; the default is 5 minutes.
+      RequestEscalation__Delay: "00:00:30"
     secrets:
       - source: innside_connection
         target: ConnectionStrings__innsidedb
@@ -48,6 +52,16 @@ services:
     networks:
       - internal
 
+  # The BullMQ job queues. It has no password: only services on the internal network can reach it.
+  redis:
+    image: redis:8.10
+    # Writes jobs to disk every second, so waiting ones survive a restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - internal
+
 networks:
   traefik-public:
     external: true
@@ -56,6 +70,7 @@ networks:
 volumes:
   web-home:
   db-data:
+  redis-data:
 
 # Created once on the server. innside_connection holds the whole connection string:
 #   Host=innside_db;Database=innsidedb;Username=postgres;Password=<innside_db_password>

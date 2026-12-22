@@ -10,15 +10,16 @@ This repo is an **MVP for a short entrepreneurship-class pitch**. Optimize for a
 - Blazor Web App (Interactive WebAssembly, prerendering off) + .NET MAUI Blazor Hybrid, sharing one Razor class library
 - ASP.NET Core minimal APIs, SignalR, ASP.NET Core Identity
 - EF Core 11 with PostgreSQL (Npgsql)
-- .NET Aspire for local development: the AppHost runs Postgres in Docker and wires up the connection string; ServiceDefaults adds OpenTelemetry, health checks and HTTP resilience
+- BullMQ (.NET package) on Redis for background jobs
+- .NET Aspire for local development: the AppHost runs Postgres and Redis in Docker and wires up the connection strings; ServiceDefaults adds OpenTelemetry, health checks and HTTP resilience
 - MudBlazor for UI components
-- xUnit v3 + `WebApplicationFactory` for tests, against a real Postgres from Testcontainers (Docker required)
+- xUnit v3 + `WebApplicationFactory` for tests, against a real Postgres and Redis from Testcontainers (Docker required)
 
 ## Solution layout
 
 ```
 src/
-  InnSide.AppHost/      Aspire AppHost: runs Postgres (+ pgAdmin) and InnSide.Web for local dev
+  InnSide.AppHost/      Aspire AppHost: runs Postgres (+ pgAdmin), Redis and InnSide.Web for local dev
   InnSide.ServiceDefaults/  Aspire defaults: OpenTelemetry, health checks, resilience
   InnSide.Web/          ASP.NET Core host: API endpoints (Features/*), EF Core DbContext,
                         Identity, SignalR hub, seed data; serves the WASM client
@@ -67,6 +68,10 @@ Keep this section accurate if the scaffold ends up different.
   - The DbContext is pooled, so the filter reads the property from the singleton `TenantContext` (the user's claims). Code that runs with nobody signed in, like seeding, wraps its reads in `TenantContext.BeginScope(propertyId)`.
 - Register the DbContext with Aspire's `AddNpgsqlDbContext` using the connection name `innsidedb`. `InnSide.Web` must still run without the AppHost (tests and Azure supply `ConnectionStrings:innsidedb` directly), so don't depend on anything only the AppHost provides.
 - Send SignalR events only after `SaveChanges` succeeds.
+- To react to a change in the background, add an `OutboxEvent` in the same `SaveChanges`; never add a BullMQ job from a feature service. `OutboxRelay` turns events into jobs, using the event's ID as the job ID so a resend isn't queued twice.
+  - Job workers are hosted services in their feature's folder. They run with nobody signed in, so they read inside `TenantContext.BeginScope(propertyId)`, check that the job still applies, and let errors throw so BullMQ retries.
+  - The relay and workers are registered in `AddJobQueue`, only when there's a `redis` connection string. The app must keep working without one.
+  - Use BullMQ's Redis backend: its PostgreSQL one doesn't work with Npgsql 11 (as of BullMQ 1.4.1).
 - Store times as UTC `DateTimeOffset`. Display them in the property's time zone.
 - Design the UI for phones first (bottom navigation on small screens), then scale up to desktop.
 - Build every screen to `docs/DESIGN.md` and its mockup in `docs/design/screens/`. Read both before starting a screen. Use MudBlazor components with the shared theme rather than copying the mockups' inline styles. Room statuses, request statuses and priorities always show a color, an icon and a label.

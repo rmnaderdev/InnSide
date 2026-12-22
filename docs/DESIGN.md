@@ -220,6 +220,7 @@ The page is per user; the mockup shows Maria. Sections from top to bottom:
   - a status chip and the title
   - the latest activity (e.g. `Dave claimed it 4 min ago: "On my way up."`)
 - **Live toast:** when a request arrives, show "New urgent request" (or "New request") with "{room} · {title} · {creator}", a View action and a dismiss button.
+- **Unclaimed toast:** when an urgent request has waited too long, show "Urgent request unclaimed" with "{department} · {room} · {title}" to managers, that department and the sender. It uses the same red bell as a new urgent request.
 
 ### Request detail
 

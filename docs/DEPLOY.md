@@ -117,6 +117,7 @@ Push to `main`, or run **Actions → Deploy → Run workflow** on `main`. Once C
 
 ## Not set up (worth doing before real use)
 
+- Azure has no Redis, so alerts about unclaimed urgent requests are off there. To turn them on, set `ConnectionStrings__redis` on the web app. `deploy/stack.yml` (Docker Swarm) includes Redis.
 - The connection string, including its password, is an app setting. Move it to Key Vault, or use Entra authentication with the app's managed identity.
 - The database accepts connections from any Azure service. Use a private endpoint with VNet integration (S1 or higher).
 - The app runs on one instance, because SignalR keeps its connections in memory. Scaling out needs Azure SignalR Service or a Redis backplane.

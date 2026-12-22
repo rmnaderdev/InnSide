@@ -69,8 +69,9 @@ Keep this section accurate if the scaffold ends up different.
 - Register the DbContext with Aspire's `AddNpgsqlDbContext` using the connection name `innsidedb`. `InnSide.Web` must still run without the AppHost (tests and Azure supply `ConnectionStrings:innsidedb` directly), so don't depend on anything only the AppHost provides.
 - Send SignalR events only after `SaveChanges` succeeds.
 - To react to a change in the background, add an `OutboxEvent` in the same `SaveChanges`; never add a BullMQ job from a feature service. `OutboxRelay` turns events into jobs, using the event's ID as the job ID so a resend isn't queued twice.
-  - Job workers are hosted services in their feature's folder. They run with nobody signed in, so they read inside `TenantContext.BeginScope(propertyId)`, check that the job still applies, and let errors throw so BullMQ retries.
+  - Job workers derive from `JobWorker<TJob>` and live in their feature's folder; `JobQueues.Open` opens a queue to add to. They run with nobody signed in, so they read inside `TenantContext.BeginScope(propertyId)`, check that the job still applies, and let errors throw so BullMQ retries.
   - The relay and workers are registered in `AddJobQueue`, only when there's a `redis` connection string. The app must keep working without one.
+  - Push notifications go through `PushWorker`, one job per phone, and only when `Push:ServiceAccountJson` (a secret) is set. Their text can show on a locked phone, so leave out anything people typed.
   - Use BullMQ's Redis backend: its PostgreSQL one doesn't work with Npgsql 11 (as of BullMQ 1.4.1).
 - Store times as UTC `DateTimeOffset`. Display them in the property's time zone.
 - Design the UI for phones first (bottom navigation on small screens), then scale up to desktop.

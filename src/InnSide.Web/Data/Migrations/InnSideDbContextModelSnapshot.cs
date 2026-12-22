@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222004418_Outbox";
+    public override string LastMigrationId => "20261222024917_PushDevices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -406,6 +406,43 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ConversationId", "CreatedAt");
 
                 b.ToTable("Messages");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Push.PushDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("InstallationId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTimeOffset>("LastSeenAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrganizationId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InstallationId")
+                    .IsUnique();
+
+                b.HasIndex("OrganizationId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("PushDevices");
             });
 
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>
@@ -883,6 +920,29 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Sender");
+            });
+
+        modelBuilder.Entity("InnSide.Web.Features.Push.PushDevice", b =>
+            {
+                b.HasOne("InnSide.Web.Data.Organization", null)
+                    .WithMany()
+                    .HasForeignKey("OrganizationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("InnSide.Web.Data.AppUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("InnSide.Web.Features.Requests.Request", b =>

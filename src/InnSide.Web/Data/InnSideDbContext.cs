@@ -1,6 +1,7 @@
 using System.Reflection;
 using InnSide.Web.Features.Events;
 using InnSide.Web.Features.Messaging;
+using InnSide.Web.Features.Push;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
 using InnSide.Web.Features.ShiftLog;
@@ -54,6 +55,8 @@ public sealed class InnSideDbContext(DbContextOptions<InnSideDbContext> options)
     public DbSet<Message> Messages => Set<Message>();
 
     public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     /// <summary>
     /// Read by the tenant query filters each time a query runs. See <see cref="TenantContext"/>

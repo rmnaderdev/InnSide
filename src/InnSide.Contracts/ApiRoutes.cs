@@ -74,6 +74,17 @@ public static class ApiRoutes
         public static string Acknowledge(Guid id) => $"{Prefix}/{id}/acknowledge";
     }
 
+    public static class PushDevices
+    {
+        public const string Prefix = ApiPrefix + "/push-devices";
+
+        /// <summary>
+        /// PUT: send the signed-in user's notifications to this phone (its Firebase Installation ID).
+        /// DELETE: stop.
+        /// </summary>
+        public static string ById(string installationId) => $"{Prefix}/{Uri.EscapeDataString(installationId)}";
+    }
+
     public static class Demo
     {
         /// <summary>POST, managers only, with demo mode on: puts the demo hotel back to its seeded state.</summary>

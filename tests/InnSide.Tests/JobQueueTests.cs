@@ -6,7 +6,9 @@ using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
 using InnSide.Tests.Infrastructure;
 using InnSide.Web.Data;
+using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Events;
+using InnSide.Web.Features.Push;
 using InnSide.Web.Features.Requests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -79,6 +81,130 @@ public sealed class JobQueueTests(InnSideAppFactory factory)
         await RunJobNowAsync(unclaimed.Id);
         var first = await jordan.WaitForAsync(r => r.Id == claimed.Id || r.Id == unclaimed.Id);
         Assert.Equal(unclaimed.Id, first.Id);
+    }
+
+    [Fact]
+    public async Task An_unclaimed_request_is_pushed_to_the_people_who_should_step_in()
+    {
+        var jordan = await RegisterPhoneAsync("jordan");
+        var maria = await RegisterPhoneAsync("maria");
+        var alex = await RegisterPhoneAsync("alex");
+        var dave = await RegisterPhoneAsync("dave");
+        var offShift = await RegisterPhoneAsync("maria", lastSeen: TimeSpan.FromHours(13));
+        var request = await CreateRequestAsync(RequestPriority.Urgent);
+
+        await RunJobNowAsync(request.Id);
+
+        // A manager, the department it's for, and the sender.
+        foreach (var phone in new[] { jordan, maria, alex })
+        {
+            Assert.Equal(JobState.Completed, await WaitForPushAsync(request.Id, phone));
+            var message = Assert.Single(factory.Firebase.SentTo(phone.InstallationId));
+            var notification = message.GetProperty("notification");
+            Assert.Equal("Urgent request unclaimed", notification.GetProperty("title").GetString());
+            Assert.Equal("Housekeeping", notification.GetProperty("body").GetString());
+            Assert.Equal($"/requests/{request.Number}", message.GetProperty("data").GetProperty(PushNotifications.PathKey).GetString());
+            Assert.DoesNotContain(request.Title, message.GetRawText());
+
+            var sentAt = message.GetProperty("android").GetProperty("notification").GetProperty("event_time").GetDateTimeOffset();
+            Assert.Equal(DateTimeOffset.UtcNow, sentAt, TimeSpan.FromMinutes(1));
+        }
+
+        // Pushes are queued before the escalation job completes, so these never will be.
+        await using var queue = CreatePushQueue();
+        Assert.Null(await queue.GetJobAsync(PushJobId(request.Id, dave)));
+        Assert.Null(await queue.GetJobAsync(PushJobId(request.Id, offShift)));
+    }
+
+    [Fact]
+    public async Task Pushes_are_retried_and_phones_that_are_gone_are_forgotten()
+    {
+        var gone = await RegisterPhoneAsync("maria");
+        var flaky = await RegisterPhoneAsync("maria");
+        factory.Firebase.Gone[gone.InstallationId] = true;
+        factory.Firebase.FailOnce[flaky.InstallationId] = true;
+        var request = await CreateRequestAsync(RequestPriority.Urgent);
+
+        await RunJobNowAsync(request.Id);
+
+        Assert.Equal(JobState.Completed, await WaitForPushAsync(request.Id, gone));
+        Assert.False(await PhoneExistsAsync(gone));
+
+        Assert.Equal(JobState.Completed, await WaitForPushAsync(request.Id, flaky));
+        Assert.Single(factory.Firebase.SentTo(flaky.InstallationId));
+        Assert.True(await PhoneExistsAsync(flaky));
+    }
+
+    [Fact]
+    public async Task A_push_is_dropped_if_the_phone_has_changed_hands()
+    {
+        var phone = await RegisterPhoneAsync("dave");
+        var requestId = Guid.NewGuid();
+        await using var queue = CreatePushQueue();
+
+        // Queued for Maria, but Dave has signed in on the phone since.
+        await queue.AddAsync(
+            "test",
+            new PushJob(phone.PropertyId, phone.Id, Guid.NewGuid(), "For Maria", "Housekeeping", "/requests/1"),
+            new JobsOptions { JobId = PushJobId(requestId, phone) });
+
+        Assert.Equal(JobState.Completed, await WaitForPushAsync(requestId, phone));
+        Assert.Empty(factory.Firebase.SentTo(phone.InstallationId));
+    }
+
+    private static string PushJobId(Guid requestId, PushDevice phone) => $"{requestId}-{phone.Id}";
+
+    private Queue CreatePushQueue() => new(PushWorker.QueueName, new QueueOptions
+    {
+        Connection = ConnectionOptions.FromString(
+            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("redis")!),
+    });
+
+    /// <summary>Signs in on a new phone and registers it, as if the app was last opened <paramref name="lastSeen"/> ago.</summary>
+    private async Task<PushDevice> RegisterPhoneAsync(string userName, TimeSpan lastSeen = default)
+    {
+        var installationId = $"test-{Guid.NewGuid():N}";
+        using var client = await factory.CreateSignedInClientAsync(userName);
+        using var response = await client.PutAsync(ApiRoutes.PushDevices.ById(installationId), null, CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"Registering the phone returned {response.StatusCode}.");
+
+        return await InDemoHotelAsync(async db =>
+        {
+            var device = await db.PushDevices.SingleAsync(d => d.InstallationId == installationId, CancellationToken);
+            device.LastSeenAt -= lastSeen;
+            await db.SaveChangesAsync(CancellationToken);
+            return device;
+        });
+    }
+
+    private Task<bool> PhoneExistsAsync(PushDevice phone) =>
+        InDemoHotelAsync(db => db.PushDevices.AnyAsync(d => d.Id == phone.Id, CancellationToken));
+
+    private async Task<T> InDemoHotelAsync<T>(Func<InnSideDbContext, Task<T>> action)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
+        var propertyId = await db.Properties.Where(p => p.Name == DemoData.PropertyName).Select(p => p.Id).SingleAsync(CancellationToken);
+        using var _ = factory.Services.GetRequiredService<TenantContext>().BeginScope(propertyId);
+        return await action(db);
+    }
+
+    /// <summary>Waits until the phone's push job has finished, and returns how it ended.</summary>
+    private async Task<JobState> WaitForPushAsync(Guid requestId, PushDevice phone)
+    {
+        await using var queue = CreatePushQueue();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (true)
+        {
+            var state = await queue.GetJobStateAsync(PushJobId(requestId, phone));
+            if (state is JobState.Completed or JobState.Failed)
+            {
+                return state;
+            }
+
+            await Task.Delay(100, timeout.Token);
+        }
     }
 
     /// <summary>Skips the rest of the job's delay and waits for the worker to finish it.</summary>

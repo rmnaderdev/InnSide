@@ -14,6 +14,7 @@
   <ItemGroup Label="Data">
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="BullMQ" Version="1.4.1" />
+    <PackageVersion Include="FirebaseAdmin" Version="3.7.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
   </ItemGroup>

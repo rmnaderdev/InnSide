@@ -1,11 +1,13 @@
-using System.Text.Json;
 using BullMQ;
 using InnSide.Contracts.Realtime;
 using InnSide.Contracts.Requests;
 using InnSide.Web.Data;
+using InnSide.Web.Features.Events;
+using InnSide.Web.Features.Push;
 using InnSide.Web.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace InnSide.Web.Features.Requests;
@@ -23,7 +25,7 @@ public sealed record RequestEscalationJob(Guid PropertyId, Guid RequestId);
 
 /// <summary>
 /// Runs the job that comes due when an urgent request has waited too long: if nobody has claimed it
-/// yet, tells the property over the hub.
+/// yet, tells the property over the hub, and queues push notifications.
 /// </summary>
 public sealed class RequestEscalationWorker(
     IConnectionMultiplexer redis,
@@ -31,67 +33,74 @@ public sealed class RequestEscalationWorker(
     IServiceScopeFactory scopes,
     TenantContext tenant,
     IHubContext<InnSideHub, IInnSideClient> hub,
-    ILogger<RequestEscalationWorker> logger) : BackgroundService
+    IOptions<PushOptions> push,
+    TimeProvider time,
+    ILogger<RequestEscalationWorker> logger) : JobWorker<RequestEscalationJob>(QueueName, redis, configuration, logger)
 {
     public const string QueueName = "request-escalations";
 
-    private static readonly TimeSpan StartRetryInterval = TimeSpan.FromSeconds(5);
+    /// <summary>
+    /// Only notify phones the app was opened on this recently: as long as a sign-in lasts, so people
+    /// who are off shift mostly aren't disturbed.
+    /// </summary>
+    private static readonly TimeSpan DeviceActiveFor = TimeSpan.FromHours(12);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private readonly IConnectionMultiplexer _redis = redis;
+
+    protected override async Task HandleAsync(RequestEscalationJob job, CancellationToken cancellationToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                // A worker whose first connection fails never recovers, so don't create one until
-                // Redis answers. Once running, it handles lost connections itself.
-                await redis.GetDatabase().PingAsync();
-                await RunWorkerAsync(stoppingToken);
-            }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogWarning(ex, "Couldn't start the escalation worker; trying again in {Delay}.", StartRetryInterval);
-                await Task.Delay(StartRetryInterval, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            }
-        }
-    }
-
-    private async Task RunWorkerAsync(CancellationToken stoppingToken)
-    {
-        // Its own connection rather than the shared one: it blocks while it waits for jobs.
-        await using var worker = new Worker(QueueName, HandleAsync, new WorkerOptions
-        {
-            Connection = ConnectionOptions.FromString(configuration.GetConnectionString("redis")!),
-        });
-        worker.Error += ex => logger.LogWarning(ex, "The escalation worker hit an error; it keeps running.");
-        worker.Failed += (job, ex) => logger.LogError(ex, "Escalation job {JobId} failed.", job?.Id);
-
-        await worker.WaitUntilReadyAsync();
-        await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-    }
-
-    /// <summary>Lets errors escape, so BullMQ retries the job.</summary>
-    private async Task<object?> HandleAsync(Job job, CancellationToken cancellationToken)
-    {
-        var data = ((JsonElement)job.Data!).Deserialize<RequestEscalationJob>(JsonSerializerOptions.Web)!;
-
         // Nobody is signed in here, so say which property the query filters should use.
-        using var tenantScope = tenant.BeginScope(data.PropertyId);
+        using var tenantScope = tenant.BeginScope(job.PropertyId);
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
 
         var request = await db.Requests.AsNoTracking()
             .WithSummaryData()
-            .SingleOrDefaultAsync(r => r.Id == data.RequestId && r.Status == RequestStatus.Open, cancellationToken);
+            .SingleOrDefaultAsync(r => r.Id == job.RequestId && r.Status == RequestStatus.Open, cancellationToken);
         if (request is null)
         {
             // Claimed, cancelled, or deleted by a demo reset.
-            logger.LogInformation("Request {RequestId} no longer needs escalating.", data.RequestId);
-            return null;
+            logger.LogInformation("Request {RequestId} no longer needs escalating.", job.RequestId);
+            return;
         }
 
-        await hub.Clients.Group(HubGroups.Property(data.PropertyId)).RequestOverdue(request.ToSummaryDto());
+        // Pushes first: if this job is retried, their IDs keep them from being queued twice.
+        if (push.Value.Enabled)
+        {
+            await QueuePushesAsync(db, request, cancellationToken);
+        }
+
+        await hub.Clients.Group(HubGroups.Property(job.PropertyId)).RequestOverdue(request.ToSummaryDto());
         logger.LogInformation("Escalated request {Number}: nobody has claimed it.", request.Number);
-        return null;
+    }
+
+    /// <summary>
+    /// Queues one push per phone, so a phone that fails is retried alone. Goes to the same people as the
+    /// toast (<c>RequestAlerts.ShouldAlertOverdue</c> in InnSide.UI); keep the two in step.
+    /// </summary>
+    private async Task QueuePushesAsync(InnSideDbContext db, Request request, CancellationToken cancellationToken)
+    {
+        var activeSince = time.GetUtcNow() - DeviceActiveFor;
+        var devices = await db.PushDevices
+            .Where(d => d.LastSeenAt >= activeSince
+                && (d.User.IsManager || d.User.DepartmentId == request.DepartmentId || d.UserId == request.CreatedById))
+            .Select(d => new { d.Id, d.UserId })
+            .ToListAsync(cancellationToken);
+        if (devices.Count == 0)
+        {
+            return;
+        }
+
+        // No title: people type guest details into it, and this can show on a locked phone.
+        var body = request.Location is { } location ? $"{request.Department.Name} · {location.Name}" : request.Department.Name;
+
+        await using var queue = JobQueues.Open(PushWorker.QueueName, _redis);
+        foreach (var device in devices)
+        {
+            await queue.AddAsync(
+                "request-unclaimed",
+                new PushJob(request.PropertyId, device.Id, device.UserId, "Urgent request unclaimed", body, $"/requests/{request.Number}"),
+                new JobsOptions { JobId = $"{request.Id}-{device.Id}" });
+        }
     }
 }

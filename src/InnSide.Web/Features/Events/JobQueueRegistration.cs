@@ -1,3 +1,4 @@
+using InnSide.Web.Features.Push;
 using InnSide.Web.Features.Requests;
 using StackExchange.Redis;
 
@@ -24,5 +25,6 @@ public static class JobQueueRegistration
         builder.Services.Configure<RequestEscalationOptions>(builder.Configuration.GetSection(RequestEscalationOptions.SectionName));
         builder.Services.AddHostedService<OutboxRelay>();
         builder.Services.AddHostedService<RequestEscalationWorker>();
+        builder.AddPush();
     }
 }

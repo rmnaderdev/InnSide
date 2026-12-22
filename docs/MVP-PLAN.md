@@ -74,7 +74,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - Multiple properties per customer; tenant admin and user management screens
 - Subscription plans priced by seat, and billing
 - 2FA (required for managers and admins, optional for staff), signed-in device management, PIN switching on shared devices
-- Push notifications, including quiet hours when a user is off shift
+- Push notifications other than unclaimed urgent requests (Phase 9), and quiet hours when a user is off shift
 - PMS integrations
 - Photo attachments
 - Spanish and other languages
@@ -162,6 +162,13 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [x] When the job comes due, alert managers, the target department and the sender if the request is still open.
 - [x] Run Redis in the AppHost, the tests and the Swarm stack.
 - **Done when:** `jordan` gets a toast about an urgent request nobody has claimed, and none about a claimed one.
+
+### Phase 9: Push for unclaimed urgent requests (Android)
+
+- [x] Server: register phones, and send one push per phone through Firebase when an urgent request goes unclaimed.
+- [ ] Android app: ask permission, register at sign-in, remove at sign-out, and open the request on tap.
+- [ ] Deploy: the Firebase key as a Swarm secret, setup docs, and a full test on the emulator.
+- **Done when:** with the app closed, `jordan`'s phone shows a notification about an urgent request nobody has claimed, and tapping it opens the request.
 
 ## Demo script (about 2 minutes)
 

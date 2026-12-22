@@ -1,5 +1,9 @@
+using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
@@ -20,6 +24,9 @@ public sealed class InnSideAppFactory : WebApplicationFactory<Program>, IAsyncLi
 
     private readonly RedisContainer _redis = new RedisBuilder("redis:8").Build();
 
+    /// <summary>Gets the push notifications the app sends.</summary>
+    public FakeFirebase Firebase { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
@@ -35,6 +42,18 @@ public sealed class InnSideAppFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:innsidedb", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:redis", _redis.GetConnectionString());
+
+        // So long that nothing escalates by itself: tests that need it run the job early.
+        builder.UseSetting("RequestEscalation:Delay", "01:00:00");
+
+        // Any value turns push on; the fake replaces the key.
+        builder.UseSetting("Push:ServiceAccountJson", "test");
+        builder.ConfigureTestServices(services => services.AddSingleton(new AppOptions
+        {
+            Credential = GoogleCredential.FromAccessToken("test"),
+            ProjectId = "test",
+            HttpClientFactory = Firebase,
+        }));
     }
 
     public override async ValueTask DisposeAsync()

@@ -32,14 +32,13 @@ public sealed class OutboxRelay(
             var delay = PollInterval;
             try
             {
-                queue ??= CreateQueue();
+                queue ??= JobQueues.Open(RequestEscalationWorker.QueueName, redis);
                 await SendWaitingEventsAsync(queue, stoppingToken);
                 failures = 0;
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 // A queue that failed to connect never recovers, so start over with a new one.
-                // It borrows the shared connection, so there's nothing to close.
                 queue = null;
                 failures++;
                 delay = DelayAfterFailure(failures);
@@ -58,19 +57,6 @@ public sealed class OutboxRelay(
         var seconds = Math.Pow(2, failures);
         return TimeSpan.FromSeconds(Math.Min(seconds, TimeSpan.FromMinutes(5).TotalSeconds));
     }
-
-    private Queue CreateQueue() => new(RequestEscalationWorker.QueueName, new QueueOptions
-    {
-        Connection = new ConnectionOptions { Multiplexer = redis },
-        DefaultJobOptions = new JobsOptions
-        {
-            Attempts = 3,
-            Backoff = new BackoffOptions { Type = "exponential", Delay = 1000 },
-            // Finished jobs must outlive any resend, or their ID stops blocking duplicates.
-            RemoveOnComplete = new KeepJobs { Age = (int)TimeSpan.FromDays(1).TotalSeconds },
-            RemoveOnFail = new KeepJobs { Age = (int)TimeSpan.FromDays(7).TotalSeconds },
-        },
-    });
 
     private async Task SendWaitingEventsAsync(Queue queue, CancellationToken cancellationToken)
     {

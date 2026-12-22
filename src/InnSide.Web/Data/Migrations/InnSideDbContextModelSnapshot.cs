@@ -16,13 +16,13 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207022625_Messaging";
+    public override string LastMigrationId => "20261222004418_Outbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -271,6 +271,37 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ShiftDefinitions");
             });
 
+        modelBuilder.Entity("InnSide.Web.Features.Events.OutboxEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredAt")
+                    .HasFilter("\"SentAt\" IS NULL");
+
+                b.ToTable("OutboxEvents");
+            });
+
         modelBuilder.Entity("InnSide.Web.Features.Messaging.Conversation", b =>
             {
                 b.Property<Guid>("Id")
@@ -326,7 +357,8 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("PropertyId")
                     .HasColumnType("uuid");
 
-                b.HasKey("ConversationId", "UserId");
+                b.HasKey("ConversationId", "UserId")
+                    .HasName("PK_ConversationMembers");
 
                 b.HasIndex("OrganizationId");
 

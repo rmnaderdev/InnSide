@@ -98,6 +98,19 @@ dotnet test tests/InnSide.Tests
 
 The tests start their own throwaway PostgreSQL container, so Docker must be running.
 
+### Change the database schema
+
+Stop the AppHost, change the entities, then add a migration:
+
+```bash
+dotnet tool restore                                            # once, for dotnet-ef
+dotnet ef migrations add <Name> --project src/InnSide.Web --output-dir Data/Migrations
+```
+
+- The web app applies migrations on startup, so there's no `database update` step.
+- To undo the latest migration before it's applied: `dotnet ef migrations remove --project src/InnSide.Web`
+- To check for a missing migration, as CI does: `dotnet ef migrations has-pending-model-changes --project src/InnSide.Web`
+
 ## Docs
 
 - [docs/MVP-PLAN.md](docs/MVP-PLAN.md): scope, build phases, roadmap and the demo script

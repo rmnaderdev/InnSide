@@ -4,6 +4,7 @@ using InnSide.Web.Data;
 using InnSide.Web.Data.Seed;
 using InnSide.Web.Features.Auth;
 using InnSide.Web.Features.Demo;
+using InnSide.Web.Features.Events;
 using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
@@ -35,6 +36,7 @@ builder.Services.AddScoped<RoomService>();
 builder.Services.AddScoped<ShiftNoteService>();
 builder.Services.AddScoped<ConversationService>();
 builder.Services.AddScoped<DemoResetService>();
+builder.AddJobQueue();
 
 // The browser signs in with a cookie; the MAUI app asks the same login endpoints for a bearer token.
 // Each request is checked with one of the two: the token if it carries one, otherwise the cookie,

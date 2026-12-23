@@ -12,6 +12,8 @@
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
+    <!-- Aspire 17.0 brings in 18.1.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h). Remove once Aspire updates it. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
 </Project>

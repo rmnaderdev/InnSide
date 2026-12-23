@@ -67,6 +67,16 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
+  <!-- Push notifications. Without google-services.json (from the Firebase console, not in the repo), the
+       app builds and works, but gets none. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.Firebase.Messaging" />
+    <!-- Firebase brings in older versions of these than MAUI does, and the build fails on the duplicates. -->
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" />
+    <GoogleServicesJson Include="google-services.json" Condition="Exists('google-services.json')" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\InnSide.UI\InnSide.UI.csproj" />
   </ItemGroup>

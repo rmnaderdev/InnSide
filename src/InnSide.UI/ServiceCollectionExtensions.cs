@@ -2,6 +2,7 @@ using InnSide.UI.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using MudBlazor;
 using MudBlazor.Services;
 
@@ -49,6 +50,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ShiftLogAlerts>();
         services.AddScoped<MessageAlerts>();
         services.AddScoped<NewRequestLauncher>();
+
+        // Only the MAUI host registers an IPushPlatform.
+        services.AddScoped(sp => new PushRegistration(
+            sp.GetRequiredService<InnSideApiClient>(),
+            sp.GetService<IPushPlatform>(),
+            sp.GetRequiredService<ILogger<PushRegistration>>()));
+        services.AddSingleton<NotificationTaps>();
 
         return services;
     }

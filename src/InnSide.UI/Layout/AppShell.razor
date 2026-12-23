@@ -1,7 +1,11 @@
+@implements IDisposable
 @inject RealtimeClient Realtime
 @inject RequestAlerts RequestAlerts
 @inject ShiftLogAlerts ShiftLogAlerts
 @inject MessageAlerts MessageAlerts
+@inject PushRegistration Push
+@inject NotificationTaps Taps
+@inject NavigationManager Navigation
 
 @* The app shell (docs/DESIGN.md "App shell"): bottom navigation below 960px, side navigation
    from 960px, and the live toast. Signed-out visitors only see the page body, which redirects
@@ -30,11 +34,15 @@
 </AuthorizeView>
 
 @code {
+    private bool _signedIn;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
     [Parameter] public bool ShowBottomNav { get; set; } = true;
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => Taps.Tapped += OnNotificationTapped;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -45,6 +53,26 @@
             ShiftLogAlerts.EnsureStarted();
             MessageAlerts.EnsureStarted();
             Realtime.EnsureStarted();
+            Push.EnsureStarted();
+
+            _signedIn = true;
+            OpenTappedNotification();
         }
     }
+
+    private void OnNotificationTapped() => InvokeAsync(OpenTappedNotification);
+
+    /// <summary>Opens the page of a notification that was tapped, now or before the user signed in.</summary>
+    private void OpenTappedNotification()
+    {
+        // Signing in ends with the sign-in page going to Home or its return URL, which would replace this
+        // page. The shell gets new parameters after that, and opens it then.
+        var signingIn = Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("login", StringComparison.OrdinalIgnoreCase);
+        if (_signedIn && !signingIn && Taps.Take() is { } path)
+        {
+            Navigation.NavigateTo(path);
+        }
+    }
+
+    public void Dispose() => Taps.Tapped -= OnNotificationTapped;
 }

@@ -93,6 +93,8 @@ devtunnel host -p 5215 --allow-anonymous                       # prints https://
 dotnet build src/InnSide.Maui -t:Run -f net11.0-android -p:InnSideApiBaseUrl=https://<id>-5215.<region>.devtunnels.ms/
 ```
 
+**Push notifications** need `src/InnSide.Maui/google-services.json`, from a [Firebase](https://console.firebase.google.com/) project with an Android app named `com.innside.app`. It isn't in the repo. Without it, the app builds and works, but gets no notifications.
+
 ### Run the tests
 
 ```bash

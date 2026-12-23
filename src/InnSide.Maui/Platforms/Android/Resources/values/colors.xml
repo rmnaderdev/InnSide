@@ -3,4 +3,6 @@
     <color name="colorPrimary">#1C4F63</color>
     <color name="colorPrimaryDark">#123847</color>
     <color name="colorAccent">#123847</color>
+    <!-- Tints the notification icon. Lower case, because the build lowercases names in the manifest. -->
+    <color name="notification">#8874A5</color>
 </resources>

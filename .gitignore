@@ -354,3 +354,7 @@ MigrationBackup/
 # Android signing keys
 *.keystore
 *.jks
+
+# Firebase: the app's settings and the server's key (this repo is public)
+google-services*.json
+*firebase-adminsdk*.json

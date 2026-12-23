@@ -21,6 +21,9 @@ public static class MauiProgram
         // The app has no cookie jar it shares with the hub, so it signs in for a bearer token and
         // keeps it in secure storage. The server's address is set at build time (see ApiBaseAddress).
         builder.Services.AddSingleton<ITokenStorage, SecureTokenStorage>();
+#if ANDROID
+        builder.Services.AddSingleton<IPushPlatform, AndroidPushPlatform>();
+#endif
         builder.Services.AddInnSideUI(ApiBaseAddress.FromBuild());
 
 #if DEBUG

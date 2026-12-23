@@ -216,6 +216,20 @@ public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials
     public Task<ConversationSummaryDto> StartDirectMessageAsync(Guid userId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, cancellationToken);
 
+    /// <summary>Sends the signed-in user's notifications to this phone.</summary>
+    public async Task RegisterPushDeviceAsync(string installationId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PutAsync(ApiRoutes.PushDevices.ById(installationId), content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Stops sending the signed-in user's notifications to this phone.</summary>
+    public async Task RemovePushDeviceAsync(string installationId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.DeleteAsync(ApiRoutes.PushDevices.ById(installationId), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>The MAUI app asks the sign-in endpoints for a bearer token instead of a cookie.</summary>
     private string SignInUri(string route) => credentials.UsesTokens ? $"{route}?useTokens=true" : route;
 

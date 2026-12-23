@@ -11,7 +11,7 @@ namespace InnSide.UI.Services;
 /// <see cref="AuthenticationStateProvider"/>; pages read <see cref="CurrentUser"/> for
 /// the user's name, department and property.
 /// </summary>
-public sealed class AuthSession(InnSideApiClient api, RealtimeClient realtime, NavigationManager navigation)
+public sealed class AuthSession(InnSideApiClient api, RealtimeClient realtime, PushRegistration push, NavigationManager navigation)
     : AuthenticationStateProvider, IDisposable
 {
     private static readonly AuthenticationState Anonymous = new(new ClaimsPrincipal(new ClaimsIdentity()));
@@ -63,6 +63,7 @@ public sealed class AuthSession(InnSideApiClient api, RealtimeClient realtime, N
     {
         // The hub connection carries this user's identity and groups, so it ends with the session.
         await realtime.StopAsync();
+        await push.RemoveAsync();
         await api.LogoutAsync();
         navigation.NavigateTo("login", forceLoad: true);
     }

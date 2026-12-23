@@ -1,4 +1,5 @@
 using System.Reflection;
+using InnSide.Web.Features.Events;
 using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Requests;
 using InnSide.Web.Features.Rooms;
@@ -51,6 +52,8 @@ public sealed class InnSideDbContext(DbContextOptions<InnSideDbContext> options)
     public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
 
     public DbSet<Message> Messages => Set<Message>();
+
+    public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
 
     /// <summary>
     /// Read by the tenant query filters each time a query runs. See <see cref="TenantContext"/>

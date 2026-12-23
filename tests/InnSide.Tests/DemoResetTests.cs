@@ -106,7 +106,12 @@ public sealed class DemoResetTests(IsolatedApp app) : IClassFixture<IsolatedApp>
     [Fact]
     public async Task With_demo_mode_off_there_is_no_reset()
     {
-        await using var demoOff = Factory.WithWebHostBuilder(builder => builder.UseSetting("Demo:Enabled", "false"));
+        await using var demoOff = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Demo:Enabled", "false");
+            // Without Redis, so this second app doesn't take jobs JobQueueTests is waiting for.
+            builder.UseSetting("ConnectionStrings:redis", "");
+        });
         using var jordan = demoOff.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
         using var signIn = await jordan.PostAsJsonAsync(
             ApiRoutes.Auth.Login, new LoginRequest { UserName = "jordan", Password = DemoData.Password }, CancellationToken);

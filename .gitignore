@@ -350,3 +350,7 @@ MigrationBackup/
 
 # Playwright output folder
 .playwright-mcp/
+
+# Android signing keys
+*.keystore
+*.jks

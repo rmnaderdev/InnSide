@@ -31,13 +31,21 @@ public static class AuthEndpoints
     private static async Task<Results<NoContent, EmptyHttpResult, ProblemHttpResult>> LoginAsync(
         LoginRequest request,
         bool? useTokens,
-        SignInManager<AppUser> signInManager)
+        SignInManager<AppUser> signInManager,
+        IOptions<DemoOptions> demo)
     {
         UseScheme(signInManager, useTokens);
 
-        // Demo accounts must not be locked out mid-pitch, so failed attempts don't count toward lockout.
+        // Five wrong passwords lock the account for five minutes (Identity's defaults), except in demo
+        // mode: demo accounts must not be locked out mid-pitch.
         var result = await signInManager.PasswordSignInAsync(
-            request.UserName, request.Password, isPersistent: true, lockoutOnFailure: false);
+            request.UserName, request.Password, isPersistent: true, lockoutOnFailure: !demo.Value.Enabled);
+
+        if (result.IsLockedOut)
+        {
+            return TypedResults.Problem(
+                "Too many wrong passwords. Wait 5 minutes and try again.", statusCode: StatusCodes.Status429TooManyRequests);
+        }
 
         if (!result.Succeeded)
         {

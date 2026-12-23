@@ -1,6 +1,7 @@
 using InnSide.Contracts.Messaging;
 using InnSide.Contracts.Properties;
 using InnSide.Contracts.Requests;
+using InnSide.Web.Features.Auth;
 using InnSide.Web.Features.Messaging;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Features.Requests;
@@ -8,6 +9,7 @@ using InnSide.Web.Features.Rooms;
 using InnSide.Web.Features.ShiftLog;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace InnSide.Web.Data.Seed;
 
@@ -20,6 +22,7 @@ public sealed class DemoSeeder(
     UserManager<AppUser> userManager,
     TenantContext tenant,
     IHostEnvironment environment,
+    IOptions<DemoOptions> demo,
     TimeProvider time,
     ILogger<DemoSeeder> logger)
 {
@@ -202,8 +205,9 @@ public sealed class DemoSeeder(
     {
         foreach (var demoUser in DemoData.Users)
         {
-            if (await userManager.FindByNameAsync(demoUser.UserName) is not null)
+            if (await userManager.FindByNameAsync(demoUser.UserName) is { } existing)
             {
+                await EnsurePasswordAsync(existing);
                 continue;
             }
 
@@ -218,12 +222,31 @@ public sealed class DemoSeeder(
                 DepartmentId = departments[demoUser.Department].Id,
             };
 
-            var result = await userManager.CreateAsync(user, DemoData.Password);
-            if (!result.Succeeded)
-            {
-                throw new InvalidOperationException(
-                    $"Couldn't seed demo user '{demoUser.UserName}': {string.Join(" ", result.Errors.Select(e => e.Description))}");
-            }
+            var result = await userManager.CreateAsync(user, demo.Value.Password is { Length: > 0 } password ? password : DemoData.Password);
+            ThrowIfFailed(result, demoUser.UserName);
+        }
+    }
+
+    /// <summary>Changes the user's password to <see cref="DemoOptions.Password"/>, if that's set and different.</summary>
+    private async Task EnsurePasswordAsync(AppUser user)
+    {
+        if (demo.Value.Password is not { Length: > 0 } password || await userManager.CheckPasswordAsync(user, password))
+        {
+            return;
+        }
+
+        // If the new password is refused, the app doesn't start, and the old one no longer works.
+        ThrowIfFailed(await userManager.RemovePasswordAsync(user), user.UserName!);
+        ThrowIfFailed(await userManager.AddPasswordAsync(user, password), user.UserName!);
+        logger.LogInformation("Changed the password of demo user {UserName}", user.UserName);
+    }
+
+    private static void ThrowIfFailed(IdentityResult result, string userName)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Couldn't seed demo user '{userName}': {string.Join(" ", result.Errors.Select(e => e.Description))}");
         }
     }
 

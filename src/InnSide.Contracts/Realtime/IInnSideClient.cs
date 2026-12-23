@@ -18,6 +18,12 @@ public interface IInnSideClient
     /// </summary>
     Task RequestChanged(RequestChangedEvent change);
 
+    /// <summary>
+    /// An urgent request has waited too long and nobody has claimed it. Sent to the whole property:
+    /// each client decides whether to alert.
+    /// </summary>
+    Task RequestOverdue(RequestSummaryDto request);
+
     /// <summary>Someone posted a room update. Sent to the whole property, so every open board updates live.</summary>
     Task RoomUpdated(RoomUpdatedEvent update);
 

@@ -3,6 +3,7 @@ using InnSide.Contracts.Realtime;
 using InnSide.Contracts.Requests;
 using InnSide.Web.Data;
 using InnSide.Web.Features.Auth;
+using InnSide.Web.Features.Events;
 using InnSide.Web.Features.Properties;
 using InnSide.Web.Realtime;
 using Microsoft.AspNetCore.SignalR;
@@ -108,6 +109,12 @@ public sealed class RequestService(
             CreatedAt = time.GetUtcNow(),
         };
         db.Requests.Add(request);
+
+        // Saved together with the request, so the event can't be lost.
+        if (CreatedEventFor(request) is { } createdEvent)
+        {
+            db.OutboxEvents.Add(createdEvent);
+        }
 
         await SaveWithNextNumberAsync(request, cancellationToken);
         return await PublishAsync(request.Id, RequestChange.Created, user, cancellationToken);
@@ -221,6 +228,23 @@ public sealed class RequestService(
         await db.SaveChangesAsync(cancellationToken);
 
         return await PublishAsync(request.Id, RequestChange.Commented, user, cancellationToken);
+    }
+
+    /// <summary>The event to raise for a new request, or null if nothing needs to react to it.</summary>
+    private static OutboxEvent? CreatedEventFor(Request request)
+    {
+        if (request.Priority != RequestPriority.Urgent)
+        {
+            return null;
+        }
+
+        return new OutboxEvent
+        {
+            PropertyId = request.PropertyId,
+            Type = OutboxEventTypes.RequestCreated,
+            SubjectId = request.Id,
+            OccurredAt = request.CreatedAt,
+        };
     }
 
     private static bool IsActive(Request request) =>

@@ -115,6 +115,21 @@ gh secret set ANDROID_KEYSTORE_PASSWORD
 - Back up the keystore and its password outside the repo. With a different key, phones have to uninstall the app before they can update.
 - The app can't answer a proxy's Basic auth prompt, so `/api` and `/hubs` must be reachable without one.
 
+## Push notifications
+
+Optional: without these steps everything else works. You need a [Firebase](https://console.firebase.google.com/) project with an Android app named `com.innside.app`.
+
+1. **The app.** Download `google-services.json` to `src/InnSide.Maui/` for local builds, and give it to the Android workflow (PowerShell):
+   ```powershell
+   Get-Content -Raw src/InnSide.Maui/google-services.json | gh secret set GOOGLE_SERVICES_JSON
+   ```
+2. **The server.** In **Project settings → Service accounts**, generate a private key. Anyone who has it can send notifications to your users, so keep it out of the repo. On the Swarm server:
+   ```bash
+   docker secret create innside_firebase_key firebase-key.json && rm firebase-key.json
+   ```
+   Then uncomment the two `innside_firebase_key` blocks in `deploy/stack.yml` and update the stack. To run locally with push, set `Push__ServiceAccountJson` to the file's contents.
+3. **Check it.** Sign in on a phone as `jordan` and allow notifications, then close the app from the recent apps list. Send an urgent request as `alex` and don't claim it. (Force stop in Android's settings blocks notifications until the app is opened again.)
+
 ## Telemetry and logs
 
 - **Application Insights** (`innside-ai-<suffix>` in the portal) gets the app's OpenTelemetry traces, metrics and logs: incoming requests, database queries, outgoing HTTP calls, exceptions and `ILogger` output. The app sends them only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, which the Bicep does on the App Service. Locally, the Aspire dashboard shows the same data.

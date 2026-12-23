@@ -166,8 +166,9 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 ### Phase 9: Push for unclaimed urgent requests (Android)
 
 - [x] Server: register phones, and send one push per phone through Firebase when an urgent request goes unclaimed.
-- [ ] Android app: ask permission, register at sign-in, remove at sign-out, and open the request on tap.
-- [ ] Deploy: the Firebase key as a Swarm secret, setup docs, and a full test on the emulator.
+- [x] Android app: ask permission, register at sign-in, remove at sign-out, and open the request on tap.
+- [x] Deploy: the Firebase key as an optional Swarm secret, the Firebase settings in the Android workflow, and setup docs.
+- [ ] Set up the secrets and send a real notification (DEPLOY.md "Push notifications"). So far only a fake Firebase has been sent to.
 - **Done when:** with the app closed, `jordan`'s phone shows a notification about an urgent request nobody has claimed, and tapping it opens the request.
 
 ## Demo script (about 2 minutes)

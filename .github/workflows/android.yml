@@ -2,7 +2,8 @@ name: Android
 
 # Builds a signed release APK that talks to the live site and publishes it as the "android-latest"
 # prerelease, replacing the previous one: after CI passes on a push to main, or by hand.
-# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD (see docs/DEPLOY.md).
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, and for push notifications
+# GOOGLE_SERVICES_JSON (see docs/DEPLOY.md).
 on:
   workflow_run:
     workflows: [CI]
@@ -64,6 +65,16 @@ jobs:
             exit 1
           fi
           base64 --decode <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/release.keystore"
+
+      - name: Add the Firebase settings
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::GOOGLE_SERVICES_JSON isn't set, so this APK won't get push notifications (see docs/DEPLOY.md)."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > src/InnSide.Maui/google-services.json
 
       # The run number is the version code, so each build installs over the last one.
       - name: Build the APK

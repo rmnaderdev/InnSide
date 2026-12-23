@@ -17,6 +17,9 @@ services:
         target: ConnectionStrings__innsidedb
       - source: innside_demo_password
         target: Demo__Password
+      # Push notifications: uncomment this and the secret at the end of the file (see docs/DEPLOY.md).
+      # - source: innside_firebase_key
+      #   target: Push__ServiceAccountJson
     volumes:
       # Holds the keys that encrypt sign-in cookies, so a deploy doesn't sign everyone out.
       - web-home:/home/app
@@ -86,3 +89,5 @@ secrets:
     external: true
   innside_demo_password:
     external: true
+  # innside_firebase_key:
+  #   external: true

@@ -16,7 +16,7 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222004418_Outbox";
+    public override string LastMigrationId => "20261223040835_MessageDeletedAt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -379,6 +379,9 @@ partial class InnSideDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("OrganizationId")

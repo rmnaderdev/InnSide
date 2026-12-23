@@ -153,6 +153,28 @@
     border-radius: 16px 4px 16px 16px;
 }
 
+.mine .bubble:focus-visible {
+    outline: 2px solid var(--innside-primary);
+    outline-offset: 2px;
+}
+
+/* "Message deleted", in place of the text. */
+.group .bubble.deleted {
+    background: transparent;
+    border: 1px dashed var(--innside-border);
+    color: var(--innside-text-muted);
+    font-style: italic;
+}
+
+/* On phones, holding your own message opens its menu instead of selecting its text. */
+@media (pointer: coarse) {
+    .mine .bubble {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
+
 /* Who's typing. Keeps its height when empty, so the messages don't jump. */
 .typing {
     height: 20px;

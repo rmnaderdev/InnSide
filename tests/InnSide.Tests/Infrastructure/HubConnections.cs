@@ -49,6 +49,10 @@ public static class HubConnections
     public static Task<HubEventListener<MessageCreatedEvent>> ListenForMessageEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<MessageCreatedEvent>(userName, nameof(IInnSideClient.MessageCreated));
 
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every deleted message it's told about.</summary>
+    public static Task<HubEventListener<MessageDeletedEvent>> ListenForDeletedMessagesAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<MessageDeletedEvent>(userName, nameof(IInnSideClient.MessageDeleted));
+
     /// <summary>Signs in as <paramref name="userName"/>, connects, and records every time it's told someone is typing.</summary>
     public static Task<HubEventListener<UserTypingEvent>> ListenForTypingEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<UserTypingEvent>(userName, nameof(IInnSideClient.UserTyping));

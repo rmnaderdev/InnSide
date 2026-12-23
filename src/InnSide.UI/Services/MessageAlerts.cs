@@ -22,6 +22,7 @@ public sealed class MessageAlerts(
     private readonly Lock _lock = new();
     private List<ConversationSummaryDto> _conversations = [];
     private IDisposable? _subscription;
+    private IDisposable? _deletedSubscription;
     private IDisposable? _reconnected;
     private Guid? _openConversationId;
 
@@ -63,6 +64,7 @@ public sealed class MessageAlerts(
             }
 
             _subscription = realtime.On<MessageCreatedEvent>(nameof(IInnSideClient.MessageCreated), OnMessageCreatedAsync);
+            _deletedSubscription = realtime.On<MessageDeletedEvent>(nameof(IInnSideClient.MessageDeleted), OnMessageDeletedAsync);
 
             // Messages sent while offline are lost, so catch up once the connection is back.
             _reconnected = realtime.OnReconnected(ReloadAsync);
@@ -159,6 +161,7 @@ public sealed class MessageAlerts(
     public void Dispose()
     {
         _subscription?.Dispose();
+        _deletedSubscription?.Dispose();
         _reconnected?.Dispose();
     }
 
@@ -203,6 +206,19 @@ public sealed class MessageAlerts(
 
         Publish();
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Reloads the list: only the server knows whether the deleted message was unread, or the latest one.
+    /// </summary>
+    private Task OnMessageDeletedAsync(MessageDeletedEvent deleted)
+    {
+        lock (_lock)
+        {
+            _version++;
+        }
+
+        return ReloadAsync();
     }
 
     /// <summary>The server's order: channels as they are, then direct messages with the latest first.</summary>

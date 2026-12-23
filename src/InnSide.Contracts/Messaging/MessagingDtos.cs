@@ -14,7 +14,7 @@ public static class MessageLimits
 /// <param name="Department">For a department channel, its department; null otherwise.</param>
 /// <param name="OtherPerson">For a direct message, the person the user is talking to; null otherwise.</param>
 /// <param name="LastMessage">The latest message, or null if there are none yet.</param>
-/// <param name="UnreadCount">Messages from other people after <paramref name="LastReadAt"/>.</param>
+/// <param name="UnreadCount">Messages from other people after <paramref name="LastReadAt"/>, except deleted ones.</param>
 /// <param name="LastReadAt">When the user last read it, or null if they never have. The "New" divider goes after it.</param>
 public sealed record ConversationSummaryDto(
     Guid Id,
@@ -35,7 +35,15 @@ public sealed record ConversationSummaryDto(
     };
 }
 
-public sealed record MessageDto(Guid Id, Guid ConversationId, UserSummaryDto Sender, string Text, DateTimeOffset CreatedAt);
+/// <param name="Text">Empty for a deleted message.</param>
+/// <param name="IsDeleted">The sender deleted it. It keeps its place in the conversation, without its text.</param>
+public sealed record MessageDto(
+    Guid Id,
+    Guid ConversationId,
+    UserSummaryDto Sender,
+    string Text,
+    DateTimeOffset CreatedAt,
+    bool IsDeleted = false);
 
 /// <summary>A page of a conversation's messages, oldest first.</summary>
 /// <param name="HasMore">Whether there are older messages before this page.</param>
@@ -43,6 +51,9 @@ public sealed record MessagePageDto(IReadOnlyList<MessageDto> Messages, bool Has
 
 /// <summary>Pushed when someone sends a message: to the whole property for a channel, and only to its two people for a direct message.</summary>
 public sealed record MessageCreatedEvent(MessageDto Message);
+
+/// <summary>Pushed when someone deletes their message, to the same people as the message itself.</summary>
+public sealed record MessageDeletedEvent(Guid ConversationId, Guid MessageId);
 
 /// <summary>Pushed while someone types a message, to the same people as the message itself. Nothing is saved.</summary>
 public sealed record UserTypingEvent(Guid ConversationId, Guid UserId, string DisplayName);

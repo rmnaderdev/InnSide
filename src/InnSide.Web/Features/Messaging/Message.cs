@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace InnSide.Web.Features.Messaging;
 
-/// <summary>A message in a conversation. The MVP doesn't edit or delete messages.</summary>
+/// <summary>A message in a conversation. Its sender can delete it, but nobody can edit it.</summary>
 public sealed class Message : ITenantOwned
 {
     public Guid Id { get; set; }
@@ -23,6 +23,12 @@ public sealed class Message : ITenantOwned
     public required string Text { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// When its sender deleted it, or null. The row and its text stay in case of an audit, so
+    /// anything that returns messages must leave out a deleted one's text.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; set; }
 }
 
 internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message>

@@ -99,6 +99,9 @@ public static class ApiRoutes
         /// </summary>
         public static string Messages(Guid id) => $"{ById(id)}/messages";
 
+        /// <summary>DELETE: delete a message the signed-in user sent.</summary>
+        public static string Message(Guid id, Guid messageId) => $"{Messages(id)}/{messageId}";
+
         /// <summary>POST: the signed-in user has read everything in the conversation so far.</summary>
         public static string Read(Guid id) => $"{ById(id)}/read";
 

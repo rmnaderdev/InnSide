@@ -208,6 +208,14 @@ public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials
     public Task<MessageDto> SendMessageAsync(Guid conversationId, SendMessageDto message, CancellationToken cancellationToken = default) =>
         PostAsync<MessageDto>(ApiRoutes.Conversations.Messages(conversationId), message, cancellationToken);
 
+    /// <summary>Deletes a message the user sent. Everyone sees that it was deleted, but not its text.</summary>
+    public async Task DeleteMessageAsync(Guid conversationId, Guid messageId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.DeleteAsync(ApiRoutes.Conversations.Message(conversationId, messageId), cancellationToken);
+        await ThrowIfProblemAsync(response, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Marks everything in the conversation read, and returns it with no unread messages.</summary>
     public Task<ConversationSummaryDto> MarkConversationReadAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Read(conversationId), body: null, cancellationToken);

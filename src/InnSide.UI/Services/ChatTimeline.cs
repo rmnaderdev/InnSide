@@ -29,7 +29,7 @@ public static class ChatTimeline
     /// <param name="viewerId">The signed-in user. Their own messages are never unread.</param>
     /// <param name="lastReadAt">
     /// When the viewer had last read the conversation as they opened it, or null if never. The "New"
-    /// divider goes before the first message from someone else after that.
+    /// divider goes before the first message from someone else after that, skipping deleted ones.
     /// </param>
     /// <param name="localDate">The property-local date a time falls on.</param>
     public static List<ChatItem> Build(
@@ -46,6 +46,7 @@ public static class ChatTimeline
             var date = localDate(message.CreatedAt);
             var isFirstNew = !newPlaced
                 && message.Sender.Id != viewerId
+                && !message.IsDeleted
                 && (lastReadAt is null || message.CreatedAt > lastReadAt);
 
             var startsGroup = previous is null

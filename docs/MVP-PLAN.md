@@ -60,6 +60,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - One channel per department, plus an all-staff channel.
 - Direct messages between two users.
 - Messages arrive live, with unread badges and simple paging through history.
+- People can delete their own messages. Everyone then sees "Message deleted"; the text stays in the database in case of an audit.
 - Messages are private. There is no admin view of direct messages in the MVP.
 
 ### Cross-cutting
@@ -139,6 +140,7 @@ A working demo for a few-minute class pitch. It should make one moment obvious: 
 - [x] Home: the unread messages section.
 - [x] Live delivery, and unread counts that update as messages arrive and are read.
 - [x] Seed the channel and direct messages from DESIGN.md.
+- [x] Soft-delete your own messages, live for everyone in the conversation.
 - **Done when:** messages appear live for both people, and unread badges are correct after switching between conversations.
 
 ### Phase 6: MAUI app (stretch)

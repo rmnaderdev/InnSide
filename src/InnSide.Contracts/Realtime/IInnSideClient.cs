@@ -39,6 +39,12 @@ public interface IInnSideClient
     /// </summary>
     Task MessageCreated(MessageCreatedEvent created);
 
+    /// <summary>
+    /// Someone is typing a message. Sent to the same people as <see cref="MessageCreated"/>, and
+    /// repeated every few seconds while they type; there's no event for stopping.
+    /// </summary>
+    Task UserTyping(UserTypingEvent typing);
+
     /// <summary>A manager reset the demo data. Sent to the whole property: every client reloads.</summary>
     Task DemoDataReset();
 }

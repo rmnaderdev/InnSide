@@ -212,6 +212,13 @@ public sealed class InnSideApiClient(HttpClient http, ApiCredentials credentials
     public Task<ConversationSummaryDto> MarkConversationReadAsync(Guid conversationId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Read(conversationId), body: null, cancellationToken);
 
+    /// <summary>Tells whoever can see the conversation that the user is typing in it.</summary>
+    public async Task NotifyTypingAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsync(ApiRoutes.Conversations.Typing(conversationId), content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Opens the direct message with someone, starting it if there isn't one yet.</summary>
     public Task<ConversationSummaryDto> StartDirectMessageAsync(Guid userId, CancellationToken cancellationToken = default) =>
         PostAsync<ConversationSummaryDto>(ApiRoutes.Conversations.Direct, new StartDirectMessageDto { UserId = userId }, cancellationToken);

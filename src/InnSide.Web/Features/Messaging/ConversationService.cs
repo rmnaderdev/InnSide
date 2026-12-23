@@ -158,6 +158,33 @@ public sealed class ConversationService(
     }
 
     /// <summary>
+    /// Tells whoever can see the conversation that the user is typing in it. Nothing is saved.
+    /// Returns why it couldn't, or null.
+    /// </summary>
+    public async Task<ServiceFailure?> NotifyTypingAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
+    {
+        var userId = user.GetUserId();
+        var conversation = await VisibleTo(userId)
+            .Where(c => c.Id == id)
+            .Select(c => new
+            {
+                c.PropertyId,
+                c.Kind,
+                MemberIds = c.Members.Select(m => m.UserId).ToList(),
+                TypistName = db.Users.Where(u => u.Id == userId).Select(u => u.DisplayName).Single(),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (conversation is null)
+        {
+            return ConversationNotFound;
+        }
+
+        await RecipientsOf(conversation.Kind, conversation.PropertyId, conversation.MemberIds)
+            .UserTyping(new UserTypingEvent(id, userId, conversation.TypistName));
+        return null;
+    }
+
+    /// <summary>
     /// Opens the user's direct message with someone else at the property, starting it if there
     /// isn't one. It stays out of both people's lists until it has a message.
     /// </summary>
@@ -286,19 +313,21 @@ public sealed class ConversationService(
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres
         && postgres.ConstraintName == constraintName;
 
-    /// <summary>
-    /// Tells whoever can see the conversation about a new message: the whole property for a channel,
-    /// only the two people for a direct message. The message is already saved, so a failure here is only logged.
-    /// </summary>
-    private async Task PublishAsync(ConversationKind kind, Guid propertyId, IReadOnlyList<Guid> memberIds, MessageDto message)
-    {
-        var recipients = kind == ConversationKind.Direct
+    /// <summary>Whoever can see the conversation: the whole property for a channel, only the two people for a direct message.</summary>
+    private IInnSideClient RecipientsOf(ConversationKind kind, Guid propertyId, IReadOnlyList<Guid> memberIds) =>
+        kind == ConversationKind.Direct
             ? hub.Clients.Groups(memberIds.Select(HubGroups.User).ToList())
             : hub.Clients.Group(HubGroups.Property(propertyId));
 
+    /// <summary>
+    /// Tells whoever can see the conversation about a new message. The message is already saved, so
+    /// a failure here is only logged.
+    /// </summary>
+    private async Task PublishAsync(ConversationKind kind, Guid propertyId, IReadOnlyList<Guid> memberIds, MessageDto message)
+    {
         try
         {
-            await recipients.MessageCreated(new MessageCreatedEvent(message));
+            await RecipientsOf(kind, propertyId, memberIds).MessageCreated(new MessageCreatedEvent(message));
         }
         catch (Exception ex)
         {

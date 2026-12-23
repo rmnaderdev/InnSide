@@ -153,6 +153,18 @@
     border-radius: 16px 4px 16px 16px;
 }
 
+/* Who's typing. Keeps its height when empty, so the messages don't jump. */
+.typing {
+    height: 20px;
+    max-width: 720px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--innside-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* A rounded input and a round send button on a white bar along the bottom, full width past the gutter. */
 .composer {
     display: flex;

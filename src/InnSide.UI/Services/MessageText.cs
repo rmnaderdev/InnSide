@@ -28,6 +28,15 @@ public static class MessageText
         _ => $"{conversation.OtherPerson?.Department.Name} · direct message",
     };
 
+    /// <summary>Who's typing: "Maria is typing…", "Maria and Alex are typing…", then "Several people are typing…". Empty for nobody.</summary>
+    public static string Typing(IReadOnlyCollection<string> names) => names.Count switch
+    {
+        0 => "",
+        1 => $"{names.First()} is typing…",
+        2 => $"{names.First()} and {names.Last()} are typing…",
+        _ => "Several people are typing…",
+    };
+
     /// <summary>A day divider in a conversation: "Today · Sat, Dec 5", "Yesterday · Fri, Dec 4", then "Thu, Dec 3".</summary>
     public static string Day(PropertyClock clock, DateOnly date)
     {

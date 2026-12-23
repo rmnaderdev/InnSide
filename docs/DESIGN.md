@@ -300,6 +300,7 @@ The page is per user; the mockup shows Maria. Sections from top to bottom:
   - Other people's messages sit on the left, with avatar, name (in their department color) and time.
   - The user's own messages sit on the right, in `primary` bubbles.
   - Consecutive messages from the same person are grouped.
+- **Typing line:** just above the composer, muted: "Maria is typing…", "Maria and Alex are typing…", then "Several people are typing…". It clears when their message arrives, or 5 seconds after they stop.
 - **Composer:** a rounded input and a round send button.
 
 ## Extras the plan doesn't list

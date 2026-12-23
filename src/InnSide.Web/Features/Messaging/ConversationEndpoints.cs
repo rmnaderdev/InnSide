@@ -16,6 +16,7 @@ public static class ConversationEndpoints
         conversations.MapGet("/{id:guid}/messages", GetMessagesAsync);
         conversations.MapPost("/{id:guid}/messages", SendAsync);
         conversations.MapPost("/{id:guid}/read", MarkReadAsync);
+        conversations.MapPost("/{id:guid}/typing", NotifyTypingAsync);
         conversations.MapPost("/direct", StartDirectAsync);
 
         return app;
@@ -44,6 +45,12 @@ public static class ConversationEndpoints
     private static async Task<Results<Ok<ConversationSummaryDto>, ProblemHttpResult>> MarkReadAsync(
         Guid id, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>
         (await service.MarkReadAsync(user, id, cancellationToken)).ToOk();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> NotifyTypingAsync(
+        Guid id, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>
+        await service.NotifyTypingAsync(user, id, cancellationToken) is { } failure
+            ? failure.ToProblem()
+            : TypedResults.NoContent();
 
     private static async Task<Results<Ok<ConversationSummaryDto>, ProblemHttpResult>> StartDirectAsync(
         StartDirectMessageDto input, ClaimsPrincipal user, ConversationService service, CancellationToken cancellationToken) =>

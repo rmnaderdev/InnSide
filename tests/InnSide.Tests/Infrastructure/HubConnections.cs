@@ -49,6 +49,10 @@ public static class HubConnections
     public static Task<HubEventListener<MessageCreatedEvent>> ListenForMessageEventsAsync(this InnSideAppFactory factory, string userName) =>
         factory.ListenForAsync<MessageCreatedEvent>(userName, nameof(IInnSideClient.MessageCreated));
 
+    /// <summary>Signs in as <paramref name="userName"/>, connects, and records every time it's told someone is typing.</summary>
+    public static Task<HubEventListener<UserTypingEvent>> ListenForTypingEventsAsync(this InnSideAppFactory factory, string userName) =>
+        factory.ListenForAsync<UserTypingEvent>(userName, nameof(IInnSideClient.UserTyping));
+
     private static async Task<HubEventListener<TEvent>> ListenForAsync<TEvent>(
         this InnSideAppFactory factory, string userName, string methodName)
     {

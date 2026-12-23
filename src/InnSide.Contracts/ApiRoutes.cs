@@ -101,5 +101,8 @@ public static class ApiRoutes
 
         /// <summary>POST: the signed-in user has read everything in the conversation so far.</summary>
         public static string Read(Guid id) => $"{ById(id)}/read";
+
+        /// <summary>POST: the signed-in user is typing a message. Repeat every few seconds while they type.</summary>
+        public static string Typing(Guid id) => $"{ById(id)}/typing";
     }
 }

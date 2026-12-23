@@ -245,6 +245,7 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         using var messages = await anonymous.GetAsync(ApiRoutes.Conversations.Messages(id), CancellationToken);
         using var send = await PostMessageAsync(anonymous, id, "Hello");
         using var read = await anonymous.PostAsync(ApiRoutes.Conversations.Read(id), null, CancellationToken);
+        using var typing = await PostTypingAsync(anonymous, id);
         using var start = await PostStartDirectAsync(anonymous, Guid.NewGuid());
 
         Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
@@ -252,6 +253,7 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, messages.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, send.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, read.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, typing.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, start.StatusCode);
     }
 
@@ -381,6 +383,43 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         });
         Assert.False(patSawDirect);
     }
+
+    [Fact]
+    public async Task Typing_shows_live_to_whoever_can_see_the_conversation_and_nobody_else()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var pat = await AddPersonAsync(other, "Pat");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        await using var oscarLive = await factory.ListenForTypingEventsAsync(oscar.UserName);
+        await using var patLive = await factory.ListenForTypingEventsAsync(pat.UserName);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var patsClient = await factory.CreateSignedInClientAsync(pat.UserName);
+        var direct = await StartDirectOkAsync(olivia, oscar.Id);
+
+        using var inDirect = await PostTypingAsync(olivia, direct.Id);
+        Assert.Equal(HttpStatusCode.NoContent, inDirect.StatusCode);
+        Assert.Equal(
+            new UserTypingEvent(direct.Id, await GetMyIdAsync(olivia), "Olivia"),
+            await oscarLive.WaitForAsync(e => e.ConversationId == direct.Id));
+
+        // Pat sees typing in the channel. Events arrive in the order they're sent, so if the direct
+        // message's had gone to Pat, it would show up before this one.
+        using var inChannel = await PostTypingAsync(olivia, channelId);
+        var patSawDirect = false;
+        await patLive.WaitForAsync(e =>
+        {
+            patSawDirect |= e.ConversationId == direct.Id;
+            return e.ConversationId == channelId;
+        });
+        Assert.False(patSawDirect);
+
+        // Nor can Pat show up as typing in someone else's direct message.
+        await (await PostTypingAsync(patsClient, direct.Id)).AssertProblemAsync(HttpStatusCode.NotFound, "doesn't exist");
+    }
+
+    private static Task<HttpResponseMessage> PostTypingAsync(HttpClient client, Guid conversationId) =>
+        client.PostAsync(ApiRoutes.Conversations.Typing(conversationId), null, CancellationToken);
 
     private static async Task<List<ConversationSummaryDto>> GetConversationsAsync(HttpClient client) =>
         await client.GetFromJsonAsync<List<ConversationSummaryDto>>(ApiRoutes.Conversations.Prefix, CancellationToken) ?? [];

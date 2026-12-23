@@ -106,11 +106,13 @@
             </div>
         </div>
 
+        <div class="typing" aria-live="polite">@MessageText.Typing([.. _typing.Values.Select(t => t.DisplayName)])</div>
+
         <form class="composer" @onsubmit="SendAsync">
             <label for="composer-input" class="innside-visually-hidden">Message @_conversation.Name</label>
             <input id="composer-input" class="composer-input" type="text" autocomplete="off"
                    placeholder="@Placeholder" maxlength="@MessageLimits.TextMaxLength"
-                   @bind="_draft" @bind:event="oninput" />
+                   @bind="_draft" @bind:event="oninput" @bind:after="NotifyTypingAsync" />
             <button type="submit" class="send" aria-label="Send message" disabled="@(_sending || string.IsNullOrWhiteSpace(_draft))">
                 <MudIcon Icon="@Icons.Material.Filled.Send" Class="send-icon" />
             </button>
@@ -119,6 +121,16 @@
 </div>
 
 @code {
+    /// <summary>How often to tell others the user is typing, while they type.</summary>
+    private static readonly TimeSpan TypingInterval = TimeSpan.FromSeconds(3);
+
+    /// <summary>How long someone shows as typing after their last event. Longer than the interval, so the line doesn't flicker.</summary>
+    private static readonly TimeSpan TypingTimeout = TimeSpan.FromSeconds(5);
+
+    // The latest event from each other person typing here.
+    private readonly Dictionary<Guid, UserTypingEvent> _typing = [];
+    private DateTimeOffset _typingNotifiedAt;
+    private IDisposable? _typingSubscription;
     private ConversationSummaryDto? _conversation;
     private List<MessageDto> _messages = [];
     private bool _hasMore;
@@ -145,6 +157,7 @@
         Clock.MinuteElapsed += Refresh;
         Alerts.MessageReceived += OnMessageReceived;
         _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
+        _typingSubscription = Realtime.On<UserTypingEvent>(nameof(IInnSideClient.UserTyping), OnUserTyping);
     }
 
     protected override async Task OnParametersSetAsync()
@@ -160,6 +173,8 @@
             Alerts.Opened(Id);
             _loading = true;
             _draft = "";
+            _typing.Clear();
+            _typingNotifiedAt = default;
             await OpenAsync();
             _loading = false;
         }
@@ -275,6 +290,7 @@
         }
 
         _messages.Add(message);
+        _typing.Remove(message.Sender.Id);
         StateHasChanged();
 
         if (message.Sender.Id != Me.Id)
@@ -282,6 +298,53 @@
             await MarkReadAsync();
         }
     });
+
+    /// <summary>Someone is typing. If it's here, show them until their message arrives or their events stop.</summary>
+    private Task OnUserTyping(UserTypingEvent typing)
+    {
+        // Not awaited: the connection waits for each handler before it delivers the next event.
+        _ = InvokeAsync(async () =>
+        {
+            if (typing.ConversationId != Id || typing.UserId == Me.Id)
+            {
+                return;
+            }
+
+            _typing[typing.UserId] = typing;
+            StateHasChanged();
+
+            await Task.Delay(TypingTimeout);
+
+            // A newer event has its own timeout.
+            if (_typing.TryGetValue(typing.UserId, out var latest) && ReferenceEquals(latest, typing))
+            {
+                _typing.Remove(typing.UserId);
+                StateHasChanged();
+            }
+        });
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The user edited their draft: tells the others, but not on every keystroke.</summary>
+    private async Task NotifyTypingAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (string.IsNullOrWhiteSpace(_draft) || now - _typingNotifiedAt < TypingInterval)
+        {
+            return;
+        }
+
+        _typingNotifiedAt = now;
+        try
+        {
+            await Api.NotifyTypingAsync(Id);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            // The others just don't see it.
+        }
+    }
 
     private async Task SendAsync()
     {
@@ -303,6 +366,7 @@
             }
 
             _draft = "";
+            _typingNotifiedAt = default;
 
             // The live event may have added it already.
             if (!_messages.Any(m => m.Id == sent.Id))
@@ -370,5 +434,6 @@
         Alerts.MessageReceived -= OnMessageReceived;
         Alerts.Closed(Id);
         _reconnected?.Dispose();
+        _typingSubscription?.Dispose();
     }
 }

@@ -44,6 +44,9 @@ public sealed record MessagePageDto(IReadOnlyList<MessageDto> Messages, bool Has
 /// <summary>Pushed when someone sends a message: to the whole property for a channel, and only to its two people for a direct message.</summary>
 public sealed record MessageCreatedEvent(MessageDto Message);
 
+/// <summary>Pushed while someone types a message, to the same people as the message itself. Nothing is saved.</summary>
+public sealed record UserTypingEvent(Guid ConversationId, Guid UserId, string DisplayName);
+
 public sealed class SendMessageDto
 {
     [Required(ErrorMessage = "Write a message.")]

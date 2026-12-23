@@ -89,6 +89,18 @@ public sealed class ChatTimelineTests
     }
 
     [Fact]
+    public void The_new_divider_skips_deleted_messages()
+    {
+        var items = Build(
+        [
+            Message(Alex, Morning, "") with { IsDeleted = true },
+            Message(Alex, Morning.AddMinutes(1), "Not read yet."),
+        ], lastReadAt: null);
+
+        Assert.Equal(["Day", "Alex: 1", "New", "Alex: 1"], Describe(items));
+    }
+
+    [Fact]
     public void Nothing_unread_means_no_new_divider()
     {
         var items = Build([Message(Alex, Morning, "Read.")], lastReadAt: Morning);

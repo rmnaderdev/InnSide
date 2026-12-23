@@ -6,15 +6,20 @@ namespace InnSide.UI.Services;
 /// <summary>How conversations read in lists (docs/DESIGN.md "Messages").</summary>
 public static class MessageText
 {
+    /// <summary>Shown in place of a deleted message's text.</summary>
+    public const string Deleted = "Message deleted";
+
     public static string Href(ConversationSummaryDto conversation) => $"messages/{conversation.Id}";
 
     /// <summary>
     /// The latest message as a one-line preview: "You: text" for the user's own, "Name: text" in a
-    /// channel, and just the text in a direct message, where it's clear who sent it.
+    /// channel, and just the text in a direct message, where it's clear who sent it. A deleted one
+    /// reads the same everywhere.
     /// </summary>
     public static string Preview(ConversationSummaryDto conversation, Guid viewerId) => conversation.LastMessage switch
     {
         null => "No messages yet",
+        { IsDeleted: true } => Deleted,
         var message when message.Sender.Id == viewerId => $"You: {message.Text}",
         var message when conversation.Kind == ConversationKind.Direct => message.Text,
         var message => $"{message.Sender.DisplayName}: {message.Text}",

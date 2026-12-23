@@ -1,5 +1,6 @@
 @page "/messages/{Id:guid}"
 @layout DetailLayout
+@using MudBlazor.Extensions
 @implements IDisposable
 @inject InnSideApiClient Api
 @inject AuthSession Auth
@@ -7,13 +8,15 @@
 @inject RealtimeClient Realtime
 @inject MessageAlerts Alerts
 @inject ISnackbar Snackbar
+@inject IDialogService Dialogs
 
 <PageTitle>@(_conversation?.Name ?? "Messages") · InnSide</PageTitle>
 
 @* A conversation (docs/DESIGN.md "Conversation"): the latest messages with day dividers, a "New"
    divider before the first unread one, and consecutive messages from one person grouped. Other
    people's messages sit on the left, the user's own on the right. "Load earlier messages" pages back.
-   New messages arrive live, and the conversation counts as read while it's open. *@
+   New messages arrive live, and the conversation counts as read while it's open. Right-clicking or
+   holding one of the user's own messages opens a menu to delete it. *@
 <div class="conversation-page">
     <DetailHeader Title="@(_conversation?.Name ?? "Messages")"
                   Subtitle="@(_conversation is { } c ? MessageText.Subtitle(c, Me.Property.Name) : null)"
@@ -80,7 +83,21 @@
                             <div class="group mine">
                                 @foreach (var message in mine.Messages)
                                 {
-                                    <div @key="message.Id" class="bubble">@message.Text</div>
+                                    @if (message.IsDeleted)
+                                    {
+                                        @* Its own key, or Blazor reuses the message's element and loses the class. *@
+                                        <div @key="(message.Id, message.IsDeleted)" class="bubble deleted">@MessageText.Deleted</div>
+                                    }
+                                    else
+                                    {
+                                        @* Focusable, so it works from the keyboard too (see MessageKeyAsync). *@
+                                        <div @key="message.Id" class="bubble" role="group" tabindex="0" aria-haspopup="menu" aria-keyshortcuts="Delete"
+                                             @onkeydown="args => MessageKeyAsync(message, args)"
+                                             @oncontextmenu="args => OpenMenuAsync(message, args)" @oncontextmenu:preventDefault="true"
+                                             @ontouchstart="args => HoldAsync(message, args)" @ontouchmove="WhileHolding"
+                                             @ontouchend="CancelHold" @ontouchend:preventDefault="_openedByHold"
+                                             @ontouchcancel="CancelHold">@message.Text</div>
+                                    }
                                 }
                                 <div class="meta">@Time(mine.Messages[^1].CreatedAt)</div>
                             </div>
@@ -96,7 +113,7 @@
                                     </div>
                                     @foreach (var message in theirs.Messages)
                                     {
-                                        <div @key="message.Id" class="bubble">@message.Text</div>
+                                        <div @key="message.Id" class="bubble @(message.IsDeleted ? "deleted" : null)">@(message.IsDeleted ? MessageText.Deleted : message.Text)</div>
                                     }
                                 </div>
                             </div>
@@ -105,6 +122,10 @@
                 }
             </div>
         </div>
+
+        <MudMenu @ref="_menu" PositionAtCursor="true">
+            <MudMenuItem Icon="@Icons.Material.Outlined.Delete" OnClick="DeleteAsync">Delete</MudMenuItem>
+        </MudMenu>
 
         <div class="typing" aria-live="polite">@MessageText.Typing([.. _typing.Values.Select(t => t.DisplayName)])</div>
 
@@ -127,10 +148,25 @@
     /// <summary>How long someone shows as typing after their last event. Longer than the interval, so the line doesn't flicker.</summary>
     private static readonly TimeSpan TypingTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long to hold a message to open its menu.</summary>
+    private static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>How far, in pixels, a finger can drift and still be holding rather than scrolling.</summary>
+    private const double HoldTolerance = 10;
+
+    // One menu for all the messages, and the message it's open for.
+    private MudMenu? _menu;
+    private MessageDto? _menuMessage;
+
+    // The touch being held, until it opens the menu, moves or ends.
+    private TouchEventArgs? _hold;
+    private bool _openedByHold;
+
     // The latest event from each other person typing here.
     private readonly Dictionary<Guid, UserTypingEvent> _typing = [];
     private DateTimeOffset _typingNotifiedAt;
     private IDisposable? _typingSubscription;
+    private IDisposable? _deletedSubscription;
     private ConversationSummaryDto? _conversation;
     private List<MessageDto> _messages = [];
     private bool _hasMore;
@@ -158,6 +194,7 @@
         Alerts.MessageReceived += OnMessageReceived;
         _reconnected = Realtime.OnReconnected(() => InvokeAsync(ReloadAsync));
         _typingSubscription = Realtime.On<UserTypingEvent>(nameof(IInnSideClient.UserTyping), OnUserTyping);
+        _deletedSubscription = Realtime.On<MessageDeletedEvent>(nameof(IInnSideClient.MessageDeleted), OnMessageDeleted);
     }
 
     protected override async Task OnParametersSetAsync()
@@ -223,8 +260,8 @@
     }
 
     /// <summary>
-    /// Catches up after the connection comes back: adds the messages sent meanwhile, and keeps the
-    /// "New" divider and any earlier pages the user loaded. If more than a page was missed, it starts
+    /// Catches up after the connection comes back: adds the messages sent meanwhile, updates the
+    /// latest page in case any were deleted, and keeps the "New" divider and any earlier pages the user loaded. If more than a page was missed, it starts
     /// again from the latest page. If it can't reach the server, the screen stays as it was.
     /// </summary>
     private async Task CatchUpAsync()
@@ -260,7 +297,7 @@
         }
         else
         {
-            _messages.AddRange(latest.Messages.Where(m => !known.Contains(m.Id)));
+            _messages = [.. _messages.ExceptBy(latest.Messages.Select(m => m.Id), m => m.Id), .. latest.Messages];
             _messages.Sort((a, b) => a.CreatedAt.CompareTo(b.CreatedAt));
         }
 
@@ -298,6 +335,117 @@
             await MarkReadAsync();
         }
     });
+
+    /// <summary>Someone deleted a message. If it's on screen, its text goes.</summary>
+    private Task OnMessageDeleted(MessageDeletedEvent deleted) => InvokeAsync(() =>
+    {
+        MarkDeleted(deleted.MessageId);
+        StateHasChanged();
+    });
+
+    private void MarkDeleted(Guid messageId)
+    {
+        var index = _messages.FindIndex(m => m.Id == messageId);
+        if (index >= 0)
+        {
+            _messages[index] = _messages[index] with { Text = "", IsDeleted = true };
+        }
+    }
+
+    /// <summary>
+    /// Opens the menu for one of the user's own messages, where they clicked or touched. Android sends
+    /// the right-click event for a long press too.
+    /// </summary>
+    private async Task OpenMenuAsync(MessageDto message, EventArgs args)
+    {
+        CancelHold();
+        _menuMessage = message;
+        await _menu!.OpenMenuAsync(args);
+    }
+
+    /// <summary>
+    /// The Delete key deletes the focused message. The Menu key and Shift+F10 open its menu, but
+    /// MudMenu leaves the focus on the message, so Enter and Escape are handled here while it's open.
+    /// </summary>
+    private async Task MessageKeyAsync(MessageDto message, KeyboardEventArgs key)
+    {
+        var menuOpen = _menu!.GetState(m => m.Open);
+        if (menuOpen && key.Key is ("Enter" or "Escape" or "Delete"))
+        {
+            await _menu!.CloseMenuAsync();
+        }
+
+        if (key.Key == "Delete" || (menuOpen && key.Key == "Enter"))
+        {
+            _menuMessage = message;
+            await DeleteAsync();
+        }
+    }
+
+    /// <summary>Opens the menu once a finger has stayed on the message long enough: iPhones have no event for that.</summary>
+    private async Task HoldAsync(MessageDto message, TouchEventArgs touch)
+    {
+        _openedByHold = false;
+        _hold = touch.Touches.Length == 1 ? touch : null;
+        await Task.Delay(HoldTime);
+
+        // It may have ended, moved, or been followed by another touch with its own timer.
+        if (_hold is not null && ReferenceEquals(_hold, touch))
+        {
+            // Lifting the finger then mustn't count as a tap, which could close the menu.
+            _openedByHold = true;
+            await OpenMenuAsync(message, touch);
+        }
+    }
+
+    /// <summary>Listens for the finger moving only during a hold, so scrolling doesn't redraw the page on every move.</summary>
+    private EventCallback<TouchEventArgs> WhileHolding =>
+        _hold is null ? default : EventCallback.Factory.Create<TouchEventArgs>(this, HoldMoved);
+
+    /// <summary>A finger that moves away is scrolling.</summary>
+    private void HoldMoved(TouchEventArgs touch)
+    {
+        if (_hold is { } hold
+            && (Math.Abs(touch.Touches[0].ClientX - hold.Touches[0].ClientX) > HoldTolerance
+                || Math.Abs(touch.Touches[0].ClientY - hold.Touches[0].ClientY) > HoldTolerance))
+        {
+            CancelHold();
+        }
+    }
+
+    private void CancelHold() => _hold = null;
+
+    private async Task DeleteAsync()
+    {
+        if (_menuMessage is not { } message)
+        {
+            return;
+        }
+
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Delete this message?",
+            "Everyone will see that you deleted a message, but not what it said.",
+            yesText: "Delete message",
+            cancelText: "Keep it");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await Api.DeleteMessageAsync(message.ConversationId, message.Id);
+            MarkDeleted(message.Id);
+        }
+        catch (ApiProblemException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Couldn't delete your message. Check your connection and try again.", Severity.Error);
+        }
+    }
 
     /// <summary>Someone is typing. If it's here, show them until their message arrives or their events stop.</summary>
     private Task OnUserTyping(UserTypingEvent typing)
@@ -435,5 +583,6 @@
         Alerts.Closed(Id);
         _reconnected?.Dispose();
         _typingSubscription?.Dispose();
+        _deletedSubscription?.Dispose();
     }
 }

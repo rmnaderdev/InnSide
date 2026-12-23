@@ -244,6 +244,7 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         using var conversation = await anonymous.GetAsync(ApiRoutes.Conversations.ById(id), CancellationToken);
         using var messages = await anonymous.GetAsync(ApiRoutes.Conversations.Messages(id), CancellationToken);
         using var send = await PostMessageAsync(anonymous, id, "Hello");
+        using var delete = await DeleteMessageAsync(anonymous, id, Guid.NewGuid());
         using var read = await anonymous.PostAsync(ApiRoutes.Conversations.Read(id), null, CancellationToken);
         using var typing = await PostTypingAsync(anonymous, id);
         using var start = await PostStartDirectAsync(anonymous, Guid.NewGuid());
@@ -252,6 +253,7 @@ public sealed class MessagingTests(InnSideAppFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, conversation.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, messages.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, send.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, delete.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, read.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, typing.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, start.StatusCode);
@@ -416,6 +418,113 @@ public sealed class MessagingTests(InnSideAppFactory factory)
 
         // Nor can Pat show up as typing in someone else's direct message.
         await (await PostTypingAsync(patsClient, direct.Id)).AssertProblemAsync(HttpStatusCode.NotFound, "doesn't exist");
+    }
+
+    [Fact]
+    public async Task A_deleted_message_keeps_its_place_but_its_text_is_only_in_the_database()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var oscarsClient = await factory.CreateSignedInClientAsync(oscar.UserName);
+        var kept = await SendOkAsync(olivia, channelId, "Pool opens at 9");
+        var sent = await SendOkAsync(olivia, channelId, "Wrong channel, sorry");
+        Assert.Equal(2, (await GetConversationAsync(oscarsClient, channelId)).UnreadCount);
+
+        await DeleteMessageOkAsync(olivia, channelId, sent.Id);
+
+        // Everyone sees that it was deleted, its sender too. Nobody gets the text.
+        var deleted = sent with { Text = "", IsDeleted = true };
+        Assert.Equal([kept, deleted], (await GetMessagesAsync(olivia, channelId)).Messages);
+        Assert.Equal([kept, deleted], (await GetMessagesAsync(oscarsClient, channelId)).Messages);
+
+        // It's still the latest message, but it isn't unread anymore.
+        var oscarSees = await GetConversationAsync(oscarsClient, channelId);
+        Assert.Equal((deleted, 1), (oscarSees.LastMessage, oscarSees.UnreadCount));
+
+        var stored = await GetStoredMessageAsync(other, sent.Id);
+        Assert.Equal("Wrong channel, sorry", stored.Text);
+        Assert.NotNull(stored.DeletedAt);
+
+        // Deleting it again is fine, and keeps the first time.
+        await DeleteMessageOkAsync(olivia, channelId, sent.Id);
+        Assert.Equal(stored.DeletedAt, (await GetStoredMessageAsync(other, sent.Id)).DeletedAt);
+    }
+
+    [Fact]
+    public async Task Only_its_sender_can_delete_a_message()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var pat = await AddPersonAsync(other, "Pat");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        using var oscarsClient = await factory.CreateSignedInClientAsync(oscar.UserName);
+        using var patsClient = await factory.CreateSignedInClientAsync(pat.UserName);
+        var direct = await StartDirectOkAsync(olivia, oscar.Id);
+        var sent = await SendOkAsync(olivia, direct.Id, "Can you cover the desk at 3?");
+
+        await (await DeleteMessageAsync(oscarsClient, direct.Id, sent.Id))
+            .AssertProblemAsync(HttpStatusCode.Forbidden, "your own messages");
+
+        // For Pat, the direct message doesn't exist, and going through a channel Pat can see doesn't help.
+        await (await DeleteMessageAsync(patsClient, direct.Id, sent.Id))
+            .AssertProblemAsync(HttpStatusCode.NotFound, "conversation doesn't exist");
+        await (await DeleteMessageAsync(patsClient, channelId, sent.Id))
+            .AssertProblemAsync(HttpStatusCode.NotFound, "message doesn't exist");
+
+        Assert.Equal(sent, Assert.Single((await GetMessagesAsync(olivia, direct.Id)).Messages));
+    }
+
+    [Fact]
+    public async Task Deleting_a_message_shows_live_to_whoever_can_see_the_conversation_and_nobody_else()
+    {
+        var other = await OtherProperty.CreateAsync(factory);
+        var oscar = await AddPersonAsync(other, "Oscar");
+        var pat = await AddPersonAsync(other, "Pat");
+        var channelId = await AddAllStaffChannelAsync(other, messageCount: 0);
+        await using var oliviaLive = await factory.ListenForDeletedMessagesAsync(other.UserName);
+        await using var oscarLive = await factory.ListenForDeletedMessagesAsync(oscar.UserName);
+        await using var patLive = await factory.ListenForDeletedMessagesAsync(pat.UserName);
+        using var olivia = await factory.CreateSignedInClientAsync(other.UserName);
+        var direct = await StartDirectOkAsync(olivia, oscar.Id);
+        var inDirect = await SendOkAsync(olivia, direct.Id, "Meet at the loading dock?");
+        var inChannel = await SendOkAsync(olivia, channelId, "Fire drill at noon");
+
+        await DeleteMessageOkAsync(olivia, direct.Id, inDirect.Id);
+        var expected = new MessageDeletedEvent(direct.Id, inDirect.Id);
+        await oscarLive.WaitForAsync(e => e == expected);
+        await oliviaLive.WaitForAsync(e => e == expected);
+
+        // Pat sees the channel's. Events arrive in the order they're sent, so if the direct
+        // message's had gone to Pat, it would show up before this one.
+        await DeleteMessageOkAsync(olivia, channelId, inChannel.Id);
+        var patSawDirect = false;
+        await patLive.WaitForAsync(e =>
+        {
+            patSawDirect |= e == expected;
+            return e.MessageId == inChannel.Id;
+        });
+        Assert.False(patSawDirect);
+    }
+
+    private static Task<HttpResponseMessage> DeleteMessageAsync(HttpClient client, Guid conversationId, Guid messageId) =>
+        client.DeleteAsync(ApiRoutes.Conversations.Message(conversationId, messageId), CancellationToken);
+
+    private static async Task DeleteMessageOkAsync(HttpClient client, Guid conversationId, Guid messageId)
+    {
+        using var response = await DeleteMessageAsync(client, conversationId, messageId);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>The message's row, as someone auditing the database would find it.</summary>
+    private async Task<Message> GetStoredMessageAsync(OtherProperty other, Guid messageId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        using var tenant = scope.ServiceProvider.GetRequiredService<TenantContext>().BeginScope(other.PropertyId);
+        var db = scope.ServiceProvider.GetRequiredService<InnSideDbContext>();
+        return await db.Messages.AsNoTracking().SingleAsync(m => m.Id == messageId, CancellationToken);
     }
 
     private static Task<HttpResponseMessage> PostTypingAsync(HttpClient client, Guid conversationId) =>

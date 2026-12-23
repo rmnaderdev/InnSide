@@ -288,7 +288,7 @@ The page is per user; the mockup shows Maria. Sections from top to bottom:
 
 - **Top:** search and a compose button (the new direct message picker).
 - **Lists:** "Channels" (All staff, then each department), then "Direct messages".
-- **Each row:** icon or avatar; the name, with the department for direct messages; a preview ("Name: text" or "You: text"); the time; and an unread badge. Unread rows are bold.
+- **Each row:** icon or avatar; the name, with the department for direct messages; a preview ("Name: text", "You: text" or "Message deleted"); the time; and an unread badge. Unread rows are bold.
 - **Footer:** "Direct messages are private between the two of you."
 
 ### Conversation
@@ -300,6 +300,7 @@ The page is per user; the mockup shows Maria. Sections from top to bottom:
   - Other people's messages sit on the left, with avatar, name (in their department color) and time.
   - The user's own messages sit on the right, in `primary` bubbles.
   - Consecutive messages from the same person are grouped.
+  - Right-click or tap and hold on your own message opens a menu with **Delete**, which asks first. From the keyboard, focus the message and press Delete. A deleted message stays in place as a muted, dashed "Message deleted" bubble.
 - **Typing line:** just above the composer, muted: "Maria is typing…", "Maria and Alex are typing…", then "Several people are typing…". It clears when their message arrives, or 5 seconds after they stop.
 - **Composer:** a rounded input and a round send button.
 

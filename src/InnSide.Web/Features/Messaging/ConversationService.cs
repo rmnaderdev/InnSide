@@ -15,8 +15,8 @@ namespace InnSide.Web.Features.Messaging;
 /// <summary>
 /// Conversations and their messages. Everyone at the property can see, and post in, every channel.
 /// A direct message is visible only to its two people: for anyone else it doesn't exist, so they
-/// get a 404. New messages are pushed live: a channel's to the whole property, a direct message's
-/// only to its two people.
+/// get a 404. New and deleted messages are pushed live: a channel's to the whole property, a direct
+/// message's only to its two people.
 /// </summary>
 public sealed class ConversationService(
     InnSideDbContext db,
@@ -82,8 +82,9 @@ public sealed class ConversationService(
                         m.Sender.Id,
                         m.Sender.DisplayName,
                         new DepartmentDto(m.Sender.Department.Id, m.Sender.Department.Name, m.Sender.Department.Kind)),
-                    m.Text,
-                    m.CreatedAt))
+                    m.DeletedAt == null ? m.Text : "",
+                    m.CreatedAt,
+                    m.DeletedAt != null))
                 .ToList())
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -135,8 +136,58 @@ public sealed class ConversationService(
             .SingleAsync(u => u.Id == userId, cancellationToken);
         var sent = new MessageDto(message.Id, id, sender.ToSummaryDto(), message.Text, message.CreatedAt);
 
-        await PublishAsync(conversation.Kind, conversation.PropertyId, conversation.MemberIds, sent);
+        await PublishAsync(
+            conversation.Kind, conversation.PropertyId, conversation.MemberIds, sent.Id,
+            clients => clients.MessageCreated(new MessageCreatedEvent(sent)));
         return sent;
+    }
+
+    /// <summary>
+    /// Deletes a message the user sent, and tells whoever can see the conversation. The row stays in
+    /// the database with its text, but the text is never returned again. Deleting it twice changes
+    /// nothing. Returns why it couldn't, or null.
+    /// </summary>
+    public async Task<ServiceFailure?> DeleteMessageAsync(
+        ClaimsPrincipal user, Guid id, Guid messageId, CancellationToken cancellationToken)
+    {
+        var userId = user.GetUserId();
+        var conversation = await VisibleTo(userId)
+            .Where(c => c.Id == id)
+            .Select(c => new
+            {
+                c.PropertyId,
+                c.Kind,
+                MemberIds = c.Members.Select(m => m.UserId).ToList(),
+                Message = c.Messages.SingleOrDefault(m => m.Id == messageId),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (conversation is null)
+        {
+            return ConversationNotFound;
+        }
+
+        if (conversation.Message is not { } message)
+        {
+            return ServiceFailure.NotFound("That message doesn't exist.");
+        }
+
+        if (message.SenderId != userId)
+        {
+            return ServiceFailure.Forbidden("You can only delete your own messages.");
+        }
+
+        if (message.DeletedAt is not null)
+        {
+            return null;
+        }
+
+        message.DeletedAt = Now();
+        await db.SaveChangesAsync(cancellationToken);
+
+        await PublishAsync(
+            conversation.Kind, conversation.PropertyId, conversation.MemberIds, messageId,
+            clients => clients.MessageDeleted(new MessageDeletedEvent(id, messageId)));
+        return null;
     }
 
     /// <summary>Marks everything in the conversation read for the user, so its unread count drops to zero.</summary>
@@ -320,25 +371,27 @@ public sealed class ConversationService(
             : hub.Clients.Group(HubGroups.Property(propertyId));
 
     /// <summary>
-    /// Tells whoever can see the conversation about a new message. The message is already saved, so
-    /// a failure here is only logged.
+    /// Tells whoever can see the conversation about a new or deleted message. The change is already
+    /// saved, so a failure here is only logged.
     /// </summary>
-    private async Task PublishAsync(ConversationKind kind, Guid propertyId, IReadOnlyList<Guid> memberIds, MessageDto message)
+    private async Task PublishAsync(
+        ConversationKind kind, Guid propertyId, IReadOnlyList<Guid> memberIds, Guid messageId, Func<IInnSideClient, Task> push)
     {
         try
         {
-            await RecipientsOf(kind, propertyId, memberIds).MessageCreated(new MessageCreatedEvent(message));
+            await push(RecipientsOf(kind, propertyId, memberIds));
         }
         catch (Exception ex)
         {
             // Clients that miss the event catch up when they reload.
-            logger.LogWarning(ex, "Couldn't push message {Id}.", message.Id);
+            logger.LogWarning(ex, "Couldn't push a change to message {Id}.", messageId);
         }
     }
 
     /// <summary>
     /// Projects conversations to how the user sees them, in one query. Unread messages are other
     /// people's messages after the user's read position, or all of them if the user has none.
+    /// Deleted messages don't count, and come without their text.
     /// </summary>
     private static Task<List<ConversationSummaryDto>> ToSummariesAsync(
         IQueryable<Conversation> conversations, Guid userId, CancellationToken cancellationToken) =>
@@ -370,10 +423,12 @@ public sealed class ConversationService(
                             m.Sender.Id,
                             m.Sender.DisplayName,
                             new DepartmentDto(m.Sender.Department.Id, m.Sender.Department.Name, m.Sender.Department.Kind)),
-                        m.Text,
-                        m.CreatedAt))
+                        m.DeletedAt == null ? m.Text : "",
+                        m.CreatedAt,
+                        m.DeletedAt != null))
                     .FirstOrDefault(),
-                x.Conversation.Messages.Count(m => m.SenderId != userId && (x.LastReadAt == null || m.CreatedAt > x.LastReadAt)),
+                x.Conversation.Messages.Count(m =>
+                    m.SenderId != userId && m.DeletedAt == null && (x.LastReadAt == null || m.CreatedAt > x.LastReadAt)),
                 x.LastReadAt))
             .ToListAsync(cancellationToken);
 }

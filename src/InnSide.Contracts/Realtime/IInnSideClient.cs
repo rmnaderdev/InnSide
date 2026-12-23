@@ -39,6 +39,9 @@ public interface IInnSideClient
     /// </summary>
     Task MessageCreated(MessageCreatedEvent created);
 
+    /// <summary>Someone deleted their message. Sent to the same people as <see cref="MessageCreated"/>.</summary>
+    Task MessageDeleted(MessageDeletedEvent deleted);
+
     /// <summary>
     /// Someone is typing a message. Sent to the same people as <see cref="MessageCreated"/>, and
     /// repeated every few seconds while they type; there's no event for stopping.

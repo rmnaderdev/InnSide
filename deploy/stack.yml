@@ -12,6 +12,9 @@ services:
       ConnectionStrings__redis: innside_redis:6379
       # Short enough to show in a demo; the default is 5 minutes.
       RequestEscalation__Delay: "00:00:30"
+      # Traces, metrics and logs go to Grafana (the monitoring service).
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://innside_monitoring:4317
+      OTEL_SERVICE_NAME: innside-web
     secrets:
       - source: innside_connection
         target: ConnectionStrings__innsidedb
@@ -65,6 +68,41 @@ services:
     networks:
       - internal
 
+  # Grafana with Loki (logs), Tempo (traces) and Prometheus (metrics) in one container, at
+  # https://innside-grafana.rmnad.net. The image is meant for demos: use Grafana Cloud or separate services for real use.
+  monitoring:
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      # The image lets anyone in as an administrator unless this is off.
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Grafana reads the secret itself ("$$" is a plain "$" here). Used only on the first start.
+      GF_SECURITY_ADMIN_PASSWORD: "$$__file{/run/secrets/innside_grafana_password}"
+      GF_SERVER_ROOT_URL: https://innside-grafana.rmnad.net
+      # Loki keeps logs forever by default.
+      LOKI_EXTRA_ARGS: "-store.retention=14d -compactor.retention-enabled=true -compactor.delete-request-store=filesystem"
+      PROMETHEUS_EXTRA_ARGS: "--storage.tsdb.retention.time=14d"
+    secrets:
+      - innside_grafana_password
+    volumes:
+      - monitoring-data:/data
+    networks:
+      - traefik-public
+      - internal
+    deploy:
+      # Two copies can't share the data volume, so stop the old one first.
+      replicas: 1
+      update_config:
+        order: stop-first
+      resources:
+        limits:
+          memory: 2G
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.innside-grafana.rule=Host(`innside-grafana.rmnad.net`)"
+        - "traefik.http.routers.innside-grafana.entrypoints=websecure"
+        - "traefik.http.routers.innside-grafana.tls=true"
+        - "traefik.http.services.innside-grafana.loadbalancer.server.port=3000"
+
 networks:
   traefik-public:
     external: true
@@ -74,15 +112,19 @@ volumes:
   web-home:
   db-data:
   redis-data:
+  monitoring-data:
 
 # Created once on the server. innside_connection holds the whole connection string:
 #   Host=innside_db;Database=innsidedb;Username=postgres;Password=<innside_db_password>
 # innside_demo_password is the demo users' password: 6 or more characters, with an upper case letter, a
 # lower case letter, a digit and a symbol. The app won't start if it's too weak.
+# innside_grafana_password is the password for Grafana's "admin" user.
 secrets:
   innside_connection:
     external: true
   innside_db_password:
     external: true
   innside_demo_password:
+    external: true
+  innside_grafana_password:
     external: true

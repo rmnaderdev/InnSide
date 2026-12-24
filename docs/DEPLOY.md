@@ -121,6 +121,23 @@ gh secret set ANDROID_KEYSTORE_PASSWORD
 - **App Service's own logs** (HTTP requests, the console's stdout/stderr, and platform events such as restarts) go to the same workspace. Query them under **Logs** in the workspace or in Application Insights, for example `AppServiceConsoleLogs | order by TimeGenerated desc`. They can show up a few minutes late.
 - Past the 1 GB daily cap, the workspace stops collecting until the next day.
 
+## Monitoring on Docker Swarm
+
+The `monitoring` service in `deploy/stack.yml` runs Grafana at <https://innside-grafana.rmnad.net> and keeps logs, traces and metrics for about 14 days.
+
+Before updating the stack:
+
+1. Point `innside-grafana.rmnad.net` at the server, and check that Traefik's certificate covers it.
+2. Create the password for Grafana's `admin` user on a manager node. It applies only on Grafana's first start; change it in Grafana after that.
+   ```bash
+   read -rs password && printf '%s' "$password" | docker secret create innside_grafana_password -
+   ```
+3. Check that the server has 2 GB of memory to spare.
+
+Then update the stack in Portainer; the Deploy workflow doesn't apply changes to `stack.yml`. In Grafana, open **Explore** and pick Loki, Tempo or Prometheus.
+
+For uptime alerts, have a monitor on another machine poll `https://innside.rmnad.net/health`. It returns 200 `Healthy`, or 503 `Unhealthy` when the app can't reach the database.
+
 ## Troubleshooting
 
 - **The site doesn't start, or the deploy's last step times out.** Watch the log with `az webapp log tail -g rg-innside -n innside-<suffix>`, or query `AppServiceConsoleLogs` in the workspace (see above).
